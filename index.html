@@ -781,7 +781,8 @@ function startTurn(){
     if(shinjiCheck()) return;
     if(S.left&&!S.team){ if(yukiScout()) return; }
     if(!inYuki()&&S.t>=8 && !retiredIds().length && Math.random()<RETIRE_P_WEEK) return retireEvent();
-    if(memberLeaveCheck()) return; // 超レア（1プレイ約2%）
+    if(memberLeaveCheck()) return;
+    if(dmCheck()) return; // レア：リスナーからDM（1プレイ0〜1回） // 超レア（1プレイ約2%）
     if(S.t>=6 && (S.nuis||0)<2 && S.t-(S.nuisLast==null?-99:S.nuisLast)>=16 && !S.sick && Math.random()<0.02) return nuisanceEvent(); // レアイベント（1プレイ0〜2回程度）
     if(!inCrew() && !S.left && S.t>=2 && Math.random()<0.22) return baimeiEvent();
     const pool=inYuki()?yukiPool():(inKickers()?RANDOM_EVENTS:SOLO_EVENTS).filter(e=>(!e.cond||e.cond(S))&&!evRetired(e));
@@ -1621,6 +1622,46 @@ function shinjiCheck(){
     {w:'chat',t:'新天地でも頑張れ！'},{w:'chat',t:'どっちも応援してる'},
     {w:'sys',t:'（ゲーム内の架空の展開で、実在のご本人・各チームとは関係ありません。あなたのパラメーターへの影響はありません）'}];
   story('速報',it,()=>render()); return true; }
+
+// ===================== レアイベント「リスナーからDM」（ゲーム内の架空の出来事）=====================
+// 成人の女性リスナーからのDM。会う(70%:楽しい時間→疲労0・絶好調 / 30%:美人局の罠→架空の暴露系配信者にリークされ炎上→配信人生終了=ゲームオーバー) か 断る(何も起きず、小さなプラス)。
+// 1プレイに0〜1回程度。性的な描写はしない。相手は全員成人と明記。暴露系配信者は架空名（実在の配信者名は使わない）。
+const DM_P_WEEK=0.0032, DM_TRAP_P=0.30;
+function dmEnding(){
+  const best=Math.max(0,...Object.values(S.bests).map(b=>b.v));
+  const score=Math.round(S.fol*0.3+best*4);
+  const run={name:S.name,tier:'X',title:'炎上｜配信人生終了',gun:S.gun,fol:S.fol,best,score,date:new Date().toLocaleDateString('ja-JP'),persona:S.persona,mode:S.mode};
+  REC.runs.unshift(run); REC.runs=REC.runs.slice(0,30); REC.bestScore=Math.max(REC.bestScore,score); REC.endings.X=(REC.endings.X||0)+1; lsSet(LS_REC,REC);
+  S.done=run; save();
+  story('ゲームオーバー',[{w:'sys',t:'配信者としての道は、ここで閉ざされた――'},{w:'me',t:'あのDMに、返信しなければ……。'},{w:'sys',t:'GAME OVER'}],()=>renderEnding());
+}
+function dmEvent(){
+  S.dmCnt=(S.dmCnt||0)+1;
+  const it=[{title:'リスナーからDM'},
+    {w:'sys',t:'配信のあと、見慣れないアカウントからDMが届いていた。'},
+    {w:'chat',t:'（DM）はじめまして。社会人の成人女性です。いつも配信を見ています。今度、こっそりお会いできませんか？'},
+    {w:'me',t:'（え、会いたい……？ どうしよう）',choices:[
+      {label:'こっそり会いに行く',sub:'何かあるかも…？',run:()=>{
+        if(Math.random()<DM_TRAP_P){
+          S.dmOver=1;
+          return [{w:'me',t:'……約束の場所に向かった。'},{w:'sys',t:'待ち合わせ場所には、確かに女性が待っていた。……だが、様子がおかしい。物陰から、誰かがこちらにカメラを向けている。'},
+            {w:'sys',t:'これは、美人局（つつもたせ）の罠だった。'},
+            {w:'sys',t:'翌日。架空の暴露系配信者「ゴシップ丸」の配信で、密会の写真が大々的に取り上げられた。'},
+            {w:'chat',t:'うわ、これ本人？'},{w:'chat',t:'炎上してて草'},{w:'chat',t:'もう配信できないでしょ'},
+            {w:'sys',t:'🔥 一気に炎上し、リスナーは潮が引くように離れていった。配信を続けることは、もうできなかった……。（ゲーム内の架空の出来事です）'}];
+        }
+        S.ft=0; S.cond=5; addLike(rnd(0.5,1.5));
+        return [{w:'me',t:'ドキドキしながら、約束の場所に向かった。'},{w:'sys',t:'相手は、落ち着いた雰囲気の大人の女性だった。ふたりでお茶をして、配信の話で大いに盛り上がった。'},
+          {w:'sys',t:'楽しい時間を過ごした。'},{w:'sys',t:'【疲労 0　調子 A 絶好調🤩】'}];
+      }},
+      {label:'丁重にお断りする',sub:'知らない人からの誘いは慎重に',run:()=>{
+        addLike(rnd(1,3)); S.mood=(S.mood||0)+0.05;
+        return [{w:'me',t:'お気持ちはありがたいですが、お会いするのは控えます。これからも配信を見てくださいね。'},{w:'sys',t:'誘いは丁重に断った。（なんとなく、ほっとした）'}];
+      }}]}];
+  story('リスナーからDM',it,()=>{ if(S.dmOver) return dmEnding(); render(); });
+  return true;
+}
+function dmCheck(){ if(S.t<12||S.banLeft>0||S.sick||(S.dmCnt||0)>=1||Math.random()>=DM_P_WEEK) return null; return dmEvent(); }
 // ===================== エンディング =====================
 function ending(){
   ensureMoney();
