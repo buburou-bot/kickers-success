@@ -70,7 +70,7 @@ th{color:var(--g);font-weight:700}
 'use strict';
 /* ===== キッカーズ・サクセス 〜数字が全て〜  非公式ファンゲーム =====
    参考: 駅伝部ゲーム３(育成SWF)の仕組みを配信者向けに置換。登場人物の台詞・数値はゲーム用フィクション。 */
-const VER = 2;
+const VER = 3;
 const TURNS = 96; // 2年(1年=48週)
 const MONTHS = [4,5,6,7,8,9,10,11,12,1,2,3];
 const STATS = {kikaku:'企画力', stamina:'スタミナ', talk:'トーク力'};
@@ -502,11 +502,10 @@ function newGame(o){
   };
   S={ver:VER, slot:o.slot, name:o.name, mode:o.mode, persona:p.id, t:0, gun:5, baimeiTried:[],
     kikaku:p.st.kikaku+ri(-2,2), stamina:p.st.stamina+ri(-2,2), talk:p.st.talk+ri(-2,2),
-    irl:rnd(1.8,3), game:rnd(1.8,3), ft:10, cond:3, fol:ri(250,350), hid,
+    irl:rnd(1.8,3), game:rnd(1.8,3), ft:10, cond:3, fol:0, hid,
     friend:Object.fromEntries(MEMBERS.map(m=>[m.id,0])), chain:Object.fromEntries(MEMBERS.map(m=>[m.id,0])),
     skills:[], sick:null, raidBan:0, outs:0, period:[], hist:[], bests:{}, folLog:[], gpPts:0, gpLog:[],
     selected:false, relayLog:[], kukanSho:0, cupLog:[], fuji:0, joinedAt:null, gunLog:[], today:null, startedAt:Date.now(), maxGun:5, kire:0, mentalCnt:0, restCnt:0};
-  if(o.mode==='easy'){S.fol+=100;}
   rollToday(); return S;
 }
 const has=k=>S.skills.includes(k);
@@ -585,18 +584,19 @@ function simStream(h,instr,o={}){
   const ins=Object.assign({},INSTR[instr||'普通に']);
   if(instr==='攻める'&&has('engine')) ins.s=0.95;
   if(instr==='攻める'&&S.persona==='nekketsu') ins.p*=1.05;
-  const base=(S.fol*0.05+10)*S.hid.charisma;
-  let peak=base*(0.55+S.kikaku/45)*COND_MUL[S.cond]*(S.sick&&S.sick.g==='M'?0.7:1)*ins.p*rnd(0.9,1.1)*(o.mul||1);
-  if(o.frame==='iezatsu') peak*=0.8+S.talk/250;
-  if(o.frame==='kikaku') peak*=0.8+S.kikaku/250;
-  if(o.frame==='taikyu') peak*=1.05*(has('natsu')?1.1:1);
+  // 同接 = たまたま来た数人 + フォロワーのうち見に来る人。序盤はほぼ床だけの一桁。
+  const fam=Math.min(8,S.hid.fame||0), lis=Math.min(8,S.hid.lis||0);
+  const floor=1.2 + S.hid.charisma*1.0 + (S.hid.luck-0.5)*1.5; // 隠し素質でも初期は概ね1〜4人
+  const conv=(0.048 + S.kikaku/920)*(1+fam*0.04)*(0.94+(S.hid.charisma-1)*0.25); // フォロワー由来。企画力・知名度で来訪率アップ
+  let peak=(floor + S.fol*conv)*COND_MUL[S.cond]*(S.sick&&S.sick.g==='M'?0.7:1)*ins.p*rnd(0.92,1.08)*(o.mul||1);
+  if(o.frame==='iezatsu') peak*=0.88+S.talk/400;
+  if(o.frame==='kikaku') peak*=0.88+S.kikaku/400;
+  if(o.frame==='collab') peak*=0.95;
+  if(o.frame==='taikyu') peak*=1.02*(has('natsu')?1.1:1);
   if(o.monthly&&has('ankoku')) peak*=1.15;
   if(S.persona==='reisei') ins.d*=0.92;
   const sh=(1+S.stamina/8)*ins.s*(has('taikyu')?1.25:1)*(S.ft>70?0.8:1);
   let d=Math.max(0.015,0.14-S.talk/800)*ins.d*(has('comment')?0.8:1);
-  // 隠し：知名度で同接が増えやすく、有名リスナーさんで減りやすい（能力とは独立、画面非表示）
-  const fam=Math.min(8,S.hid.fame||0), lis=Math.min(8,S.hid.lis||0);
-  peak*=1+fam*0.04;
   d*=1+lis*0.05;
   let raid=0,raiders=[];
   if(o.raid!==false){ for(const m of raidersFor(!!o.monthly)){ if(Math.random()<0.75){const v=m.pw*0.22*rnd(0.7,1.3)*(has('raid')?1.3:1);raid+=v;raiders.push(m);} } }
@@ -771,7 +771,9 @@ function weeklyFollowers(typeMul){
   if(has('neochi')&&Math.random()<0.12) return {g:0,neochi:true};
   const P=S.kikaku+S.talk*0.8+S.stamina*0.5;
   const gunMul={5:1,4:1,3:1.15,2:1.4,1:1.8}[S.gun];
-  let g=Math.pow(P,1.45)/14*COND_MUL[S.cond]*S.hid.charisma*typeMul*gunMul*rnd(0.85,1.15);
+  // 基礎の新規フォロワー + 既存フォロワーからの紹介（フォロワーが増えるほど伸びやすい）
+  let g=(6 + P/2.25)*COND_MUL[S.cond]*S.hid.charisma*typeMul*gunMul*rnd(0.85,1.15);
+  g += S.fol*0.022*COND_MUL[S.cond]*typeMul*gunMul;
   if(has('mura'))g*=1.1; if(has('kaigai'))g*=1.1;
   if(S.ft>=80) g*=0.7; // 疲れて配信の質が落ちる
   if(S.sick&&S.sick.g==='M') g*=0.4; // メンタル不調中
