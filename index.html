@@ -526,6 +526,14 @@ const GP_CITY=['福岡','広島','和歌山','岐阜','埼玉','福岡','名古�
 function gpIndex(t){const {m,y}=dateOf(t);return [5,11,2].indexOf(m)+y*3;}
 
 // ===================== 新規データ =====================
+// 「天才」素質：新規ゲーム開始時に約2%(1/50)で、企画力・スタミナ・トーク力の初期値が3つともランクC(50〜59)になる。素質そのものは画面に出さない。
+// テスト用に強制可能：URLに ?genius=1（常に天才）/ ?genius=0（常に通常）、または window.GENIUS_FORCE=1/0
+const GENIUS_P=1/50;
+function geniusRoll(){
+  try{ const q=new URLSearchParams((typeof location!=='undefined'&&location.search)||''); if(q.get('genius')==='1') return true; if(q.get('genius')==='0') return false; }catch(e){}
+  if(typeof window!=='undefined'&&window.GENIUS_FORCE!=null) return !!window.GENIUS_FORCE;
+  return Math.random()<GENIUS_P;
+}
 function newGame(o){
   const p=PERSONA.find(x=>x.id===o.persona);
   const hid={ // 生まれ持った素質（隠し能力・画面には出さない）
@@ -542,6 +550,7 @@ function newGame(o){
     friend:Object.fromEntries(MEMBERS.map(m=>[m.id,0])), chain:Object.fromEntries(MEMBERS.map(m=>[m.id,0])),
     skills:[], sick:null, raidBan:0, outs:0, period:[], hist:[], bests:{}, folLog:[], gpPts:0, gpLog:[],
     selected:false, relayLog:[], kukanSho:0, cupLog:[], fuji:0, joinedAt:null, gunLog:[], today:null, startedAt:Date.now(), maxGun:5, kire:0, mentalCnt:0, restCnt:0};
+  if(geniusRoll()){ S.genius=1; S.kikaku=ri(50,58); S.stamina=ri(50,58); S.talk=ri(50,58); }
   rollToday(); return S;
 }
 const has=k=>S.skills.includes(k);
@@ -784,6 +793,7 @@ function opening(){
     {w:'sys',t:'ここはライブ配信サイトKick。'},
     {w:'sys',t:'「数字が全て」――Kickで活動する配信者の精鋭集団、それがキッカーズ。'},
     {w:'me',t:`新米配信者の${S.name}です！いつかキッカーズに入りたい…！`},
+    ...(S.genius?[{w:'sys',t:'……なんだろう、初めてなのに妙に手応えがある。'}]:[]),
     {w:'sys',t:'公式の情報では、同接（同時接続の視聴者数）100人を超えることが、3軍オーディションの目安らしい。'},
     {w:'sys',t:'3ヶ月に一度の「同接チャレンジ」で100人を超えられれば、キッカーズ3軍に入れる。'},
     {w:'sys',t:`3軍に入ったあとは、半年に一度（9月・3月）のキッカーズ会議で、期間の平均同接が${PROMO[3]}人以上なら2軍、${PROMO[2]}人以上なら1軍を目指せると聞いた。`},
