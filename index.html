@@ -1262,7 +1262,7 @@ function banEnding(){
 const RETIRE_POOL=['toro','zokkun','mao','ottan','temaki','hossy','shimi']; // 物語の進行に関わらない役割の6〜7人から選ぶ
 const RETIRE_P_WEEK=0.00024; // 約85週に1回判定 → 1プレイあたり約2%
 function retiredIds(){ return (S&&S.retired)||[]; }
-function LIVE(){ const r=retiredIds(); return (S&&S.team==='yuki'?YMEMBERS.filter(m=>m.id!=='y_shinji'||S.shinjiMoved):MEMBERS).filter(m=>!r.includes(m.id)); }
+function LIVE(){ const r=retiredIds(); return (S&&S.team==='yuki'?YMEMBERS.filter(m=>YCREW.includes(m.id)&&(m.id!=='y_shinji'||S.shinjiMoved)):MEMBERS).filter(m=>!r.includes(m.id)); }
 function evMemberIds(ev){ const ids=new Set(); if(!ev) return ids;
   if(ev.who&&MEM[ev.who]) ids.add(ev.who);
   const scan=(lines)=>(lines||[]).forEach(l=>{ if(l&&MEM[l[0]]) ids.add(l[0]); });
@@ -1519,6 +1519,7 @@ MEM.shinji=MEM.y_shinji; // シンジ（開始時はキッカーズ。1年目の
 // 閲覧ランキングにユキッカーズを追加（出典: KickTrends JP 直近30配信の平均視聴者 / 取得 2026-12-04）。期間はメンバーごとに異なる
 YMEMBERS.forEach(m=>{ if(m.id==='y_shinji'){ const r=RANK_DATA.find(x=>x.s==='sinzi_jimny'); if(r) r.g='y_shinji'; return; } RANK_DATA.push({s:m.kick,n:m.name,v:m.stat.v,d:30,g:m.id,team:'ユキッカーズ'}); });
 
+const YCREW=['y_yuki','y_nemuko','y_shinji']; // ゲーム内で交流・イベント・杯に登場するユキッカーズのメンバー（他のメンバーはデータとして保持するのみ）
 // ---- ユキッカーズ会話イベント（友好度）----
 function yc(id,a,b,c){ return [{title:a[0],lines:a[1],eff:a[2]},{title:b[0],lines:b[1],eff:b[2]},{title:c[0],lines:c[1],eff:c[2]}]; }
 CHAINS.y_yuki=yc('y_yuki',
@@ -1529,20 +1530,18 @@ CHAINS.y_nemuko=yc('y_nemuko',
  ['マシンガントーク講座',[['y_nemuko','トークのコツ？まず止まらないこと！息継ぎは気合い！'],['me','気合いですか！']],{talk:3,f:{y_nemuko:5}}],
  ['ふたりでおしゃべり配信',[['y_nemuko','今日はふたりで雑談しよ！話題はこっちで用意するから！'],['chat','テンポ良すぎｗ'],['me','（ついていくのが精一杯だ…）']],{talk:3,fol:60,f:{y_nemuko:8}}],
  ['全速力のその先へ',[['y_nemuko','あなた、トーク走るようになったね！仲間だよ！'],['sys','ねむこに認められた！']],{talk:4,cond:1,f:{y_nemuko:10}}]);
-CHAINS.y_noda=yc('y_noda',
- ['街で声をかけるコツ',[['y_noda','話しかけるときは、まず笑顔と挨拶。これが基本だよ。'],['me','勉強になります！']],{stamina:2,f:{y_noda:5}}],
- ['ちょっと歩こうか',[['y_noda','今日は一緒に散歩配信しない？ゆっくり歩いて、話しながら。'],['chat','いい散歩だ'],['sys','ほどよく足腰が鍛えられた。']],{stamina:3,fol:60,f:{y_noda:8}}],
- ['どこまでも歩ける',[['y_noda','ちゃんと続けてるね。配信も歩くのも、続けた人が強いんだ。'],['sys','野田草履に認められた！']],{stamina:4,cond:1,f:{y_noda:10}}]);
+CHAINS.y_shinji=yc('y_shinji',
+ ['移籍のごあいさつ',[['y_shinji','ここに来て、まだ間もないんだ。よろしくね。'],['me','こちらこそ、よろしくお願いします！']],{kikaku:2,f:{y_shinji:5}}],
+ ['ふたりで企画会議',[['y_shinji','次の配信、どんな企画にしよう？一緒に考えようか。'],['chat','企画会議いいね'],['me','（アイデアが次々に出てきた）']],{kikaku:3,fol:60,f:{y_shinji:8}}],
+ ['どこにいても楽しく',[['y_shinji','場所が変わっても、楽しくやるのが一番だね。'],['me','シンジさん…はい！'],['sys','シンジに認められた！']],{kikaku:3,talk:2,cond:1,f:{y_shinji:10}}]);
 
 // ---- ユキッカーズ所属中のランダムイベント ----
 const YUKI_EVENTS=[
- {id:'y_party',title:'ユキッカーズのゆるっと飲み会（ジュース）',lines:[['y_yuki','今日はみんなでわいわい雑談しよ〜！'],['y_nemuko','話題ならいくらでもあるよ！'],['y_miki','むぎも参加してます〜。'],['me','（にぎやかで楽しい…！）']],eff:{talk:2,cond:1,fol:30,f:{y_yuki:3,y_nemuko:3}}},
- {id:'y_walk',title:'野田草履と散歩配信',lines:[['y_noda','天気もいいし、散歩しながら配信しない？'],['chat','散歩配信いいね'],['me','（のんびり歩きながら雑談した）']],eff:{stamina:2,fol:40,f:{y_noda:4}}},
- {id:'y_cook',title:'ウェイパー高橋の料理配信にお邪魔',lines:[['y_weipa','今日は簡単な炒め物だよ。手伝ってくれる？'],['me','はい、洗い物なら任せてください！'],['chat','いい兄貴だなあ']],eff:{talk:2,cond:1,f:{y_weipa:4}}},
- {id:'y_long',title:'イノシシの長時間配信に付き合う',lines:[['y_inosisi','一緒に長いこと配信しようや。水分は大事よ。'],['chat','もう5時間経ってるｗ'],['me','（なんとかついていけた…）']],eff:{stamina:3,fol:50,f:{y_inosisi:4}}},
- {id:'y_collab',title:'ユキッカーズ合同配信',lines:[['y_yuki','今日はみんなで合同配信やるよ〜！'],['y_naabou','企画は俺が組む。任せとけ！'],['y_muramako','変顔は私にまかせて！'],['chat','ユキッカーズ最高！'],['me','（にぎやかな配信に混ぜてもらえた）']],eff:{kikaku:2,talk:2,fol:100,mood:0.2,f:{y_yuki:3,y_naabou:3,y_muramako:3}}},
- {id:'y_night',title:'まがりまりかの深夜配信',lines:[['y_magamari','深夜テンション、一緒にどう？'],['chat','夜更かし配信だ'],['me','（遅くまで話して、少し眠い…）']],eff:{talk:2,ft:6,f:{y_magamari:4}}},
- {id:'y_food',title:'しぐしぐと食べ歩き雑談',lines:[['y_sigu','今日はみんなでごはん食べながら雑談しよ〜！'],['y_wainai','おかわり！'],['me','（食べながら話すと、不思議と話が弾む）']],eff:{talk:2,cond:1,f:{y_sigu:4,y_wainai:3}}},
+ {id:'y_party',title:'ユキッカーズのゆるっと雑談会',lines:[['y_yuki','今日はみんなでわいわい雑談しよ〜！'],['y_nemuko','話題ならいくらでもあるよ！'],['y_shinji','ゆっくり楽しんでいこう。'],['me','（にぎやかで楽しい…！）']],eff:{talk:2,cond:1,fol:30,f:{y_yuki:3,y_nemuko:3,y_shinji:3}}},
+ {id:'y_mom',title:'ユキの配信にハプニング',lines:[['y_yuki','あっ、お母んが乱入してきた！？ 一緒に出る？'],['chat','お母ん強いｗ'],['me','（ハプニングも全部ネタにする空気だ…）']],eff:{talk:3,fol:50,f:{y_yuki:4}}},
+ {id:'y_talk',title:'ねむことおしゃべり配信',lines:[['y_nemuko','今日はふたりで雑談しよ！話題はこっちで用意するから！'],['chat','テンポ良すぎｗ'],['me','（ついていくのが精一杯だけど、楽しい）']],eff:{talk:3,f:{y_nemuko:4}}},
+ {id:'y_plan',title:'シンジと企画づくり',lines:[['y_shinji','新しい企画、一緒に考えてみない？'],['me','ぜひ！'],['chat','企画力ある']],eff:{kikaku:3,f:{y_shinji:4}}},
+ {id:'y_collab',title:'ユキッカーズ合同配信',lines:[['y_yuki','今日は3人で合同配信やるよ〜！'],['y_nemuko','盛り上げるよ！'],['y_shinji','よろしくね。'],['chat','ユキッカーズ最高！'],['me','（にぎやかな配信に混ぜてもらえた）']],eff:{kikaku:2,talk:2,fol:100,mood:0.2,f:{y_yuki:3,y_nemuko:3,y_shinji:3}}},
 ];
 function yukiPool(){ // ユキッカーズ固有イベント＋メンバーが登場しない汎用イベント（キッカーズ名義でないもの）
   const gen=RANDOM_EVENTS.filter(e=>!evMemberIds(e).size && !/キッカーズ|軍|緑/.test(JSON.stringify(e)));
@@ -1583,7 +1582,7 @@ function yukiScout(){
     {w:'shinji',t:'僕もキッカーズからユキッカーズに移ったんだ。今は楽しくやってるよ。'},
     {w:'shinji',t:'ユキッカーズって、知ってる？ユキちゃんたちが楽しくやってるチームなんだ。'},
     {w:'shinji',t:'みんな、あなたみたいな配信者は大歓迎だと思う。一緒にやってみない？',choices:[
-      {label:'ユキッカーズに入る',run:()=>{ joinYuki(); return [{w:'shinji',t:'やった！じゃあ、みんなに紹介するね！'},{w:'y_yuki',t:'いらっしゃい！ここは楽しんだもん勝ちだからね！'},{w:'y_nemuko',t:'トーク仲間が増えた〜！よろしくね！'},{w:'y_noda',t:'歩く仲間も歓迎だよ。'},{w:'sys',t:'🎉 ユキッカーズに加入した！（ゲーム内の架空の展開です。フォロワーが離れやすい状態も落ち着いた）'}]; }},
+      {label:'ユキッカーズに入る',run:()=>{ joinYuki(); return [{w:'shinji',t:'やった！じゃあ、みんなに紹介するね！'},{w:'y_yuki',t:'いらっしゃい！ここは楽しんだもん勝ちだからね！'},{w:'y_nemuko',t:'トーク仲間が増えた〜！よろしくね！'},{w:'sys',t:'🎉 ユキッカーズに加入した！（ゲーム内の架空の展開です。フォロワーが離れやすい状態も落ち着いた）'}]; }},
       {label:'今回は遠慮する',run:()=>{ S.yukiDecl=(S.yukiDecl||0)+1; return [{w:'shinji',t:'そっか、わかった。気が向いたらまた声をかけるね。'},{w:'sys',t:'（平均閲覧が300人以上のうちは、またお誘いが来ることがある）'}]; }}]}];
   story('シンジからの連絡',it,()=>render()); return true; }
 function joinYuki(){ S.team='yuki'; S.joinYT=S.t; S.mood=(S.mood||0)+0.3;
@@ -1594,9 +1593,9 @@ function teamLabel(){ return inYuki()?'ユキッカーズ':S.left?'無所属（�
 // ---- メンバーが「ちょっとやりすぎた配信」で活動休止→脱退（配信引退と同様のレア・コミカルなイベント。内容は描写しない）----
 const MLEAVE_P_WEEK=0.00018; // 配信引退(0.00024)より少し低め
 function memberLeaveEvent(){
-  const side=inYuki()?'ユキッカーズ':'キッカーズ';
+  const side='キッカーズ';
   const gone=retiredIds();
-  const pool=(inYuki()?YMEMBERS.map(m=>m.id).filter(id=>id!=='y_yuki'&&id!=='y_nemuko'):RETIRE_POOL).filter(id=>!gone.includes(id)); if(!pool.length) return null;
+  const pool=RETIRE_POOL.filter(id=>!gone.includes(id)); if(!pool.length) return null;
   const id=pick(pool), m=MEM[id];
   const it=[{title:'速報'},
     {w:'sys',t:`★ 速報：${side}の${m.name}さんが、ちょっとやりすぎちゃった配信をして、しばらく活動をお休みすることに…。`},
@@ -1701,12 +1700,9 @@ function ending(){
   const jhY=[
    ['y_yuki','みんな、聞いて〜。ユキッカーズも、ちょっと就活の時間みたい。'],
    ['y_nemuko','面接でもマシンガントーク！……止まらなくて怒られないかな？'],
-   ['y_noda','面接会場までは歩いて行きます。余裕を持って、3時間前に出発！'],
-   ['y_naabou','自己PRは企画力で。まず一発、面接官を沸かせてみせる。'],
-   ['y_muramako','変顔は封印……いや、最後の切り札にしよう。'],
-   ['y_weipa','スーツでベース弾く人、面接で採用されると思う？'],
-   ['y_sigu','面接の帰りに、みんなでごはん行こうね〜。'],
-   ['y_miki','むぎが面接のネクタイ、かじらないように見張っておきます。'],
+   ['y_shinji','履歴書は企画書みたいに書けばいいのかな。まず、構成から考えるよ。'],
+   ['y_yuki','お母んに「ちゃんと面接行きなさい」って言われちゃった。……ばれてた。'],
+   ['y_nemuko','面接の帰りに、みんなでごはん行こうね！'],
   ].filter(([w])=>!retiredIds().includes(w));
   const jhL=jh.filter(([w])=>['midori','toro','zokkun','mike'].includes(w));
   const jhUse=inYuki()?jhY:S.left?jhL:jh;
@@ -1895,7 +1891,7 @@ function helpScreen(){
   <b>メンバー</b>：3軍に入ると、練習にメンバーが来るようになり、自由行動で遊べるようになる。友好度が上がると連続イベントが進み、特殊能力をもらえる。♥（友好度60）が2人以上いると「コラボ練習」。友好度50以上のメンバーはチャレンジ中にレイドしてくれることも（キッカーズルールの範囲で）。<br>
   <b>配信形式</b>：企画配信(2h)・家雑配信(4h)・耐久配信(12h)・コラボ配信(時間はコラボ相手しだい)。<b>同接の伸びやすさは 企画＞家雑＞耐久</b>（企画は企画力、家雑はトーク力、耐久はスタミナが主に効く）、<b>配信時間は 耐久＞家雑＞企画</b>（スタミナが高いほど配信時間全体も延び、収益の「時間」に効く）。コラボの同接と時間は、友好度が一番高い相手のタイプ（企画系は短く伸びやすい／耐久系は長め）に左右される。記録は平均同接。<br>
   <b>閲覧ランキング</b>：キッカーズは公式サイトの公開データ（過去30日間の平均同接）、ユキッカーズはKickTrends JPの公開データ（直近30配信の平均視聴者）が基準。ゲーム内では、実データを中心に毎週ランダムに増減（実データから極端には外れない）し、引退・脱退したメンバーは載らない。あなたは同接チャレンジの結果で載る。<br>
-  <b>キッカーズを抜ける／ユキッカーズ</b>：加入後は「キッカーズを抜ける」を選べる。抜けた直後の約1ヶ月は話題で閲覧が増えるが、その後はフォロワーが離れやすくなる（能力が高いほど軽く、SSS揃いならほとんど下がらない）。平均閲覧が300人以上なら、シンジからユキッカーズに誘われることがある（断っても、条件を満たせばまた誘われる）。ユキッカーズに入るとユキ・ねむこたちとの交流に変わり、フォロワーが離れやすい状態は解消される。（すべてゲーム内の架空の展開）<br>
+  <b>キッカーズを抜ける／ユキッカーズ</b>：加入後は「キッカーズを抜ける」を選べる。抜けた直後の約1ヶ月は話題で閲覧が増えるが、その後はフォロワーが離れやすくなる（能力が高いほど軽く、SSS揃いならほとんど下がらない）。平均閲覧が300人以上なら、シンジからユキッカーズに誘われることがある（断っても、条件を満たせばまた誘われる）。ユキッカーズに入るとユキ・ねむこ・シンジとの交流に変わり、フォロワーが離れやすい状態は解消される。（すべてゲーム内の架空の展開）<br>
   <b>大イベント</b>：加入後は遠征IRL GP、キッカーズ杯、富士山登頂配信、リレー選考会、新春レイドリレー（10区）などに参加できる。</div>${S?back():'<button class="btn" onclick="titleScreen()">タイトルに戻る</button>'}`;
 }
 // 起動
