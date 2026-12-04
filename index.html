@@ -1290,10 +1290,10 @@ function drinkEnergy(){
 }
 const HOUSES=[
  {id:0, name:'実家',                 emo:'🏠', rent:0,    move:0,     rest:0,  desc:'家賃0円。いつでも戻れる'},
- {id:1, name:'ボロアパート',         emo:'🏚️', rent:2400, move:2400,  rest:5,  desc:'6畳一間。少し休みやすい'},
- {id:2, name:'ワンルームマンション', emo:'🏢', rent:15000, move:30000,  rest:11, desc:'静かで落ち着く。しっかり休める'},
- {id:3, name:'1LDK',                 emo:'🌇', rent:80000, move:160000, rest:18, desc:'広くて快適。休むと疲れが抜ける'},
- {id:4, name:'タワーマンション',     emo:'🏙️', rent:300000,move:900000, rest:26, desc:'最高の環境。一晩でリフレッシュ'},
+ {id:1, name:'ボロアパート',         emo:'🏚️', rent:30000, move:90000,  rest:5,  desc:'6畳一間。少し休みやすい'},
+ {id:2, name:'ワンルームマンション', emo:'🏢', rent:80000, move:240000,  rest:11, desc:'静かで落ち着く。しっかり休める'},
+ {id:3, name:'1LDK',                 emo:'🌇', rent:200000, move:600000, rest:18, desc:'広くて快適。休むと疲れが抜ける'},
+ {id:4, name:'タワーマンション',     emo:'🏙️', rent:2000000,move:6000000, rest:26, desc:'最高の環境。一晩でリフレッシュ'},
 ];
 const TAX_RATE=0.30, START_TAX=0; // 毎年3月末（3月第4週の終わり）。isTaxWeek(t)で判定
 const START_MONEY=3000;
@@ -1346,7 +1346,7 @@ function moneyWeek(kind){
     const wr=Math.round(h.rent/4);
     if(S.money>=wr){ S.money-=wr; S.rentMiss=0; S.lastRent=wr; }
     else { S.rentMiss=(S.rentMiss||0)+1; S.lastRent=0;
-      if(S.rentMiss>=2){ S.house=0; S.rentMiss=0; it.push({w:'sys',t:`🏠 家賃が払えない状態が続き、${h.name}を出て実家に戻ることになった…。`}); }
+      if(S.rentMiss>=2){ S.house=0; S.rentMiss=0; S.evictCnt=(S.evictCnt||0)+1; it.push({w:'sys',t:`🏠 家賃が払えない状態が続き、${h.name}を出て実家に戻ることになった…。`}); }
       else it.push({w:'sys',t:`⚠ 家賃（週${fmt(wr)}円）が払えなかった。来週も払えないと実家に戻ることになる…。`}); }
   } else S.lastRent=0;
   return it;
