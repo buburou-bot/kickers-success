@@ -620,9 +620,9 @@ function raidersFor(inChallenge){ // キッカーズルールに沿ったレイ�
 // 世間の流れ（話題性）: 正=バズ・注目、負=炎上・低調。毎週薄れていく。
 function moodMul(){ return clamp(1+(S.mood||0),0.45,2.4); }
 function moodTag(){ const m=S.mood||0; return m>=0.6?['🔥','話題沸騰中','g']:m>=0.2?['📈','注目され気味','g']:m<=-0.45?['🌧','逆風が強い','r']:m<=-0.15?['📉','やや低調','y']:null; }
-// 能力が高いほど伸びにくい（40超から逓減。50で0.72倍・60で0.44倍・70で0.17倍・76以上は0.07倍）。序盤(3軍入り前後)には影響しない
-function statDim(v){ return v<=40?1:clamp(1-(v-40)/36,0.07,1); }
-const REF_RATE=0.06, REF_SAT=15000; // 既存フォロワーからの紹介率。フォロワーが多いほど市場が飽和して伸びが鈍る（軍による倍率は無し）
+// 能力が高いほど伸びにくい（40超から逓減。50で0.70倍・60で0.39倍・70で0.09倍・73以上は0.07倍）。序盤(3軍入り前後)には影響しない
+function statDim(v){ return v<=40?1:clamp(1-(v-40)/33,0.07,1); }
+const REF_RATE=0.06, REF_SAT=7000; // 既存フォロワーからの紹介率。フォロワーが多いほど市場が飽和して伸びが鈍る（軍による倍率は無し）
 function simStream(h,instr,o={}){
   const ins=Object.assign({},INSTR[instr||'普通に']);
   if(instr==='攻める'&&has('engine')) ins.s=0.95;
@@ -814,7 +814,7 @@ function doCommand(type,lv,memId){
   const items=[]; let typeMul=1;
   if(type==='rest'||type==='free'||type==='rehab'){ S.streak=0; S.lastType=type; }
   if(type==='rest'){
-    const rec=20+(has('onsen')?15:0)+restBonus(); S.ft=clamp(S.ft-rec,0,100); S.cond=clamp(S.cond+1,0,5); S.restCnt++;
+    const rec=30+(has('onsen')?15:0)+restBonus(); S.ft=clamp(S.ft-rec,0,100); S.cond=clamp(S.cond+1,0,5); S.restCnt++;
     if(S.sick){S.sick.w--;}
     typeMul=0.3;
     items.push({w:'me',t:pick(['今日は配信を休んでしっかり寝よう。','たまには何もしない日も大事だ。','ゆっくりお風呂に入って休んだ。'])},{w:'sys',t:`【疲労-${rec}　調子 ${COND[S.cond]}${restBonus()?'　'+houseOf().name+'でぐっすり休めた':''}】`});
