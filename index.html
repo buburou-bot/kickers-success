@@ -580,7 +580,7 @@ function rmSkill(k){S.skills=S.skills.filter(x=>x!==k);}
 function applyEff(e){
   if(!e) return '';
   const out=[];
-  for(const k of ['kikaku','stamina','talk']) if(e[k]){const b=S[k];S[k]=clamp(S[k]+e[k]*(S.mode==='easy'&&e[k]>0?1.2:1)*(e[k]>0?groMul(k):1)*(e[k]>0?Math.max(0.15,statDim(S[k])):1),0,120);out.push(`${STATS[k]}${e[k]>0?'+':''}${Math.round((S[k]-b)*10)/10}`);}
+  for(const k of ['kikaku','stamina','talk']) if(e[k]){const b=S[k];S[k]=clamp(S[k]+e[k]*(S.mode==='easy'&&e[k]>0?1.2:1)*(e[k]>0?groMul(k):1)*(e[k]>0?Math.max(0.15,statDim(S[k],talentCeil(k))):1),0,120);out.push(`${STATS[k]}${e[k]>0?'+':''}${Math.round((S[k]-b)*10)/10}`);}
   if(e.irl){S.irl=clamp(S.irl+e.irl,1,5);out.push(`IRL適性${e.irl>0?'+':''}${e.irl}`);}
   if(e.game){S.game=clamp(S.game+e.game,1,5);out.push(`ゲーム適性${e.game>0?'+':''}${e.game}`);}
   if(e.ft){S.ft=clamp(S.ft+e.ft,0,100);out.push(`疲労${e.ft>0?'+':''}${e.ft}`);}
@@ -650,8 +650,10 @@ function raidersFor(inChallenge){ // キッカーズルールに沿ったレイ�
 function moodMul(){ return clamp(1+(S.mood||0),0.45,2.4); }
 function moodTag(){ const m=S.mood||0; return m>=0.6?['🔥','話題沸騰中','g']:m>=0.2?['📈','注目され気味','g']:m<=-0.45?['🌧','逆風が強い','r']:m<=-0.15?['📉','やや低調','y']:null; }
 // 能力が高いほど伸びにくい（40超から逓減。50で0.64倍・60で0.29倍・68以上は0.07倍）。序盤(3軍入り前後)には影響しない
-function statDim(v){ return v<=40?1:clamp(1-(v-40)/STAT_DIM_W,STAT_DIM_MIN,1); }
-const STAT_DIM_W=36, STAT_DIM_MIN=0.08; // 能力が高いほど伸びにくい度合い（後半も伸びを感じられるよう緩和: 旧は/28・下限0.07）
+function statDim(v,c){ if(c==null)c=talentCeil(null); const b=v<=40?1:clamp(1-(v-40)/STAT_DIM_W,0.2,1); return Math.max(STAT_DIM_MIN, b*(v>c?Math.exp(-(v-c)/STAT_CEILW):1)); }
+// 能力の伸びの天井：素質・成長タイプ・装備・コンボなど「伸びやすさ」の総量で決まる（普通≒BBB、上手い/高素質≒AAA、極めてまれにSSS）
+function talentCeil(type,extra){ if(!S||!S.hid||!type) return STAT_CEIL0; const h=({kikaku:S.hid.gk,stamina:S.hid.gs,talk:S.hid.gt}[type])||1; const T=h*((PERSONA.find(p=>p.id===S.persona)||{grow:{}}).grow[type]||1)*(S.mode==='easy'?1.25:1)*groMul(type); return STAT_CEIL0+STAT_CEILK*Math.log(T)+11*Math.log(equipMul(type)*(extra||1)); }
+const STAT_DIM_W=36, STAT_DIM_MIN=0.015, STAT_CEIL0=55, STAT_CEILK=15, STAT_CEILW=4; // 能力が高いほど伸びにくい。中盤まではゆるやか、62超は急に鈍る（普通はBBB前後で頭打ち／上手い・高成長・天才はAAA以上も狙える）
 // 大会・イベントでの主人公の同接の目安（「普通に」・家雑配信の平均。能力3つの平均で決まる）。AAA(約75)≈6000、BBB(約65)≈2600、SSS(105)≈11000。「攻める」は×1.5。
 const CAP_PTS=[[30,60],[40,200],[45,400],[50,700],[55,1300],[60,1900],[65,2400],[69,2900],[70,4300],[75,6000],[80,7400],[90,8200],[100,9200],[105,9600],[120,10500]];
 const CAPK=0.92; // 上限到達後は目安をやや上回る(約1.1倍)ため、全体を少し下げて補正
@@ -799,6 +801,7 @@ function startTurn(){
     if(S.left&&!S.team){ if(yukiScout()) return; }
     if(!inYuki()&&S.t>=8 && !retiredIds().length && Math.random()<RETIRE_P_WEEK) return retireEvent();
     if(memberLeaveCheck()) return;
+    if(leaderCheck()) return; // 閲覧ランキング1位でキッカーズ・リーダーに
     if(dmCheck()) return; // レア：リスナーからDM（1プレイ0〜1回） // 超レア（1プレイ約2%）
     if(S.t>=6 && (S.nuis||0)<2 && S.t-(S.nuisLast==null?-99:S.nuisLast)>=16 && !S.sick && Math.random()<0.02) return nuisanceEvent(); // レアイベント（1プレイ0〜2回程度）
     if(!inCrew() && !S.left && S.t>=2 && Math.random()<0.22) return baimeiEvent();
@@ -902,7 +905,7 @@ function doCommand(type,lv,memId){
   } else if(type==='free'){
     S.ft=clamp(S.ft-15,0,100); S.cond=clamp(S.cond+1,0,5); typeMul=0.8;
     if(memId){ const m=MEM[memId]; const fd=addFriend(memId,15);
-      items.push({w:'me',t:`${m.name}さんと遊びに行った。`},{w:memId,t:pick(m.say)},{w:'sys',t:`【${m.name}の友好度+${fd}　疲労-15　調子 ${COND[S.cond]}】`});
+      items.push({w:'me',t:`${m.name}さんと遊びに行った。`},{w:memId,t:memSay(m)},{w:'sys',t:`【${m.name}の友好度+${fd}　疲労-15　調子 ${COND[S.cond]}】`});
       const ch=chainFor(memId); if(ch&&Math.random()<0.65) items.push(...ch);
     } else items.push({w:'me',t:'ひとりで街をぶらぶらした。'},{w:'sys',t:`【疲労-15　調子 ${COND[S.cond]}】`});
   } else { // 練習
@@ -914,13 +917,13 @@ function doCommand(type,lv,memId){
     if(type==='talk'&&has('seijitsu')) g*=1.2; if(type==='kikaku'&&has('hirameki')) g*=1.2; if(type==='stamina'&&has('taikyu')) g*=1.2;
     g*=1+0.15*tags.length; const combo=tags.length>=2; if(combo) g*=1.5;
     if(S.ft>70) g*=0.75;
-    g*=groMul(type)*(1-S[type]/170)*statDim(S[type])*rnd(0.85,1.15); g=Math.max(0.1,g);
+    g*=groMul(type)*(1-S[type]/170)*statDim(S[type],talentCeil(type,(1+0.15*tags.length)*(combo?1.5:1)*((type==='talk'&&has('seijitsu'))||(type==='kikaku'&&has('hirameki'))||(type==='stamina'&&has('taikyu'))?1.2:1)))*rnd(0.85,1.15); g=Math.max(0.1,g);
     S[type]=clamp(S[type]+g,0,120);
     const ftAdd=practiceFatigue(type,L); S.ft=clamp(S.ft+ftAdd,0,100);
     here.forEach(id=>addFriend(id,7+(combo&&isTag(id)?3:0)));
     items.push({w:'me',t:`${tr.name} Lv${L}「${tr.sub[L-1]}」をやった！`});
     if(combo) items.push({w:'sys',t:`コラボ練習発生！ ${tags.map(id=>MEM[id].name).join('・')} と息ピッタリ！`});
-    if(here.length) items.push({w:pick(here),t:pick(MEM[pick(here)].say)});
+    if(here.length) { const hid_=pick(here); items.push({w:hid_,t:memSay(MEM[hid_])}); }
     items.push({w:'sys',t:`【${STATS[type]}+${g.toFixed(1)}　${feelTired(ftAdd)}${here.length?'　'+here.map(id=>MEM[id].name).join('・')+'の友好度UP':''}】`});
     // 体調不良判定（参考ゲームのケガ判定）
     let inj=(LV_INJ[L-1]+Math.max(0,S.ft-50)*0.3)/100; if(has('bento'))inj*=0.6; if(S.persona==='mypace')inj*=0.7;
@@ -1088,7 +1091,7 @@ function mjGP(){ // GP → 遠征IRL GP
     S.gpPts+=pts[rk]; S.gpLog.push({city,rank:rk+1,v:r.v}); const pay=irlPay(r.v,3,'GP＠'+city+' IRL配信');
     S.hist.push({t:S.t,kind:'GP@'+city,frame:'IRL',v:r.v,gun:S.gun,rank:rk+1});
     const a=[{w:'sys',html:resultHtml(r,`GP＠${city} IRL配信（3時間）`)},
-      {w:'sys',html:`<table><tr><th>順位</th><th>配信者</th><th>同接</th></tr>${rows.map((x,i)=>`<tr style="${x.me?'color:var(--g);font-weight:900':''}"><td>${i+1}</td><td>${esc(x.name)}</td><td>${fmt(x.v)}</td></tr>`).join('')}</table><div class="note">※この大会のメンバーの数値は、${inYuki()?'KickTrends JPの公開データ（直近30配信の平均視聴者）':'公式の実データ（30日平均同接）'}を基準に、日ごとの揺らぎと種目の得意不得意を加えた架空の結果で、実際の同接ではありません（実際の数値は「閲覧ランキング」を参照）</div>`},
+      {w:'sys',html:`${cupTable(rows)}<div class="note">※この大会のメンバーの数値は、${inYuki()?'KickTrends JPの公開データ（直近30配信の平均視聴者）':'公式の実データ（30日平均同接）'}を基準に、日ごとの揺らぎと種目の得意不得意を加えた架空の結果で、実際の同接ではありません（実際の数値は「閲覧ランキング」を参照）</div>`},
       {w:'sys',t:`${rk+1}位！ ${pts[rk]}pt獲得（GP累計 ${S.gpPts}pt）【フォロワー+${fmt(g)}】`},pay];
     const e={irl:0.15,f:{kanata:3,hossy:2}}; if(rk<3)e.fol=40*(3-rk);
     a.push(...effItem(e));
@@ -1096,11 +1099,16 @@ function mjGP(){ // GP → 遠征IRL GP
     return a;
   })];
 }
+function cupShinji(){ if(S.shinjiMoved) return []; const x=RANK_DATA.find(r=>r.g==='y_shinji'); return x?[{id:'x_'+x.s,name:x.n,irl:3,game:3,_v:x.v}]:[]; }
+function cupTable(rows,mid){ // 人数が多いので 上位8＋自分の前後＋緑 だけ表示（略は「…」）
+  const show=new Set(rows.map((_,i)=>i).filter(i=>i<8||rows[i].me||rows[i].mid)); const me=rows.findIndex(x=>x.me); [me-1,me+1].forEach(i=>{if(i>=0&&i<rows.length)show.add(i);});
+  let h='',prev=-1; rows.forEach((x,i)=>{ if(!show.has(i))return; if(prev>=0&&i-prev>1) h+=`<tr><td colspan="3" style="text-align:center;opacity:.6">… ${i-prev-1}人 …</td></tr>`; prev=i; h+=`<tr style="${x.me?'color:var(--g);font-weight:900':x.mid?'color:var(--g2,#9fd)':''}"><td>${i+1}</td><td>${esc(x.name)}</td><td>${fmt(x.v)}</td></tr>`; });
+  return `<div class="note">出場 ${rows.length}人</div><table><tr><th>順位</th><th>配信者</th><th>同接</th></tr>${h}</table>`; }
 function mjCup(){ // インカレ → キッカーズ杯
   return [inYuki()?{w:'y_yuki',t:'ユキッカーズ杯だよ！メンバー同士で同接を競う、楽しい対決〜！'}:{w:'midori',t:'キッカーズ杯だ。メンバー同士で同接を競う。数字が全てだからな。'},...frameChoice('どの種目（配信形式）にエントリーする？',(fr,ins)=>{
     const r=simStream(fr.h,ins,{frame:fr.id,mul:1.1}); const g=streamAfter(r,fr.h,ins); const nb=setBest(fr.id,r.v,dateStr(S.t)+' キッカーズ杯');
-    const capId=inYuki()?'y_yuki':'midori'; const live=shuf(LIVE()); const cap=live.find(m=>m.id===capId);
-    const ids=[...(cap?[cap]:[]),...live.filter(m=>m!==cap).slice(0,5),...(inYuki()?[]:extraMembers(2))]; // 緑は毎回出場＋メンバー5人＋ゲーム外の実メンバー2人
+    const capId=inYuki()?'y_yuki':'midori'; const live=LIVE(); const cap=live.find(m=>m.id===capId);
+    const ids=[...live,...cupShinji()]; // 引退・脱退していないメンバー全員（緑を含む）＋プレイヤー。シンジは移籍前ならキッカーズとして出場
     const rows=ids.map(m=>({name:m.name,v:Math.round(npcScore(m,1)),me:false,mid:m.id===capId})); rows.push({name:S.name,v:r.v,me:true}); rows.sort((a,b)=>b.v-a.v);
     const rk=rows.findIndex(x=>x.me); const mr=rows.findIndex(x=>x.mid); S.cupLog.push({y:dateOf(S.t).y,frame:fr.name,rank:rk+1,v:r.v,win:rows[0].me?'me':rows[0].name,midRank:mr<0?0:mr+1,midNpc:mr<0?0:rows.slice(0,mr).filter(x=>!x.me).length+1,midV:mr<0?0:rows[mr].v,top:rows.slice(0,3).map(x=>x.name+':'+x.v).join(',')});
     S.hist.push({t:S.t,kind:inYuki()?'ユキッカーズ杯':'キッカーズ杯',frame:fr.name,v:r.v,gun:S.gun,rank:rk+1});
@@ -1488,7 +1496,7 @@ function rankScreen(fromGame){
   const src=RANK_LIVE?`公式サイトの公開データ（直近30日間）を ${esc(RANK_LIVE.at)} に取得`:`公式サイト kickers.tokyo の公開データより（${RANK_SRC.from.replace(/-/g,'/')}〜${RANK_SRC.to.replace(/-/g,'/')}の30日間、${RANK_SRC.got.replace(/-/g,'/')}取得）`;
   const body=list.map((r,i)=>{
     const m=r.g&&MEM[r.g]; const ic=r.me?memIcon({name:S.name,emo:'🎮',col:'#53fc18',image:PLAYER_IMAGE}):m?memIcon(m):`<span class="mem" style="border-color:#555;background:#ffffff10">👤</span>`;
-    return `<tr style="${r.me?'color:var(--g);font-weight:900':''}"><td>${i+1}</td><td><span class="row" style="gap:6px;flex-wrap:nowrap">${ic}<span>${esc(r.n)}${r.team?'<span class="small"> ('+r.team+')</span>':''}${r.me?'（あなた）':''}${!r.me&&r.d<5?'<span class="small"> ※</span>':''}</span></span></td><td style="text-align:right">${fmt(r.v)}${r.me?'<span class="small"> ※2</span>':''}</td></tr>`;
+    return `<tr style="${r.me?'color:var(--g);font-weight:900':''}"><td>${i+1}</td><td><span class="row" style="gap:6px;flex-wrap:nowrap">${ic}<span>${esc(r.n)}${r.team?'<span class="small"> ('+r.team+')</span>':''}${r.me?(S&&S.leader?'👑（あなた・リーダー）':'（あなた）'):''}${!r.me&&r.d<5?'<span class="small"> ※</span>':''}</span></span></td><td style="text-align:right">${fmt(r.v)}${r.me?'<span class="small"> ※2</span>':''}</td></tr>`;
   }).join('');
   $('#app').innerHTML=`<h2 class="logo">閲覧ランキング</h2><div class="panel"><b>キッカーズ・ユキッカーズ 平均同接ランキング</b>
   <div class="small">指標：キッカーズ＝過去30日間の平均同接（公式サイト）／ユキッカーズ＝直近30配信の平均視聴者（KickTrends JP、期間はメンバーにより異なり、集計方法も異なる参考値）。軍・チームの区分けなしの全メンバー順。</div>
@@ -1606,7 +1614,7 @@ function yukiScout(){
 function joinYuki(){ S.team='yuki'; S.joinYT=S.t; S.mood=(S.mood||0)+0.3;
   for(const m of YMEMBERS){ if(S.friend[m.id]==null) S.friend[m.id]=0; if(S.chain[m.id]==null) S.chain[m.id]=0; }
   S.gunLog.push({t:S.t,gun:5,why:'ユキッカーズ加入'}); rollToday(); }
-function teamLabel(){ return inYuki()?'ユキッカーズ':S.left?'無所属（元キッカーズ）':(GUN_NAME[S.gun]||'未所属'); }
+function teamLabel(){ return inYuki()?'ユキッカーズ':S.left?'無所属（元キッカーズ）':((isLeader()?'👑リーダー・':'')+(GUN_NAME[S.gun]||'未所属')); }
 
 // ---- メンバーが「ちょっとやりすぎた配信」で活動休止→脱退（配信引退と同様のレア・コミカルなイベント。内容は描写しない）----
 const MLEAVE_P_WEEK=0.00018; // 配信引退(0.00024)より少し低め
@@ -1681,6 +1689,116 @@ function dmEvent(){
   return true;
 }
 function dmCheck(){ if(S.t<12||S.banLeft>0||S.sick||(S.dmCnt||0)>=1||Math.random()>=DM_P_WEEK) return null; return dmEvent(); }
+// ===================== キッカーズリーダー／キッカーズ解散（ゲームクリア） =====================
+// ゲーム内の平均閲覧ランキングで1位になると、現リーダーから引き継ぐ。リーダー中は「キッカーズを解散させる」が選べる。
+// ※すべて架空のゲーム内の出来事（非公式ファンメイド）。決めゼリフはプレイヤーのキャラクターのもの。
+const DISBAND_LINE='この迷惑配信者集団をここで断ち切る';
+function isLeader(){ return !!(S&&S.leader&&inKickers()); }
+function rankRowsInGame(){ // 閲覧ランキング（ゲーム内）の他メンバー行（降順）
+  const gone=retiredIds();
+  return RANK_DATA.filter(r=>r.team!=='ユキッカーズ'||r.g==='y_yuki'||r.g==='y_nemuko')
+    .filter(r=>!(r.g&&gone.includes(r.g))).map(r=>({...r,v:Math.round(r.v*rkMul(r.s))})).sort((a,b)=>b.v-a.v);
+}
+function leaderCheck(){
+  if(!S||S.leader||!inKickers()||S.left||S.banLeft>0||S.t<8) return null;
+  const pv=rankPlayerV(); if(pv==null) return null;
+  const top=rankRowsInGame()[0]; if(!top||pv<=top.v) return null;
+  return leaderEvent(top);
+}
+function leaderEvent(top){
+  const live=LIVE(); const prev=(top.g&&live.find(m=>m.id===top.g&&!m.id.startsWith('y_')))||live.find(m=>m.id==='midori')||live[0]||MEM.midori;
+  const pid=prev.id; const pn=prev.name;
+  S.leader=true; S.leaderT=S.t;
+  const it=[{title:'キッカーズ・リーダー交代'},
+    {w:'sys',t:`📊 あなたの平均同接が、キッカーズの閲覧ランキングで1位になった！`},
+    {w:pid,t:'……数字が全てだ、と言ってきたよな。今のキッカーズで一番の数字は、お前だ。'},
+    {w:pid,t:'リーダーは、お前に任せる。……いや、お前になら任せたい。'},
+    {w:'me',t:`${pn}さん……！　ありがとうございます。精一杯やります！`},
+    {w:pid,t:'困ったらいつでも言え。俺たちも、お前の背中を押すからさ。'},
+    {w:'mike',t:'新リーダー誕生だね！おめでとう！みんなで盛り上げようね〜。'},
+    {w:'sys',t:'👑 あなたは「キッカーズ・リーダー」になった。メイン画面に「キッカーズを解散させる」が追加された。（ゲーム内の架空の出来事です）'},
+    ...effItem({fol:300,cond:1,f:{[pid]:8}})];
+  story('キッカーズ・リーダー',it,()=>render());
+  return true;
+}
+function disbandAsk(){
+  askConfirm('キッカーズを解散させます。プレイヤーが決めゼリフを言い残し、ゲームクリア（ハッピーエンド）でこのゲームは終わります。本当に解散しますか？（取り消せません）',disbandKickers,'解散させる');
+}
+function disbandKickers(){
+  const best=Math.max(0,...Object.values(S.bests).map(b=>b.v));
+  const rev=S.rev||{stream:0,sub:0,kicks:0}; const totRev=rev.stream+rev.sub+rev.kicks;
+  const score=Math.round(S.fol+best*8+(5-S.gun)*800+S.kukanSho*500+S.fuji*200+totRev*0.002+5000);
+  const tier=best>=9000?'SS':'S';
+  const title='ゲームクリア｜キッカーズ解散（ハッピーエンド）';
+  const lm=LIVE().filter(m=>!m.id.startsWith('y_')).map(m=>m.id);
+  const say=(id,t)=>lm.includes(id)?[{w:id,t}]:[];
+  const it=[{title:'キッカーズを解散させる'},
+    {w:'sys',t:'キッカーズのメンバー全員が、事務所に集まっていた。リーダーとなったあなたが、前に立つ。'},
+    {w:'me',t:DISBAND_LINE+'。'},
+    {w:'sys',t:'……静かな時間が流れた。そして、誰からともなく、笑いがこぼれた。'},
+    ...say('midori','……ああ。それでいい。数字が全てだって言ってきたが、最後に大事なのは、お前が決めたことだ。'),
+    ...say('mike','みんな、いっぱい笑ったよね。……ありがとう。ここからは、それぞれの道だよ。'),
+    ...say('jingis','24時間耐久より長い付き合いだったな！後悔はないぞ！'),
+    ...say('toro','ホビットは旅に出る。……またどこかで会おうな。'),
+    {w:'me',t:'みなさん、本当にありがとうございました！'},
+    {w:'sys',t:'こうして、キッカーズはみんなの笑顔の中で幕を下ろした。それぞれの新しい配信が、また始まっていく――（ゲーム内の架空の結末です）'},
+    {w:'sys',t:'🏆 GAME CLEAR　（このゲームは非公式のファンメイド作品で、実在の人物・団体とは関係のないフィクションです）'}];
+  const run={name:S.name,tier,title,gun:S.gun,fol:S.fol,best,score,date:new Date().toLocaleDateString('ja-JP'),persona:S.persona,mode:S.mode,rev:totRev,talent:groSummary(),clear:true};
+  REC.runs.unshift(run); REC.runs=REC.runs.slice(0,30); REC.bestScore=Math.max(REC.bestScore,score); REC.bestGun=Math.min(REC.bestGun,S.gun); REC.endings[tier]=(REC.endings[tier]||0)+1; REC.endings.clear=(REC.endings.clear||0)+1; lsSet(LS_REC,REC);
+  S.done=run; save();
+  story('ゲームクリア',it,()=>renderEnding());
+}
+// ===================== メンバーの台詞（学年・友好度・所属軍・リーダーで変化） =====================
+// 実在の人物をモデルにしたゲーム内の架空の台詞です（優しく好意的なオリジナル文）。
+// 個別台詞：[1年目, 2年目, 3年目以降] × [友好度 低(〜29), 中(30〜59), 高(60〜)]
+const MEMSAY={
+ midori:[
+  ['新入りか。まず数字を出せ。話はそれからだ。','悪くない。数字、少しずつ伸びてるな。無理はするなよ。','……お前、思ったよりやるな。期待してる。'],
+  ['2年目か。まだ数字が足りないぞ。焦らなくていいが、止まるな。','去年より顔つきが違うな。数字にも出てる。','同じ画面で配信してると、安心するよ。お前がいると。'],
+  ['3年目でその距離感か。もう少し話しかけてこい。','長くやってるな。この世界、続けるだけで十分すごいんだ。','気づけば長い付き合いだ。これからも一緒に面白いことやろう。']],
+ zokkun:[
+  ['はじめまして、ですかね。弁当、食べます？','最近よく見ますね。ゆっくり、いきましょう。','一緒にやると、肩の力が抜けますね。'],
+  ['2年目、慣れてきましたか？困ったら言ってください。','去年と比べて、安定感が出てきましたね。','2年目のあなたは頼もしいです。弁当、おごります。'],
+  ['3年目ですか。早いですね。たまには雑談しましょう。','続けているのが、一番の才能ですよ。','長い付き合いになりましたね。これからもよろしく。']],
+ katsuki:[
+  ['はじめまして。約束と誠実さは大事にしていきましょう。','コメント、ちゃんと拾えてますね。その調子です。','あなたとなら、いい配信が作れそうです。'],
+  ['2年目ですね。自分の言葉で話せるようになってきましたよ。','去年より説得力が出ています。見ていて嬉しいです。','2年目のあなたを、頼りにしています。'],
+  ['3年目ですね。最近あまり話せていないので、今日は聞かせてください。','ここまで続けたこと自体が、誠実さの証明です。','長い付き合いになりました。感謝しています。']],
+ toro:[
+  ['おう、新入りか。ホビットの冒険にようこそ。','だいぶ慣れてきたな。いい旅仲間になりそうだ。','お前とのコラボ、楽しみなんだ。'],
+  ['2年目か。旅も中盤だな。装備は整ってるか？','去年より逞しくなったな。数字にも出てるぞ。','2年目のお前は頼れる仲間だ。次の冒険、行こうぜ。'],
+  ['3年目…旅も長くなったな。たまには話そうぜ。','ここまで来たのは、お前の力だよ。','長い旅の仲間だ。これからも一緒に行こう。']],
+ y_yuki:[
+  ['はじめまして〜！ユキだよ。ゆっくり慣れていこうね。','最近よく話すね！配信、見てるよ〜。','一緒にいると楽しいね！ずっと仲良くしてね！'],
+  ['2年目だね！最近どう？楽しくやれてる？','去年よりもっと安心して見てられるよ〜。','2年目の君、すっごく頼もしい！うちの子自慢しちゃう！'],
+  ['3年目かぁ、早いねぇ。もっとおしゃべりしよ？','ここまで続けてるの、ほんとにえらいよ〜！','長い付き合いだね。これからもずっと一緒だよ！']],
+ y_nemuko:[
+  ['はじめまして！ねむこだよ。しゃべりすぎてたらごめんね！','話してると楽しいね！次は何話そうか？','トーク仲間として最高だよ！ずっと語ろう！'],
+  ['2年目だね！話したいこと、たまってない？','去年よりトークが上手くなってるよ。聞いてて楽しい！','2年目の君とだと、いつまでも話せちゃうよ〜。'],
+  ['3年目かぁ。今日はゆっくり雑談しよっか。','ここまで続けてるの、尊敬するよ。','長いこと話してきたね。これからも語り明かそう！']],
+ y_shinji:[
+  ['はじめまして。シンジです。まず構成から考えてみましょうか。','企画の相談、いつでも乗りますよ。','一緒に考えると、アイデアが膨らみますね。'],
+  ['2年目ですね。自分の企画を試すいい時期ですよ。','去年より企画に深みが出てきましたね。','2年目のあなたの企画、いつも楽しみにしています。'],
+  ['3年目ですか。そろそろ大きな企画、考えますか？','続けて磨いてきた力は、本物です。','長い付き合いですね。次の企画も、一緒に考えましょう。']],
+};
+const MEMSAY_GEN=[
+  ['はじめまして。まずは配信のリズムをつかもう。気軽に声かけてね。','最近、配信よく見てるよ。頑張ってるね。','仲良くなれて嬉しいよ。これからもよろしく！'],
+  ['2年目だね。そろそろ自分の色が出てきたんじゃない？','去年より成長してるの、ちゃんと伝わってるよ。','2年目の{n}は頼もしいな。たまには相談にも乗るよ。'],
+  ['3年目だね。最近あまり話せてなかったから、今日は雑談しよう。','ここまで続けてるの、本当にすごいよ。','気づけば3年目。{n}と過ごした時間は宝物だな。']];
+function memSayYear(){ const y=dateOf(S.t).y; return y>=2?2:y<=0?0:1; }
+function memSayBand(id){ const f=(S.friend&&S.friend[id])||0; return f>=60?2:f>=30?1:0; }
+function memSay(m){ // 友好度・学年・所属軍・リーダーで台詞が変わる
+  const y=memSayYear(), b=memSayBand(m.id), n=S.name+'さん';
+  const fill=t=>t.replace(/\{n\}/g,n);
+  const pool=[];
+  const own=MEMSAY[m.id]; if(own) pool.push(own[y][b],own[y][b]); // 個別台詞は多めに
+  pool.push(fill(MEMSAY_GEN[y][b]));
+  if(b>=1&&m.say&&m.say.length) pool.push(pick(m.say)); // 元の持ち味の台詞も混ざる
+  if(isLeader()) pool.push(fill('リーダー、お疲れさま！みんな{n}を頼りにしてるよ。'),fill('{n}がリーダーだと、キッカーズも安心だな。'));
+  else if(inKickers()&&S.gun===1) pool.push(fill('1軍の{n}と並んで配信できるの、光栄だな。'));
+  else if(inKickers()&&S.gun>=3) pool.push(fill('3軍からでも、きっと上に行けるよ。応援してる。'));
+  return pick(pool);
+}
 // ===================== エンディング =====================
 function ending(){
   ensureMoney();
@@ -1736,7 +1854,7 @@ function ending(){
     {w:'me',t:'……ありがとうございました。一緒に配信できて、本当に楽しかったです！'},
     {w:'sys',t:`そして、${S.left&&!inYuki()?'みんな':teamName+'の面々'}は、それぞれの新しい道へ歩き出していった――`}];
   const bf=LIVE().filter(m=>S.chain[m.id]>=3).sort((a,b)=>S.friend[b.id]-S.friend[a.id])[0];
-  if(bf){ it.push({w:'sys',t:`★ 特別エピローグ：${bf.name}`},{w:bf.id,t:pick(bf.say)},{w:bf.id,t:'どこにいても、お前の配信は見てるからな。'},{w:'me',t:`${bf.name}さん、ありがとうございました！`}); }
+  if(bf){ it.push({w:'sys',t:`★ 特別エピローグ：${bf.name}`},{w:bf.id,t:memSay(bf)},{w:bf.id,t:'どこにいても、お前の配信は見てるからな。'},{w:'me',t:`${bf.name}さん、ありがとうございました！`}); }
   const run={name:S.name,tier,title,gun:S.gun,fol:S.fol,best,score,date:new Date().toLocaleDateString('ja-JP'),persona:S.persona,mode:S.mode,rev:totRev,talent:groSummary()};
   REC.runs.unshift(run); REC.runs=REC.runs.slice(0,30); REC.bestScore=Math.max(REC.bestScore,score); REC.bestGun=Math.min(REC.bestGun,S.gun); REC.endings[tier]=(REC.endings[tier]||0)+1; lsSet(LS_REC,REC);
   S.done=run; save();
@@ -1744,7 +1862,7 @@ function ending(){
 }
 function renderEnding(){
   const r=S.done;
-  $('#app').innerHTML=`<div class="panel" style="text-align:center"><div class="small">ENDING</div><h1 class="logo">${esc(r.title)}</h1>
+  $('#app').innerHTML=`<div class="panel" style="text-align:center"><div class="small">${r.clear?'🏆 GAME CLEAR（ハッピーエンド）':'ENDING'}</div><h1 class="logo">${esc(r.title)}</h1>
   <div class="big">評価 <span class="neon">${r.tier}</span></div>
   <p>${esc(S.name)}（${teamLabel()}）</p>
   <table><tr><td>フォロワー</td><td>${fmt(S.fol)}</td></tr><tr><td>最高同接（自己ベスト）</td><td>${fmt(r.best)}</td></tr>
@@ -1756,6 +1874,7 @@ function renderEnding(){
   <tr><td>区間賞</td><td>${S.kukanSho}回</td></tr><tr><td>富士山登頂</td><td>${S.fuji}回</td></tr>
   <tr><td>特殊能力</td><td>${S.skills.map(k=>SKILLS[k].name).join('、')||'なし'}</td></tr>
   <tr><td>総合スコア</td><td class="neon big">${fmt(r.score)}</td></tr></table>
+  <div class="note">※このゲームは非公式のファンメイド作品で、登場する出来事・台詞はすべてフィクションです。実在の人物・団体とは関係ありません。</div>
   <button class="btn pri" onclick="titleScreen()">タイトルへ</button></div>`;
 }
 
@@ -1844,12 +1963,12 @@ function render(){
    ${sick?`<button class="btn" data-t="rehab">🩹 リハビリ配信<br><span class="small">軽い雑談・回復早め</span></button>`:''}
    <button class="btn" data-t="free">🚶 自由行動<br><span class="small">メンバーと遊ぶ</span></button>
   </div>`}
-  <div class="row" style="margin-top:8px"><button class="btn sm" id="bMem">メンバー</button><button class="btn sm" id="bSch">スケジュール</button><button class="btn sm" id="bLog">個人記録</button><button class="btn sm" id="bRank2">閲覧ランキング</button>${(inKickers()&&!(S.banLeft>0))?'<button class="btn sm" id="bLeave">キッカーズを抜ける</button>':''}${S.banLeft>0?'':'<button class="btn sm" id="bShop">ショップ・引っ越し</button>'}${(S.drinks>0&&!(S.banLeft>0))?`<button class="btn sm" id="bDrink">⚡エナドリ（${S.drinks}）</button>`:''}<button class="btn sm" id="bSave">セーブ</button><button class="btn sm" id="bTitle">タイトル</button></div>
+  <div class="row" style="margin-top:8px"><button class="btn sm" id="bMem">メンバー</button><button class="btn sm" id="bSch">スケジュール</button><button class="btn sm" id="bLog">個人記録</button><button class="btn sm" id="bRank2">閲覧ランキング</button>${(inKickers()&&!(S.banLeft>0)&&!isLeader())?'<button class="btn sm" id="bLeave">キッカーズを抜ける</button>':''}${(isLeader()&&!(S.banLeft>0))?'<button class="btn sm" id="bDisband" style="border-color:var(--g)">👑キッカーズを解散させる</button>':''}${S.banLeft>0?'':'<button class="btn sm" id="bShop">ショップ・引っ越し</button>'}${(S.drinks>0&&!(S.banLeft>0))?`<button class="btn sm" id="bDrink">⚡エナドリ（${S.drinks}）</button>`:''}<button class="btn sm" id="bSave">セーブ</button><button class="btn sm" id="bTitle">タイトル</button></div>
   <p class="note">${inCrew()?'♥付きのメンバーは友好度60以上（タッグ）。同じ練習に♥が2人以上いると「コラボ練習」で効果1.5倍！':(S.left?'キッカーズを抜けたため、今はメンバーとの交流はありません。平均閲覧が300人を超えると、ユキッカーズから声がかかることがあります。':'3軍に入るまで、練習や自由行動にメンバーは現れません。ただし、枠を回しているとたまに売名のチャンスが訪れることがあります。')}</p>`;
   $('#app').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const t=b.dataset.t; if(t==='free') return freeMenu();
     if(SET.autoRest&&S.ft>=80&&['kikaku','stamina','talk'].includes(t)){ askConfirm('疲労が限界です。それでも練習しますか？（休養がおすすめ）',()=>doCommand(t,+b.dataset.l||0),'練習する'); return; }
     doCommand(t,+b.dataset.l||0);});
-  $('#bMem').onclick=memberScreen; $('#bSch').onclick=scheduleScreen; $('#bLog').onclick=logScreen; $('#bRank2').onclick=()=>rankScreen(true); if($('#bShop')) $('#bShop').onclick=shopScreen; if($('#bLeave')) $('#bLeave').onclick=leaveKickersAsk;
+  $('#bMem').onclick=memberScreen; $('#bSch').onclick=scheduleScreen; $('#bLog').onclick=logScreen; $('#bRank2').onclick=()=>rankScreen(true); if($('#bShop')) $('#bShop').onclick=shopScreen; if($('#bLeave')) $('#bLeave').onclick=leaveKickersAsk; if($('#bDisband')) $('#bDisband').onclick=disbandAsk;
   if($('#bDrink')) $('#bDrink').onclick=()=>{const it=drinkEnergy(); if(it) story('エナジードリンク',it,()=>render());};
   $('#bSave').onclick=()=>{save();toast('セーブしました');}; $('#bTitle').onclick=()=>{save();titleScreen();};
 }
@@ -1867,7 +1986,7 @@ function memberScreen(){
   ${lock?`<div class="panel">${S.left?'キッカーズを抜けたため、今はメンバーと交流できません。平均閲覧が300人を超えると、ユキッカーズから声がかかることがあります。':'まだキッカーズの一員ではないため、メンバーとは交流できません。同接チャレンジで100人を超えると3軍に入れます。'}</div>`:''}
   ${LIVE().map(m=>`<div class="panel"><div class="row">${memIcon(m)}<b style="color:${m.col}">${esc(m.name)}</b><span class="tag">${m.tag||(m.gun?GUN_NAME[m.gun]:'マネージャー')}・${esc(m.role)}</span><span class="small">得意練習：${TRAIN[m.fav].name}</span></div>
    ${lock?'<div class="small">交流は3軍加入後に解禁</div>':`<div class="stat"><span>友好度</span><span>${isTag(m.id)?'♥':''}</span><div class="bar"><i style="width:${S.friend[m.id]}%;background:${m.col}"></i></div><span>${S.friend[m.id]}</span></div>`}
-   <div class="small">${esc(m.bio)}</div>${lock?'':`<div class="small">イベント進行：${'★'.repeat(S.chain[m.id])}${'☆'.repeat(3-S.chain[m.id])}${S.chain[m.id]>=3?' → 特殊能力「'+(SKILLS[{midori:'ankoku',toro:'natsu',katsuki:'seijitsu',zokkun:'bento',hashimoto:'onsen',mao:'hirameki',ottan:'engine',jingis:'taikyu',temaki:'mura',hossy:'riatotsu',neji:'comment',shimi:'hokuriku',mike:'kaigai',kanata:'tabi'}[m.id]]||{name:'---'}).name+'」':''}</div>`}</div>`).join('')}${back()}`;
+   <div class="small">${esc(m.bio)}</div>${m.id==='midori'?'<div class="small">能力（ゲーム内設定）：企画力・スタミナ・トーク力 すべてAAA相当（「普通に」配信でおよそ同接6000／「攻める」でおよそ9000）</div>':''}${lock?'':`<div class="small">イベント進行：${'★'.repeat(S.chain[m.id])}${'☆'.repeat(3-S.chain[m.id])}${S.chain[m.id]>=3?' → 特殊能力「'+(SKILLS[{midori:'ankoku',toro:'natsu',katsuki:'seijitsu',zokkun:'bento',hashimoto:'onsen',mao:'hirameki',ottan:'engine',jingis:'taikyu',temaki:'mura',hossy:'riatotsu',neji:'comment',shimi:'hokuriku',mike:'kaigai',kanata:'tabi'}[m.id]]||{name:'---'}).name+'」':''}</div>`}</div>`).join('')}${back()}`;
 }
 function scheduleScreen(){
   const rows=[]; for(let t=S.t;t<Math.min(TURNS,S.t+60);t++){const m=majorOf(t);const d=dateOf(t);const key=`${d.y%2}-${d.m}-${d.w}`;
@@ -1910,6 +2029,8 @@ function helpScreen(){
   <b>配信形式</b>：企画配信(2h)・家雑配信(4h)・耐久配信(12h)・コラボ配信(時間はコラボ相手しだい)。<b>同接の伸びやすさは 企画＞家雑＞耐久</b>（企画は企画力、家雑はトーク力、耐久はスタミナが主に効く）、<b>配信時間は 耐久＞家雑＞企画</b>（スタミナが高いほど配信時間全体も延び、収益の「時間」に効く）。コラボの同接と時間は、友好度が一番高い相手のタイプ（企画系は短く伸びやすい／耐久系は長め）に左右される。記録は平均同接。大会・チャレンジでの同接は<b>能力（3つの平均）に応じた目安</b>があり、AAA帯で「普通に」約6000・「攻める」約9000（緑の実データ並み）、BBB帯は約2500・約3800、SSS帯は「攻める」で2万前後まで届く。<br>
   <b>閲覧ランキング</b>：キッカーズは公式サイトの公開データ（過去30日間の平均同接）、ユキッカーズはKickTrends JPの公開データ（直近30配信の平均視聴者）が基準。ゲーム内では、実データを中心に毎週ランダムに増減（実データから極端には外れない）し、引退・脱退したメンバーは載らない。あなたは同接チャレンジの結果で載る。<br>
   <b>キッカーズを抜ける／ユキッカーズ</b>：加入後は「キッカーズを抜ける」を選べる。抜けた直後の約1ヶ月は話題で閲覧が増えるが、その後はフォロワーが離れやすくなる（能力が高いほど軽く、SSS揃いならほとんど下がらない）。平均閲覧が300人以上なら、シンジからユキッカーズに誘われることがある（断っても、条件を満たせばまた誘われる）。ユキッカーズに入るとユキ・ねむこ・シンジとの交流に変わり、フォロワーが離れやすい状態は解消される。（すべてゲーム内の架空の展開）<br>
+  <b>キッカーズ・リーダー</b>：キッカーズ所属中に「閲覧ランキング」（ゲーム内）で1位になると、現在のリーダーから役目を引き継ぐ。リーダー中はメイン画面に「キッカーズを解散させる」が出る。選ぶと、決めゼリフのあとゲームクリア（ハッピーエンド）で終わる（取り消し不可。すべて架空のゲーム内の出来事）。<br>
+  <b>キッカーズ杯</b>：引退・脱退していないキッカーズメンバー全員とプレイヤーが出場する（結果は上位・自分・緑の前後を表示）。<br>
   <b>大イベント</b>：加入後は遠征IRL GP、キッカーズ杯、富士山登頂配信、リレー選考会、新春レイドリレー（10区）などに参加できる。</div>${S?back():'<button class="btn" onclick="titleScreen()">タイトルに戻る</button>'}`;
 }
 // 起動
