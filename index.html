@@ -1858,8 +1858,15 @@ function renderEnding(){
   <tr><td>区間賞</td><td>${S.kukanSho}回</td></tr><tr><td>富士山登頂</td><td>${S.fuji}回</td></tr>
   <tr><td>特殊能力</td><td>${S.skills.map(k=>SKILLS[k].name).join('、')||'なし'}</td></tr>
   <tr><td>総合スコア</td><td class="neon big">${fmt(r.score)}</td></tr></table>
+  <div class="panel" style="text-align:left"><b>大会の成績</b>
+   <div class="small">キッカーズ杯／ユキッカーズ杯：${(S.cupLog||[]).map(c=>`${c.y+1}年目 ${esc(c.frame)} ${c.rank}位（${fmt(c.v)}）`).join('、')||'なし'}</div>
+   <div class="small">新春レイドリレー：${(S.relayLog||[]).map(c=>`${c.y+1}年目 ${c.leg}区 ${c.rk}位（${fmt(c.v)}）`).join('、')||'なし'}</div>
+   <div class="small">遠征IRL GP 累計：${S.gpPts||0}pt　区間賞 ${S.kukanSho}回　富士山登頂 ${S.fuji}回</div></div>
+  <div class="note">この記録は閲覧専用です（終了したプレイは続行できません）。</div>
+  <div class="row" style="justify-content:center"><button class="btn sm" id="eLog">個人記録</button><button class="btn sm" id="eRank">閲覧ランキング</button><button class="btn sm" id="eMem">メンバー</button><button class="btn sm" id="eRec">歴代記録</button></div>
   <div class="note">※このゲームは非公式のファンメイド作品で、登場する出来事・台詞はすべてフィクションです。実在の人物・団体とは関係ありません。</div>
   <button class="btn pri" onclick="titleScreen()">タイトルへ</button></div>`;
+  if($('#eLog')) $('#eLog').onclick=logScreen; if($('#eRank')) $('#eRank').onclick=()=>rankScreen(true); if($('#eMem')) $('#eMem').onclick=memberScreen; if($('#eRec')) $('#eRec').onclick=recordScreen;
 }
 
 // ===================== 画面 =====================
@@ -1900,9 +1907,10 @@ function newScreen(){
 function slotScreen(){
   $('#app').innerHTML=`<h2 class="logo">つづきから</h2>${[1,2,3].map(n=>{const raw=slotRaw(n); const d=raw&&raw.ver===VER&&!raw.broken?raw:null; const bad=raw&&!d;
    return `<div class="panel"><b>スロット${n}</b>　${d?`${esc(d.name)}　${d.done?'エンディング済':dateStr(d.t)}　${GUN_NAME[d.gun]||'未所属'}　フォロワー${fmt(d.fol)}`:bad?'<span class="small">読み込めないデータ（古いバージョンなど）</span>':'NO DATA'}
-   <div>${d&&!d.done?`<button class="btn pri sm" data-l="${n}" type="button">ロード</button>`:''}${raw?`<button class="btn sm" data-d="${n}" type="button">削除</button>`:''}</div></div>`;}).join('')}<button class="btn" id="back" type="button">タイトルに戻る</button>
+   <div>${d&&!d.done?`<button class="btn pri sm" data-l="${n}" type="button">ロード</button>`:''}${d&&d.done?`<button class="btn pri sm" data-v="${n}" type="button">記録を見る</button><span class="small"> （終了したプレイは続行できません）</span>`:''}${raw?`<button class="btn sm" data-d="${n}" type="button">削除</button>`:''}</div></div>`;}).join('')}<button class="btn" id="back" type="button">タイトルに戻る</button>
    <div class="panel" style="margin-top:12px"><div class="small">うまく削除できない場合は、こちらで全セーブ・記録・設定をまとめて消せます。</div><button class="btn" id="wipe" type="button" style="margin-top:6px">⚠ 全データ削除</button></div>`;
   $('#app').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{S=slotInfo(+b.dataset.l);if(!S){slotScreen();return;}if(!S.today)rollToday();startTurn();});
+  $('#app').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{S=slotInfo(+b.dataset.v); if(!S||!S.done){slotScreen();return;} renderEnding();});
   $('#app').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const n=+b.dataset.d; askConfirm(`スロット${n}のデータを削除しますか？\n（元に戻せません）`,()=>{ const ok=delSlot(n); toast(ok?`スロット${n}を削除しました`:'削除できませんでした。「全データ削除」をお試しください'); slotScreen(); },'削除する');});
   $('#wipe').onclick=()=>askConfirm('すべてのセーブデータ・歴代記録・設定を削除します。\nよろしいですか？（元に戻せません）',()=>{ wipeAll(); toast('全データを削除しました'); slotScreen(); },'すべて削除');
   $('#back').onclick=titleScreen;
