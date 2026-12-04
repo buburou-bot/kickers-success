@@ -1104,7 +1104,7 @@ function mjGP(){ // GP → 遠征IRL GP
     S.gpPts+=pts[rk]; S.gpLog.push({city,rank:rk+1,v:r.v}); const pay=irlPay(r.v,3,'GP＠'+city+' IRL配信');
     S.hist.push({t:S.t,kind:'GP@'+city,frame:'IRL',v:r.v,gun:S.gun,rank:rk+1});
     const a=[{w:'sys',html:resultHtml(r,`GP＠${city} IRL配信（3時間）`)},
-      {w:'sys',html:`${cupTable(rows)}<div class="note">※この大会のメンバーの数値は、${inYuki()?'KickTrends JPの公開データ（直近30配信の平均視聴者）':'公式の実データ（30日平均同接）'}を基準に、日ごとの揺らぎと種目の得意不得意を加えた架空の結果で、実際の同接ではありません（実際の数値は「閲覧ランキング」を参照）</div>`},
+      {w:'sys',html:`<table><tr><th>順位</th><th>配信者</th><th>同接</th></tr>${rows.map((x,i)=>`<tr style="${x.me?'color:var(--g);font-weight:900':''}"><td>${i+1}</td><td>${esc(x.name)}</td><td>${fmt(x.v)}</td></tr>`).join('')}</table><div class="note">※この大会のメンバーの数値は、${inYuki()?'KickTrends JPの公開データ（直近30配信の平均視聴者）':'公式の実データ（30日平均同接）'}を基準に、日ごとの揺らぎと種目の得意不得意を加えた架空の結果で、実際の同接ではありません（実際の数値は「閲覧ランキング」を参照）</div>`},
       {w:'sys',t:`${rk+1}位！ ${pts[rk]}pt獲得（GP累計 ${S.gpPts}pt）【フォロワー+${fmt(g)}】`},pay];
     const e={irl:0.15,f:{kanata:3,hossy:2}}; if(rk<3)e.fol=40*(3-rk);
     a.push(...effItem(e));
@@ -1112,20 +1112,31 @@ function mjGP(){ // GP → 遠征IRL GP
     return a;
   })];
 }
-function cupShinji(){ if(S.shinjiMoved) return []; const x=RANK_DATA.find(r=>r.g==='y_shinji'); return x?[{id:'x_'+x.s,name:x.n,irl:3,game:3,_v:x.v}]:[]; }
-function cupTable(rows,mid){ // 人数が多いので 上位8＋自分の前後＋緑 だけ表示（略は「…」）
-  const show=new Set(rows.map((_,i)=>i).filter(i=>i<8||rows[i].me||rows[i].mid)); const me=rows.findIndex(x=>x.me); [me-1,me+1].forEach(i=>{if(i>=0&&i<rows.length)show.add(i);});
-  let h='',prev=-1; rows.forEach((x,i)=>{ if(!show.has(i))return; if(prev>=0&&i-prev>1) h+=`<tr><td colspan="3" style="text-align:center;opacity:.6">… ${i-prev-1}人 …</td></tr>`; prev=i; h+=`<tr style="${x.me?'color:var(--g);font-weight:900':x.mid?'color:var(--g2,#9fd)':''}"><td>${i+1}</td><td>${esc(x.name)}</td><td>${fmt(x.v)}</td></tr>`; });
-  return `<div class="note">出場 ${rows.length}人</div><table><tr><th>順位</th><th>配信者</th><th>同接</th></tr>${h}</table>`; }
+// キッカーズ杯の出場者：開催時点でキッカーズに在籍している全メンバー（ゲーム内メンバー＋公式サイト掲載の3軍・4軍などの実メンバー）。引退・脱退した人とユキッカーズへ移籍後のシンジは出ない
+function cupField(){
+  const gone=retiredIds(); const live=LIVE(); const out=[];
+  if(inYuki()){ out.push(...live); if(!S.shinjiMoved){ const x=RANK_DATA.find(r=>r.g==='y_shinji'); if(x) out.push({id:'x_'+x.s,name:x.n,irl:3,game:3,_v:x.v}); } return out; }
+  for(const r of RANK_DATA){
+    if(r.team==='ユキッカーズ'&&r.g!=='y_shinji') continue; // ユキッカーズ所属は出ない
+    if(r.g==='y_shinji'){ if(S.shinjiMoved) continue; out.push({id:'x_'+r.s,name:r.n,irl:3,game:3,_v:r.v}); continue; } // シンジは移籍前ならキッカーズとして出場
+    if(r.g){ if(gone.includes(r.g)) continue; const m=live.find(x=>x.id===r.g); if(m) out.push(m); continue; }
+    out.push({id:'x_'+r.s,name:r.n,irl:3,game:3,_v:r.v}); // 公式サイト掲載の3軍・4軍などのメンバー
+  }
+  for(const m of live) if(!out.includes(m)&&!m.id.startsWith('y_')) out.push(m); // 念のため（ランキング表にいないゲーム内メンバー）
+  return out;
+}
+function cupTable(rows){ // 全員分を表示（人数が多いので枠内でスクロール）。自分の行は強調、緑は色付き
+  const h=rows.map((x,i)=>`<tr style="${x.me?'color:var(--g);font-weight:900':x.mid?'color:#9fd':''}"><td>${i+1}</td><td>${esc(x.name)}${x.me?'（あなた）':''}</td><td>${fmt(x.v)}</td></tr>`).join('');
+  return `<div class="note">出場 ${rows.length}人（${esc(S.name)}は${rows.findIndex(x=>x.me)+1}位）</div><div style="max-height:320px;overflow-y:auto"><table><tr><th>順位</th><th>配信者</th><th>同接</th></tr>${h}</table></div>`; }
 function mjCup(){ // インカレ → キッカーズ杯
   return [inYuki()?{w:'y_yuki',t:'ユキッカーズ杯だよ！メンバー同士で同接を競う、楽しい対決〜！'}:{w:'midori',t:'キッカーズ杯だ。メンバー同士で同接を競う。数字が全てだからな。'},...frameChoice('どの種目（配信形式）にエントリーする？',(fr,ins)=>{
     const r=simStream(fr.h,ins,{frame:fr.id,mul:1.1}); const g=streamAfter(r,fr.h,ins); const nb=setBest(fr.id,r.v,dateStr(S.t)+' キッカーズ杯');
     const capId=inYuki()?'y_yuki':'midori'; const live=LIVE(); const cap=live.find(m=>m.id===capId);
-    const ids=[...live,...cupShinji()]; // 引退・脱退していないメンバー全員（緑を含む）＋プレイヤー。シンジは移籍前ならキッカーズとして出場
+    const ids=cupField(); // 在籍メンバー全員（緑を含む）＋プレイヤー
     const rows=ids.map(m=>({name:m.name,v:Math.round(npcScore(m,1)),me:false,mid:m.id===capId})); rows.push({name:S.name,v:r.v,me:true}); rows.sort((a,b)=>b.v-a.v);
-    const rk=rows.findIndex(x=>x.me); const mr=rows.findIndex(x=>x.mid); S.cupLog.push({y:dateOf(S.t).y,frame:fr.name,rank:rk+1,v:r.v,win:rows[0].me?'me':rows[0].name,midRank:mr<0?0:mr+1,midNpc:mr<0?0:rows.slice(0,mr).filter(x=>!x.me).length+1,midV:mr<0?0:rows[mr].v,top:rows.slice(0,3).map(x=>x.name+':'+x.v).join(',')});
+    const rk=rows.findIndex(x=>x.me); const mr=rows.findIndex(x=>x.mid); S.cupLog.push({y:dateOf(S.t).y,frame:fr.name,rank:rk+1,n:rows.length,v:r.v,win:rows[0].me?'me':rows[0].name,midRank:mr<0?0:mr+1,midNpc:mr<0?0:rows.slice(0,mr).filter(x=>!x.me).length+1,midV:mr<0?0:rows[mr].v,top:rows.slice(0,3).map(x=>x.name+':'+x.v).join(',')});
     S.hist.push({t:S.t,kind:inYuki()?'ユキッカーズ杯':'キッカーズ杯',frame:fr.name,v:r.v,gun:S.gun,rank:rk+1});
-    const a=[{w:'sys',html:resultHtml(r,`${inYuki()?'ユキッカーズ杯':'キッカーズ杯'} ${fr.name}`)},{w:'sys',html:`<table><tr><th>順位</th><th>配信者</th><th>同接</th></tr>${rows.map((x,i)=>`<tr style="${x.me?'color:var(--g);font-weight:900':''}"><td>${i+1}</td><td>${esc(x.name)}</td><td>${fmt(x.v)}</td></tr>`).join('')}</table><div class="note">※この大会のメンバーの数値は、公式の実データ（30日平均同接）を基準に、日ごとの揺らぎと種目の得意不得意を加えた架空の結果で、実際の同接ではありません（実際の数値は「閲覧ランキング」を参照）</div>`}];
+    const a=[{w:'sys',html:resultHtml(r,`${inYuki()?'ユキッカーズ杯':'キッカーズ杯'} ${fr.name}`)},{w:'sys',html:`${cupTable(rows)}<div class="note">※この大会のメンバーの数値は、公式の実データ（30日平均同接）を基準に、日ごとの揺らぎと種目の得意不得意を加えた架空の結果で、実際の同接ではありません（実際の数値は「閲覧ランキング」を参照）</div>`}];
     if(nb) a.push({w:'sys',t:`★ ${fr.name}の自己ベスト更新！`});
     a.push({w:'sys',t:`${rk+1}位！【フォロワー+${fmt(g)}】`});
     if(rk===0) a.push({w:capId,t:inYuki()?'優勝！？やるじゃん、さすがうちの子！':'優勝かよ。……やるじゃん。'},...effItem({fol:300,f:{[capId]:8}}));
@@ -1960,7 +1971,7 @@ function renderEnding(){
   <tr><td>特殊能力</td><td>${S.skills.map(k=>SKILLS[k].name).join('、')||'なし'}</td></tr>
   <tr><td>総合スコア</td><td class="neon big">${fmt(r.score)}</td></tr></table>
   <div class="panel" style="text-align:left"><b>大会の成績</b>
-   <div class="small">キッカーズ杯／ユキッカーズ杯：${(S.cupLog||[]).map(c=>`${c.y+1}年目 ${esc(c.frame)} ${c.rank}位（${fmt(c.v)}）`).join('、')||'なし'}</div>
+   <div class="small">キッカーズ杯／ユキッカーズ杯：${(S.cupLog||[]).map(c=>`${c.y+1}年目 ${esc(c.frame)} ${c.n?c.n+'人中':''}${c.rank}位（${fmt(c.v)}）`).join('、')||'なし'}</div>
    <div class="small">新春レイドリレー：${(S.relayLog||[]).map(c=>`${c.y+1}年目 ${c.leg}区（同接 ${fmt(c.v)}）`).join('、')||'なし'}</div>
    <div class="small">遠征IRL GP 累計：${S.gpPts||0}pt　富士山登頂 ${S.fuji}回</div></div>
   <div class="note">この記録は閲覧専用です（終了したプレイは続行できません）。</div>
