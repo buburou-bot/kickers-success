@@ -539,18 +539,19 @@ function geniusRoll(){
   if(typeof window!=='undefined'&&window.GENIUS_FORCE!=null) return !!window.GENIUS_FORCE;
   return Math.random()<GENIUS_P;
 }
-// 成長の素質（能力の伸びやすさ・個体差）。練習・イベントでの能力上昇に掛かる。画面には出さず、エンディング/結果画面で明かす。
-// 天才型(1/50)=×1.30〜1.45 / 伸びにくい(22%)=×0.80〜0.90 / 普通(53%)=×0.95〜1.05 / 伸びやすい(25%)=×1.10〜1.20（普通〜伸びやすいの平均は約1.0）。旧セーブはgro未設定＝普通(×1.0)。
-// テスト用：URLに ?gro=slow|normal|fast（天才は ?genius=1）
-const GRO_NAME={genius:'天才型',fast:'伸びやすい',normal:'普通',slow:'伸びにくい'};
+// 成長の素質（能力ごとの伸びやすさ・個体差）。企画力・スタミナ・トーク力それぞれに連続乱数の成長率を抽選し、練習・イベントでの能力上昇に掛ける。
+// 通常: 平均1.0・標準偏差0.10の正規分布風（約0.75〜1.25、まれに0.65〜1.35の端）。天才型(1/50): 全能力が約1.37中心(1.25〜1.50)。旧セーブはgroS未設定＝全能力1.0。画面には出さず、エンディングで明かす。
+// テスト用：URLに ?gro=slow|normal|fast（全能力の中心を0.82/1.0/1.18に固定。ばらつきは残る）、天才は ?genius=1
 function groRoll(genius){
-  if(genius) return {t:'genius',v:rnd(1.30,1.45)};
   let f=null; try{ f=new URLSearchParams((typeof location!=='undefined'&&location.search)||'').get('gro'); }catch(e){}
   if(!f&&typeof window!=='undefined'&&window.GRO_FORCE) f=window.GRO_FORCE;
-  const r=Math.random(); const t=f||(r<0.22?'slow':r<0.75?'normal':'fast');
-  return t==='slow'?{t,v:rnd(0.80,0.90)}:t==='fast'?{t,v:rnd(1.10,1.20)}:{t:'normal',v:rnd(0.95,1.05)};
+  const c=f==='slow'?0.82:f==='fast'?1.18:1.0, o={};
+  for(const k of ['kikaku','stamina','talk']) o[k]=genius?clamp(1.37+0.05*randn(),1.25,1.5):clamp(c+0.10*randn(),0.65,1.35);
+  return o;
 }
-function groMul(){ return (S&&S.gro)||1; }
+function groMul(k){ return (S&&S.groS&&S.groS[k])||1; }
+function groWord(v){ return v>=1.25?'とても伸びやすい':v>=1.12?'伸びやすい':v>=1.04?'やや伸びやすい':v>=0.96?'普通':v>=0.88?'やや伸びにくい':'伸びにくい'; }
+function groSummary(){ const g=(S&&S.groS)||{}; return ['kikaku','stamina','talk'].map(k=>`${STATS[k]}：${groWord(g[k]||1)}(×${(g[k]||1).toFixed(2)})`).join('／'); }
 function newGame(o){
   const p=PERSONA.find(x=>x.id===o.persona);
   const hid={ // 生まれ持った素質（隠し能力・画面には出さない）
@@ -568,7 +569,7 @@ function newGame(o){
     skills:[], sick:null, raidBan:0, outs:0, period:[], hist:[], bests:{}, folLog:[], gpPts:0, gpLog:[],
     selected:false, relayLog:[], kukanSho:0, cupLog:[], fuji:0, joinedAt:null, gunLog:[], today:null, startedAt:Date.now(), maxGun:5, kire:0, mentalCnt:0, restCnt:0};
   if(geniusRoll()){ S.genius=1; S.kikaku=ri(50,58); S.stamina=ri(50,58); S.talk=ri(50,58); }
-  { const g=groRoll(!!S.genius); S.gro=g.v; S.groT=g.t; }
+  S.groS=groRoll(!!S.genius);
   rollToday(); return S;
 }
 const has=k=>S.skills.includes(k);
@@ -579,7 +580,7 @@ function rmSkill(k){S.skills=S.skills.filter(x=>x!==k);}
 function applyEff(e){
   if(!e) return '';
   const out=[];
-  for(const k of ['kikaku','stamina','talk']) if(e[k]){const b=S[k];S[k]=clamp(S[k]+e[k]*(S.mode==='easy'&&e[k]>0?1.2:1)*(e[k]>0?groMul():1)*(e[k]>0?Math.max(0.15,statDim(S[k])):1),0,120);out.push(`${STATS[k]}${e[k]>0?'+':''}${Math.round((S[k]-b)*10)/10}`);}
+  for(const k of ['kikaku','stamina','talk']) if(e[k]){const b=S[k];S[k]=clamp(S[k]+e[k]*(S.mode==='easy'&&e[k]>0?1.2:1)*(e[k]>0?groMul(k):1)*(e[k]>0?Math.max(0.15,statDim(S[k])):1),0,120);out.push(`${STATS[k]}${e[k]>0?'+':''}${Math.round((S[k]-b)*10)/10}`);}
   if(e.irl){S.irl=clamp(S.irl+e.irl,1,5);out.push(`IRL適性${e.irl>0?'+':''}${e.irl}`);}
   if(e.game){S.game=clamp(S.game+e.game,1,5);out.push(`ゲーム適性${e.game>0?'+':''}${e.game}`);}
   if(e.ft){S.ft=clamp(S.ft+e.ft,0,100);out.push(`疲労${e.ft>0?'+':''}${e.ft}`);}
@@ -897,7 +898,7 @@ function doCommand(type,lv,memId){
     if(type==='talk'&&has('seijitsu')) g*=1.2; if(type==='kikaku'&&has('hirameki')) g*=1.2; if(type==='stamina'&&has('taikyu')) g*=1.2;
     g*=1+0.15*tags.length; const combo=tags.length>=2; if(combo) g*=1.5;
     if(S.ft>70) g*=0.75;
-    g*=groMul()*(1-S[type]/170)*statDim(S[type])*rnd(0.85,1.15); g=Math.max(0.1,g);
+    g*=groMul(type)*(1-S[type]/170)*statDim(S[type])*rnd(0.85,1.15); g=Math.max(0.1,g);
     S[type]=clamp(S[type]+g,0,120);
     const ftAdd=practiceFatigue(type,L); S.ft=clamp(S.ft+ftAdd,0,100);
     here.forEach(id=>addFriend(id,7+(combo&&isTag(id)?3:0)));
@@ -1721,7 +1722,7 @@ function ending(){
     {w:'sys',t:`そして、${S.left&&!inYuki()?'みんな':teamName+'の面々'}は、それぞれの新しい道へ歩き出していった――`}];
   const bf=LIVE().filter(m=>S.chain[m.id]>=3).sort((a,b)=>S.friend[b.id]-S.friend[a.id])[0];
   if(bf){ it.push({w:'sys',t:`★ 特別エピローグ：${bf.name}`},{w:bf.id,t:pick(bf.say)},{w:bf.id,t:'どこにいても、お前の配信は見てるからな。'},{w:'me',t:`${bf.name}さん、ありがとうございました！`}); }
-  const run={name:S.name,tier,title,gun:S.gun,fol:S.fol,best,score,date:new Date().toLocaleDateString('ja-JP'),persona:S.persona,mode:S.mode,rev:totRev,talent:GRO_NAME[S.groT||'normal']};
+  const run={name:S.name,tier,title,gun:S.gun,fol:S.fol,best,score,date:new Date().toLocaleDateString('ja-JP'),persona:S.persona,mode:S.mode,rev:totRev,talent:groSummary()};
   REC.runs.unshift(run); REC.runs=REC.runs.slice(0,30); REC.bestScore=Math.max(REC.bestScore,score); REC.bestGun=Math.min(REC.bestGun,S.gun); REC.endings[tier]=(REC.endings[tier]||0)+1; lsSet(LS_REC,REC);
   S.done=run; save();
   story('エンディング',it,()=>renderEnding());
@@ -1736,7 +1737,7 @@ function renderEnding(){
   <tr><td>総収益</td><td>${fmt((S.rev?S.rev.stream+S.rev.sub+S.rev.kicks:0))}円（配信 ${fmt(S.rev?S.rev.stream:0)}／サブスク ${fmt(S.rev?S.rev.sub:0)}／KICKS ${fmt(S.rev?S.rev.kicks:0)}）</td></tr>
   <tr><td>納税額 / 所持金</td><td>${fmt(S.taxPaid||0)}円 / ${fmt(S.money||0)}円</td></tr>
   <tr><td>企画力 / スタミナ / トーク力</td><td>${rankOf(S.kikaku)} / ${rankOf(S.stamina)} / ${rankOf(S.talk)}</td></tr>
-  <tr><td>素質（成長の個体差）</td><td>${GRO_NAME[S.groT||'normal']}${S.genius?'（初期値も高い）':''}　成長率×${groMul().toFixed(2)}</td></tr>
+  <tr><td>素質（能力ごとの伸びやすさ）</td><td style="text-align:left">${S.genius?'天才型（初期値も高い）<br>':''}${['kikaku','stamina','talk'].map(k=>`${STATS[k]}：${groWord(groMul(k))}（×${groMul(k).toFixed(2)}）`).join('<br>')}</td></tr>
   <tr><td>区間賞</td><td>${S.kukanSho}回</td></tr><tr><td>富士山登頂</td><td>${S.fuji}回</td></tr>
   <tr><td>特殊能力</td><td>${S.skills.map(k=>SKILLS[k].name).join('、')||'なし'}</td></tr>
   <tr><td>総合スコア</td><td class="neon big">${fmt(r.score)}</td></tr></table>
