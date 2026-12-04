@@ -405,7 +405,7 @@ const SOLO_MAJOR = {
  gp:{title:'遠征配信に憧れる', lines:[['sys','キッカーズのメンバーが遠征IRLをしているらしい。'],['me','自分もいつか、旅をしながら配信してみたい。'],['sys','今日は部屋から、いつもと少し違う場所の話をしてみた。']], eff:{kikaku:1}},
  cup:{title:'キッカーズ杯を視聴', lines:[['sys','キッカーズ杯が開催されている。同接を競う大会だ。'],['me','いつかあの舞台で数字を出したい。'],['sys','参考になる配信をメモした。']], eff:{kikaku:1}},
  fuji:{title:'夏の登山配信を思い描く', lines:[['sys','夏だ。誰かが山の配信をしている。'],['me','体力がついたら、自分も外に出てみよう。'],['sys','まずは近所を散歩しながら配信した。']], eff:{stamina:1,ft:4}},
- select:{title:'リレーの話題', lines:[['sys','新春のレイドリレーの選考の話が聞こえてきた。キッカーズメンバーだけのイベントらしい。'],['me','今は自分のチャレンジに集中しよう。']]},
+ select:{title:'リレーの話題', lines:[['sys','新春のレイドリレーの話が聞こえてきた。キッカーズメンバーのうち、閲覧ランキング10位以内の人が出られるイベントらしい。'],['me','今は自分のチャレンジに集中しよう。']]},
  relay:{title:'新春リレーを応援視聴', lines:[['sys','1月2日・3日、キッカーズの新春レイドリレーが配信されている。'],['chat','リレーすごい'],['me','来年は、あそこに加わりたい。']], eff:{cond:1}},
 };
 
@@ -520,7 +520,7 @@ function majorOf(t){
   if(m===1&&w===1) return 'relay';
   return null;
 }
-const MAJOR_NAME={meeting:'キッカーズ会議（昇格判定）',challenge:'同接チャレンジ（3ヶ月に一度）',gp:'遠征IRL GP',cup:'キッカーズ杯',fuji:'富士山登頂配信',select:'リレー選考会',relay:'新春レイドリレー(1月2,3日)'};
+const MAJOR_NAME={meeting:'キッカーズ会議（昇格判定）',challenge:'同接チャレンジ（3ヶ月に一度）',gp:'遠征IRL GP',cup:'キッカーズ杯',fuji:'富士山登頂配信',select:'リレー出場条件のお知らせ',relay:'新春レイドリレー(1月2,3日)'};
 // 友好度の上がりにくさ：そのメンバーの同接（実データ基準）が多いほど、友好度の上昇量が小さくなる（500人以下は等倍。1,500人で約0.7倍、3,000人で約0.5倍、緑クラスで約0.35倍。下限0.3倍）。ユキッカーズにも同じ式。
 function friendMul(id){ const m=MEM[id]; if(!m||typeof npcBase!=='function') return 1; const v=npcBase(m); return v<=500?1:clamp(1-0.6*Math.log10(v/500),0.3,1); }
 function addFriend(id,n){ const b=S.friend[id]||0; const d=n>0?Math.max(1,Math.round(n*friendMul(id))):n; S.friend[id]=clamp(b+d,0,100); return S.friend[id]-b; }
@@ -655,8 +655,8 @@ function statDim(v,c){ if(c==null)c=talentCeil(null); const b=v<=40?1:clamp(1-(v
 function talentCeil(type,extra){ if(!S||!S.hid||!type) return STAT_CEIL0; const h=({kikaku:S.hid.gk,stamina:S.hid.gs,talk:S.hid.gt}[type])||1; const T=h*((PERSONA.find(p=>p.id===S.persona)||{grow:{}}).grow[type]||1)*(S.mode==='easy'?1.25:1)*groMul(type); return STAT_CEIL0+STAT_CEILK*Math.log(T)+11*Math.log(equipMul(type)*(extra||1)); }
 const REST_BASE=30; // 休養の基本回復（疲労-30）。家のグレード・温泉療法は別に加算
 const STAT_DIM_W=36, STAT_DIM_MIN=0.015, STAT_CEIL0=55, STAT_CEILK=15, STAT_CEILW=4; // 能力が高いほど伸びにくい。中盤まではゆるやか、62超は急に鈍る（普通はBBB前後で頭打ち／上手い・高成長・天才はAAA以上も狙える）
-// 大会・イベントでの主人公の同接の目安（「普通に」・家雑配信の平均。能力3つの平均で決まる）。AAA(約75)≈6000、BBB(約65)≈2600、SSS(105)≈11000。「攻める」は×1.5。
-const CAP_PTS=[[30,60],[40,200],[45,400],[50,700],[55,1300],[60,1900],[65,2400],[69,2900],[70,4300],[75,6000],[80,7400],[90,8200],[100,9200],[105,9600],[120,10500]];
+// 大会・イベントでの主人公の同接の目安（「普通に」・家雑配信の平均。能力3つの平均で決まる）。AAA(約75)≈6000、BBB(約65)≈2000（平均的なプレイヤーの最終値。閲覧ランキング10位前後）、SSS(105)≈11000。「攻める」は×1.5。
+const CAP_PTS=[[30,60],[40,200],[45,400],[50,700],[55,1300],[60,1600],[65,1700],[68,1900],[70,2500],[72,3500],[75,6000],[80,7400],[90,8200],[100,9200],[105,9600],[120,10500]];
 const CAPK=0.92; // 上限到達後は目安をやや上回る(約1.1倍)ため、全体を少し下げて補正
 const FRAME_R={kikaku:1.18,iezatsu:1,taikyu:0.6,collab:0.9};
 function capT(a){ const P=CAP_PTS; if(a<=P[0][0]) return CAPK*P[0][1]; for(let i=1;i<P.length;i++){ if(a<=P[i][0]){ const [x0,y0]=P[i-1],[x1,y1]=P[i]; return CAPK*Math.exp(Math.log(y0)+(Math.log(y1)-Math.log(y0))*(a-x0)/(x1-x0)); } } return CAPK*P[P.length-1][1]; }
@@ -758,11 +758,13 @@ function extraMembers(n){ // ゲーム外の実メンバー（公式データに
 function rkDev(id){ return (S&&S.rkDev&&S.rkDev[id])||0; }
 function rkKey(m){ if(m.id.startsWith('x_')) return m.id.slice(2); const r=RANK_DATA.find(x=>x.g===m.id); return r?r.s:m.id; }
 function rkMul(id){ return clamp(Math.exp(rkDev(id)),0.5,2.0); }
+// 元の同接が高いほど安定：下振れ（日々の揺れ・急落）が小さく、下限も浅い。例）横山緑(約6000)は3000台まで落ちて3〜4位になることはほぼない
+function rkStab(v){ return clamp(Math.log(Math.max(1,v)/500)/Math.log(6168/500),0,1); }
 function rankTick(){
   if(!S.rkDev) S.rkDev={};
-  for(const r of RANK_DATA){ let d=S.rkDev[r.s]||0; d=0.9*d+randn()*0.055;
-    const q=Math.random(); if(q<0.02) d+=rnd(0.25,0.5); else if(q<0.04) d-=rnd(0.25,0.45);
-    S.rkDev[r.s]=clamp(d,-0.69,0.69); }
+  for(const r of RANK_DATA){ const st=rkStab(r.v); let d=S.rkDev[r.s]||0; let inc=randn()*0.055*(1-0.4*st); if(inc<0) inc*=1-0.85*st; d=0.9*d+inc;
+    const q=Math.random(); if(q<0.02) d+=rnd(0.25,0.5)*(1-0.5*st); else if(q<0.04) d-=rnd(0.25,0.45)*(1-0.92*st);
+    S.rkDev[r.s]=clamp(d,-0.69*(1-0.85*st),0.69*(1-0.5*st)); }
   S.rkT=S.t;
 }
 function npcScore(m,aff){return npcBase(m)*(0.92+0.08*Math.min(1,S.t/95))*npcForm(m)*Math.pow(rkMul(rkKey(m)),0.5)*aff*npcLuck();}
@@ -803,7 +805,7 @@ function startTurn(){
   if(mj && (mj==='challenge' || inKickers() || (inYuki()&&mj==='cup'))){ return runMajor(mj); }
   const d=dateOf(S.t);
   const fxKey=`${d.y%2}-${d.m}-${d.w}`; // 年次イベントは1年目・2年目の内容を3年目以降も繰り返す
-  const fx=inKickers()?FIXED_EVENTS[fxKey]:SOLO_FIXED[fxKey];
+  const fx=(d.m===4&&d.w===3)?annivEvent():(inKickers()?FIXED_EVENTS[fxKey]:SOLO_FIXED[fxKey]); // 結成記念イベントは所属状態・年目で変わる
   if(fx&&!evRetired(fx)&&!S['fx'+S.t]){ S['fx'+S.t]=1; return story(fx.title,evItems(fx),()=>render()); }
   if(!S['ev'+S.t]){ S['ev'+S.t]=1;
     if(S.t===0) return story('オープニング',opening(),()=>render());
@@ -1147,27 +1149,33 @@ function mjFuji(){ // クロカン → 富士山登頂配信
   }));
   return it;
 }
-function mjSelect(){ // 予選会 → リレー選考会
-  if(S.gun===5) return [{w:'mike',t:'新春レイドリレーの選考会はキッカーズメンバーだけなんだ。今年は応援しようね！'},()=>{S.selected=false;return [];}];
-  if(S.gun<=2) return [{w:'hashimoto',t:`${GUN_NAME[S.gun]}のお前は新春レイドリレーのメンバーに内定だ。`},()=>{S.selected=true;return [];},...effItem({cond:1})];
-  return [{w:'jingis',t:'3軍からリレーに出たけりゃ、家雑配信で同接150人を出してみろ！'},...instrChoice(ins=>{
-    const r=simStream(3,ins,{frame:'iezatsu'}); const g=streamAfter(r,3,ins); setBest('iezatsu',r.v,dateStr(S.t)+' 選考会');
-    S.selected=r.v>=150; S.hist.push({t:S.t,kind:'選考会',frame:'家雑配信',v:r.v,gun:S.gun});
-    return [{w:'sys',html:resultHtml(r,'リレー選考会 家雑配信')},S.selected?{w:'jingis',t:'合格だ！新春レイドリレー、頼んだぞ！'}:{w:'jingis',t:'今年は応援だな。来年に向けて鍛えろ！'},{w:'sys',t:`【フォロワー+${fmt(g)}】`}];
-  })];
+// 新春レイドリレーの参加条件：開催時点の閲覧ランキング（ゲーム内）で10位以内。直近の同接チャレンジの結果で順位が決まる
+const RELAY_RANK=10;
+function relayRank(){ const pv=rankPlayerV(); if(pv==null) return null; return 1+rankRowsInGame().filter(r=>r.v>pv).length; }
+function relayRankText(rk){ return rk==null?'まだ同接チャレンジの結果がなく、ランキング圏外':`今の閲覧ランキングは${rk}位`; }
+function mjSelect(){ // リレー参加条件のお知らせ（11月）
+  if(S.gun===5) return [{w:'mike',t:`新春レイドリレーは、キッカーズメンバーのうち閲覧ランキング${RELAY_RANK}位以内の人が出られるんだ。今年は応援しようね！`},()=>{S.selected=false;return [];}];
+  const rk=relayRank(), ok=rk!=null&&rk<=RELAY_RANK; S.selected=ok;
+  const sp=S.gun===1?'midori':S.gun===2?'hashimoto':'jingis';
+  return [{w:sp,t:`新春レイドリレーの出場条件は、閲覧ランキング${RELAY_RANK}位以内だ。（${relayRankText(rk)}）`},
+    ok?{w:sp,t:'今のままなら出場できるぞ。順位を落とすなよ！'}:{w:sp,t:`あと少しの順位が足りないな。${RELAY_RANK}位以内を目指して、同接チャレンジで数字を出せ！`},
+    ...(ok?effItem({cond:1}):[])];
 }
 function relayAff(type,irl,game){return type==='irl'?0.7+0.15*irl:type==='game'?0.7+0.15*game:1;}
 function mjRelay(){ // 駅伝 → 新春レイドリレー（10区、レイドでつなぐ）
   const y=dateOf(S.t).y;
-  if(!S.selected) return [{w:'sys',t:'1月2日・3日、新春レイドリレー配信！10人のメンバーがレイドで視聴者をつないでいく。'},{w:'me',t:'今年は応援だ。来年こそ…！'},...effItem({cond:1,f:{midori:2,katsuki:2}})];
-  const pool=LIVE().filter(m=>m.gun===1||m.gun===2).sort((a,b)=>npcBase(b)-npcBase(a)).slice(0,9);
-  return [{w:'midori',t:'新春レイドリレーだ。10区をレイドでつなぐ。お前は何区を担当する？'},
+  const rk=relayRank(); S.selected=(rk!=null&&rk<=RELAY_RANK);
+  if(!S.selected) return [{w:'sys',t:'1月2日・3日、新春レイドリレー配信！10人のメンバーがレイドで視聴者をつないでいく。'},{w:'sys',t:`参加条件は閲覧ランキング${RELAY_RANK}位以内。${relayRankText(rk)}のため、今年は参加できない。`},{w:'me',t:'今年は応援だ。ランキング10位以内に入って、来年こそ…！'},...effItem({cond:1,f:{midori:2,katsuki:2}})];
+  // 走者はランキング上位のキッカーズメンバーから埋める
+  const lv=LIVE(); const ranked=rankRowsInGame().map(r=>r.g&&lv.find(m=>m.id===r.g)).filter(Boolean);
+  const pool=ranked.concat(lv.filter(m=>!ranked.includes(m)&&!m.id.startsWith('y_')).sort((a,b)=>npcBase(b)-npcBase(a))).filter(m=>!m.id.startsWith('y_')).slice(0,9);
+  return [{w:'midori',t:`新春レイドリレーだ。閲覧ランキング${rk}位のお前は出場決定だ。10区をレイドでつなぐ。何区を担当する？`},
    {w:'me',t:'担当する区を選んでください',choices:RELAY_LEGS.map(L=>({label:`${L.n}区 ${L.label}（${L.h}時間）`,sub:L.type==='irl'?`IRL適性 ${rankApt(S.irl)}`:L.type==='game'?`ゲーム適性 ${rankApt(S.game)}`:'トーク力が大事',run:()=>instrChoice(ins=>{
     const others=pool.slice(); let rows=[], carry=0, myRaw=0;
     for(const leg of RELAY_LEGS){
       let v,name,me=false;
       if(leg.n===L.n){ const r=simStream(leg.h,ins,{mul:relayAff(leg.type,S.irl,S.game)*(leg.type==='talk'?0.85+S.talk/300:1),raid:false}); streamAfter(r,leg.h,ins); v=r.v; myRaw=r.v; name=S.name; me=true; }
-      else { const m=others.shift(); v=Math.round(npcScore(m,leg.type==='talk'?1:relayAff(leg.type,m.irl,m.game)/1.15)); name=m.name; }
+      else { const m=others.shift()||pool[0]; v=Math.round(npcScore(m,leg.type==='talk'?1:relayAff(leg.type,m.irl,m.game)/1.15)); name=m.name; }
       v=Math.round(v+carry*0.3); carry=v; rows.push({leg,name,v,me});
     }
     const mine=rows.find(r=>r.me); const topMe=rows.every(r=>r.me||r.v<mine.v); // 10人の中で一番多くの同接を集めたか
@@ -1735,6 +1743,54 @@ function disbandAsk(){
   askConfirm('キッカーズを解散させます。プレイヤーが決めゼリフを言い残し、ゲームクリア（ハッピーエンド）でこのゲームは終わります。本当に解散しますか？（取り消せません）',disbandKickers,'解散させる');
 }
 function disbandKickers(){ ending({disband:true}); } // 決めゼリフのあと、全員が配信を引退して就活へ（KICKバブル終了と同じ結末）。ゲームクリア扱い
+// ===================== キッカーズ結成記念イベント（4月第3週）：所属状態と年目でセリフが変わる =====================
+// 状態：out=未加入 / g3=3軍・4軍 / g2=2軍 / g1=1軍 / lead=リーダー / left=脱退後（無所属） / yuki=ユキッカーズ。年目：1年目 / 2年目 / 3年目以降
+const ANNIV_SYS='キッカーズの結成記念イベントが開催された（2026年4月には結成1周年イベントが実際に開催）。';
+const ANNIV={
+ out:[
+  {lines:[['sys','SNSを見ていたら、キッカーズの結成記念イベントが開催されているらしい。'],['me','すごい盛り上がりだ…いつか、あそこに立ちたい。'],['sys','目標を新たに、自分の配信に戻った。']],eff:{cond:1,kikaku:1}},
+  {lines:[['sys','またキッカーズの結成記念の話題が流れている。'],['me','去年より数字は伸びた。今年こそ、あそこに近づきたい。'],['sys','画面の向こうの景色が、少しだけ近く見えた。']],eff:{cond:1,kikaku:1}},
+  {lines:[['sys','3年目のキッカーズ結成記念。今年も配信で盛り上がりを追いかけている。'],['me','何年たっても、あの舞台は特別だ。……いつか必ず。'],['sys','悔しさと憧れを、次の配信にぶつけることにした。']],eff:{cond:1,talk:1}}],
+ g3:[
+  {lines:[['sys',ANNIV_SYS],['midori','見に来てくれてありがとな。'],['me','3軍の一員として、初めて同じ会場にいる…。いつか1軍のステージに立ちたい！']],eff:{cond:1,kikaku:1}},
+  {lines:[['sys','今年もキッカーズの結成記念イベントがやってきた。'],['katsuki','1年でずいぶん成長しましたね。'],['me','去年は客席から見ていたステージ。今年は、舞台袖でスタッフを手伝っている。']],eff:{cond:1,talk:1}},
+  {lines:[['sys','3年目の結成記念イベント。会場の空気にもすっかり慣れた。'],['jingis','3軍から這い上がってくる奴の顔は、俺にはわかるぞ。今年も見てるからな！'],['me','焦らず、でも止まらず。次は自分が立つ側に。']],eff:{cond:1,stamina:1}}],
+ g2:[
+  {lines:[['sys',ANNIV_SYS],['hashimoto','2軍に上がって初めての記念イベントだな。焦らず楽しめよ。'],['me','1軍の背中が、少しだけ近くに見える。']],eff:{cond:1,kikaku:1}},
+  {lines:[['sys','今年もキッカーズの結成記念イベントがやってきた。'],['katsuki','2軍でも安定感が出てきましたね。去年より、ずっと頼もしいです。'],['me','今年はステージの端っこで、ちゃんと紹介してもらえた。']],eff:{cond:1,talk:1}},
+  {lines:[['sys','3年目の結成記念イベント。2軍の顔として挨拶に立った。'],['hashimoto','落ち着いたもんだな。1軍で待ってるぞ。'],['me','ここまで来たなら、あと一歩。期待に応えたい。']],eff:{cond:1,stamina:1}}],
+ g1:[
+  {lines:[['sys',ANNIV_SYS],['midori','1軍のお前も、今日はステージに立つ側だ。数字で見せてやれ。'],['me','客席から見ていたあの景色に、今は自分が立っている…！']],eff:{cond:1,kikaku:1}},
+  {lines:[['sys','今年もキッカーズの結成記念イベントがやってきた。'],['katsuki','1年でずいぶん成長しましたね。1軍として、堂々としていました。'],['me','去年よりも、ステージの上が少しだけ広く感じた。']],eff:{cond:1,talk:1}},
+  {lines:[['sys','3年目の結成記念イベント。1軍の顔として、後輩たちを迎える側になった。'],['midori','気づけばお前も古株だな。後輩に背中、見せてやれよ。'],['me','あの日の自分に、胸を張れる気がする。']],eff:{cond:1,kikaku:1}}],
+ lead:[
+  {lines:[['sys',ANNIV_SYS],['midori','リーダー、今日の挨拶は任せたぞ。……俺は後ろで見てる。'],['me','キッカーズのリーダーとして、みんなの前に立った。']],eff:{cond:1,kikaku:1}},
+  {lines:[['sys','今年もキッカーズの結成記念イベントがやってきた。'],['katsuki','リーダーになって初めての記念イベントですね。見ていて誇らしいです。'],['me','みんなが笑っている。この景色を守りたい。']],eff:{cond:1,talk:1}},
+  {lines:[['sys','3年目の結成記念イベント。リーダーとして、これまでの歩みを振り返った。'],['mike','最初に会った日が懐かしいね。ここまで連れてきてくれて、ありがとう。'],['me','数字だけじゃない。みんなと積み重ねた時間が、一番の宝物だ。']],eff:{cond:1,talk:1}}],
+ left:[
+  {lines:[['sys','古巣・キッカーズの結成記念イベントが開催されているらしい。'],['me','あの舞台を離れた今も、胸のどこかがざわつく。'],['sys','自分の道で数字を出すと、もう一度心に決めた。']],eff:{cond:1,kikaku:1}},
+  {lines:[['sys','今年もキッカーズの結成記念の話題が流れてきた。'],['midori','……見てるぞ。お前の数字も、ちゃんと届いてる。'],['me','離れていても、あの場所は特別だ。']],eff:{cond:1,talk:1}},
+  {lines:[['sys','3年目の結成記念。元メンバーとして、お祝いのコメントを送った。'],['mike','コメントありがとう！みんな喜んでたよ。またいつでも遊びにきてね。'],['me','別々の道でも、つながっている。']],eff:{cond:1,talk:1}}],
+ yuki:[
+  {lines:[['sys','キッカーズの結成記念イベントの話題が、タイムラインに流れてきた。'],['y_yuki','キッカーズさんの記念日だね〜！おめでたい日は、うちも楽しくいこう！'],['me','ユキッカーズの一員として、お祝いのコメントを送った。']],eff:{cond:1,talk:1}},
+  {lines:[['sys','今年もキッカーズの結成記念の季節がやってきた。'],['y_nemuko','去年よりもっとにぎやかだね。うちも負けないように、トーク全開でいこ！'],['me','ライバルでもあり、仲間でもある。ユキッカーズも、いい雰囲気だ。']],eff:{cond:1,talk:1}},
+  {lines:[['sys','3年目、キッカーズの結成記念。ユキッカーズのみんなで、配信を見ながらお祝いした。'],['y_yuki','続けるって、すごいことだよね。うちも、ずっと楽しく続けようね！'],['me','ここが今の自分の居場所だ。']],eff:{cond:1,talk:1}}],
+};
+function annivState(){
+  if(inYuki()) return 'yuki';
+  if(S.left) return 'left';
+  if(!inKickers()) return 'out';
+  if(isLeader()) return 'lead';
+  return S.gun===1?'g1':S.gun===2?'g2':'g3';
+}
+function annivEvent(){
+  const st=annivState(), y=Math.min(2,dateOf(S.t).y); const base=ANNIV[st][y];
+  const live=LIVE().map(m=>m.id); const alt=live.find(id=>!id.startsWith('y_'))||live[0];
+  const fix=id=>(id==='me'||id==='sys'||id==='chat'||live.includes(id))?id:(id.startsWith('y_')?(live[0]||id):alt);
+  const lines=base.lines.map(([w,t])=>[fix(w),t]);
+  const t=(st==='out'||st==='left'||st==='yuki')?'キッカーズ結成記念の日':'キッカーズ結成記念イベント';
+  return {title:t+(y>=1?`（${y+1}回目）`:''),lines,eff:base.eff,kickers:false};
+}
 // ===================== メンバーの台詞（学年・友好度で変化） =====================
 // 実在の人物をモデルにしたゲーム内の架空の台詞です（優しく好意的なオリジナル文）。
 // 基本は各メンバー本来の持ち味の台詞（data.js の say）。そこへ、そのメンバーの口調・キャラを保った
@@ -2069,7 +2125,7 @@ function helpScreen(){
   <b>キッカーズを抜ける／ユキッカーズ</b>：加入後は「キッカーズを抜ける」を選べる。抜けた直後の約1ヶ月は話題で閲覧が増えるが、その後はフォロワーが離れやすくなる（能力が高いほど軽く、SSS揃いならほとんど下がらない）。平均閲覧が300人以上なら、シンジからユキッカーズに誘われることがある（断っても、条件を満たせばまた誘われる）。ユキッカーズに入るとユキ・ねむこ・シンジとの交流に変わり、フォロワーが離れやすい状態は解消される。（すべてゲーム内の架空の展開）<br>
   <b>キッカーズ・リーダー</b>：キッカーズ所属中に「閲覧ランキング」（ゲーム内）で1位になると、現在のリーダーから役目を引き継ぐ。リーダー中はメイン画面に「キッカーズを解散させる」が出る。選ぶと、決めゼリフのあとゲームクリア（ハッピーエンド）で終わる（取り消し不可。すべて架空のゲーム内の出来事）。<br>
   <b>キッカーズ杯</b>：引退・脱退していないキッカーズメンバー全員とプレイヤーが出場する（結果は上位・自分・緑の前後を表示）。<br>
-  <b>大イベント</b>：加入後は遠征IRL GP、キッカーズ杯、富士山登頂配信、リレー選考会、新春レイドリレー（10区）などに参加できる。</div>${S?back():'<button class="btn" onclick="titleScreen()">タイトルに戻る</button>'}`;
+  <b>大イベント</b>：加入後は遠征IRL GP、キッカーズ杯、富士山登頂配信、新春レイドリレー（10区。閲覧ランキング10位以内で参加）などに参加できる。</div>${S?back():'<button class="btn" onclick="titleScreen()">タイトルに戻る</button>'}`;
 }
 // 起動
 if(typeof window!=='undefined'&&!window.__NO_BOOT) titleScreen();
