@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>キッカーズ・サクセス 〜数字が全て〜（非公式ファンゲーム）</title>
+<style>
+:root{--g:#53fc18;--g2:#2bd400;--bg:#0b0e0f;--p:#15191b;--p2:#1d2326;--t:#e8f0ea;--m:#8a9690;--r:#ff4d6d;--y:#ffd54f;--b:#4fc3f7}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--t);font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;font-size:15px}
+#app{max-width:760px;margin:0 auto;padding:10px 10px 90px;min-height:100vh}
+h1,h2,h3{margin:.3em 0}
+.logo{font-weight:900;letter-spacing:.04em;color:var(--g);text-shadow:0 0 12px rgba(83,252,24,.6)}
+.btn{display:inline-block;background:var(--p2);color:var(--t);border:1px solid #2e383c;border-radius:10px;padding:10px 14px;margin:4px;cursor:pointer;font-size:15px;font-weight:700;user-select:none}
+.btn:hover{border-color:var(--g)}
+.btn.pri{background:var(--g);color:#061002;border-color:var(--g)}
+.btn.pri:hover{background:#7dff4d}
+.btn.pri .small{color:#0b3a00}
+.btn.dis{opacity:.35;pointer-events:none}
+.btn.sm{padding:6px 10px;font-size:13px}
+.panel{background:var(--p);border:1px solid #232b2e;border-radius:12px;padding:10px;margin:8px 0}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#222b2e;border:1px solid #33403f}
+.tag.g{background:rgba(83,252,24,.15);border-color:var(--g);color:var(--g)}
+.tag.r{background:rgba(255,77,109,.15);border-color:var(--r);color:var(--r)}
+.tag.y{background:rgba(255,213,79,.12);border-color:var(--y);color:var(--y)}
+.bar{height:10px;background:#263034;border-radius:6px;overflow:hidden;flex:1;min-width:80px}
+.bar>i{display:block;height:100%;background:var(--g)}
+.stat{display:grid;grid-template-columns:5.5em 2.2em 1fr 3em;gap:6px;align-items:center;margin:4px 0}
+.rank{font-weight:900;text-align:center;border-radius:6px;padding:1px 0}
+.rS{background:#ff2bd6;color:#fff}.rA{background:#ff5252;color:#fff}.rB{background:#ff9800;color:#111}.rC{background:#ffd54f;color:#111}.rD{background:#53fc18;color:#111}.rE{background:#4fc3f7;color:#111}.rF{background:#7e8b91;color:#111}.rG{background:#4a5357;color:#ddd}
+.cmd{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cmdbox{background:var(--p2);border:1px solid #2e383c;border-radius:12px;padding:8px}
+.cmdbox h4{margin:0 0 4px;font-size:15px}
+.lv{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+.lv .btn{margin:0;padding:8px 4px;font-size:13px;text-align:center}
+.mem{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;font-size:17px;margin:1px;border:2px solid #333;position:relative}
+.mem.tagm::after{content:"♥";position:absolute;right:-4px;top:-6px;font-size:11px;color:var(--r)}
+.small{font-size:12px;color:var(--m)}
+.big{font-size:22px;font-weight:900}
+.neon{color:var(--g)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+td,th{border-bottom:1px solid #243034;padding:5px 4px;text-align:left}
+th{color:var(--g);font-weight:700}
+#story{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:20}
+#story.on{display:flex}
+#sbox{width:100%;max-width:760px;background:#0f1314;border-top:3px solid var(--g);border-radius:14px 14px 0 0;padding:14px 14px 22px;min-height:42vh;max-height:80vh;overflow:auto;box-shadow:0 -6px 30px rgba(83,252,24,.15)}
+#stitle{font-size:12px;color:var(--g);font-weight:700;margin-bottom:6px;letter-spacing:.05em}
+#swho{display:flex;align-items:center;gap:8px;font-weight:900;margin-bottom:6px;min-height:34px}
+#stext{font-size:16px;line-height:1.75;white-space:pre-wrap;min-height:4.5em}
+#snext{margin-top:10px;text-align:right}
+.sys{color:var(--y)}
+.choice{display:block;width:100%;text-align:left;margin:6px 0}
+.chat{height:70px;overflow:hidden;background:#0d1112;border:1px solid #1f282a;border-radius:8px;padding:4px 8px;font-size:12px;line-height:1.5}
+.chat b{color:var(--g)}
+.live{display:inline-block;background:var(--g);color:#000;font-weight:900;font-size:11px;padding:1px 6px;border-radius:4px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--g);color:#000;font-weight:900;padding:8px 16px;border-radius:999px;z-index:30;display:none}
+.graph{display:flex;align-items:flex-end;gap:2px;height:90px;background:#0d1112;border-radius:8px;padding:6px;border:1px solid #1f282a}
+.graph>i{flex:1;background:linear-gradient(var(--g),#1b6b05);border-radius:2px 2px 0 0;min-height:2px}
+.note{font-size:11px;color:var(--m);line-height:1.5}
+@media(max-width:520px){.cmd{grid-template-columns:1fr}.lv{grid-template-columns:repeat(4,1fr)}#app{padding:6px 6px 90px}.btn{padding:9px 10px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="story"><div id="sbox"><div id="stitle"></div><div id="swho"></div><div id="stext"></div><div id="snext"></div></div></div>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+/* ===== キッカーズ・サクセス 〜数字が全て〜  非公式ファンゲーム =====
+   参考: 駅伝部ゲーム３(育成SWF)の仕組みを配信者向けに置換。登場人物の台詞・数値はゲーム用フィクション。 */
+const VER = 1;
+const TURNS = 96; // 2年(1年=48週)
+const MONTHS = [4,5,6,7,8,9,10,11,12,1,2,3];
+const STATS = {kikaku:'企画力', stamina:'スタミナ', talk:'トーク力'};
+const STAT_DESC = {kikaku:'同接(視聴者数)が増えやすくなる', stamina:'長時間の配信を続けられる', talk:'同接が減りにくくなる'};
+// 調子（参考ゲームの調子ランク。D以下が不調、Fが最悪）: index 0=F … 5=A
+const COND = ['F','E','D','C','B','A'];
+const COND_NAME = ['最悪','絶不調','不調','普通','好調','絶好調'];
+const COND_EMO = ['💀','😵','😞','😐','😊','🤩'];
+const COND_MUL = [0.6,0.72,0.85,1,1.12,1.25];
+const GUN_TH = {4:50, 3:50, 2:150, 1:500};       // 月例チャレンジのノルマ(同接)
+const PROMO = {4:100, 3:300, 2:1000};            // キッカーズ会議の昇格ライン(期間の月例平均同接)
+const GUN_NAME = {1:'1軍',2:'2軍',3:'3軍',4:'4軍(非公式)'};
+// 種目 → 配信形式（タイム→同接。多いほど良い）
+const FRAMES = [
+  {id:'collab', name:'コラボ配信', orig:'1500m', h:1,  desc:'1時間の短期決戦。企画力と仲間の友好度が効く'},
+  {id:'iezatsu',name:'家雑配信',   orig:'5000m', h:3,  desc:'家で雑談3時間。トーク力が効く'},
+  {id:'kikaku', name:'企画配信',   orig:'10000m',h:6,  desc:'6時間の企画。企画力とスタミナのバランス'},
+  {id:'taikyu', name:'耐久配信',   orig:'ハーフ', h:12, desc:'12時間耐久。スタミナが物を言う'},
+];
+const PERSONA = [
+  {id:'nekketsu', name:'熱血', desc:'スタミナが伸びやすい／「攻める」が得意', st:{kikaku:16,stamina:26,talk:16}, grow:{stamina:1.15}},
+  {id:'reisei',   name:'冷静', desc:'トーク力が伸びやすい／同接が減りにくい', st:{kikaku:16,stamina:16,talk:26}, grow:{talk:1.15}},
+  {id:'hirameki', name:'ひらめき', desc:'企画力が伸びやすい', st:{kikaku:26,stamina:16,talk:16}, grow:{kikaku:1.15}},
+  {id:'mypace',   name:'マイペース', desc:'体調を崩しにくい／調子が安定', st:{kikaku:20,stamina:20,talk:20}, grow:{}},
+];
+// 練習(参考ゲーム: スピ1-4/スタ1-4/精神1-4 → 同じ段階で引き継ぎ)
+const TRAIN = {
+  kikaku: {name:'企画練習', emo:'💡', orig:'スピード', sub:['ネタ帳づくり','サムネ研究','企画会議','大型企画の仕込み']},
+  stamina:{name:'耐久練習', emo:'🔋', orig:'スタミナ', sub:['散歩配信','長時間ゲーム','ロングIRL','24時間耐久の練習']},
+  talk:   {name:'トーク練習', emo:'🎙️', orig:'精神力', sub:['コメント読み','フリートーク','凸待ち','討論配信']},
+};
+const LV_GAIN = [2,3.2,4.6,6.2];
+const LV_FT   = [8,13,19,26];   // 疲労の増え方（毎日配信の疲れ）
+const LV_INJ  = [1,2.5,5,8];
+const SICK = [ // 参考ゲーム: ケガ(ランク・残り日数) → 体調不良(ランク・残り週)
+  {g:'E', name:'のど枯れ', w:1, p:40},
+  {g:'D', name:'寝不足',   w:1, p:28},
+  {g:'C', name:'風邪',     w:2, p:18},
+  {g:'B', name:'腰痛',     w:3, p:10},
+  {g:'A', name:'高熱',     w:4, p:4},
+];
+const MENTAL = {g:'M', name:'メンタル不調', w:2}; // 配信続きでメンタルを病む
+const SKILLS = {
+  ankoku:   {name:'暗黒魂',     desc:'月例チャレンジの同接+15%', good:1},
+  natsu:    {name:'なつやすみ魂',desc:'ゲーム適性+1・耐久配信の同接+10%', good:1},
+  seijitsu: {name:'誠実配信',   desc:'トーク練習の効果+20%', good:1},
+  bento:    {name:'弁当散歩',   desc:'体調不良になりにくい', good:1},
+  onsen:    {name:'温泉療法',   desc:'休養の回復量+15', good:1},
+  hirameki: {name:'ひらめき',   desc:'企画練習の効果+20%', good:1},
+  engine:   {name:'エンジン全開',desc:'「攻める」時の失速を軽減', good:1},
+  taikyu:   {name:'耐久王',     desc:'スタミナ練習の効果+20%・長時間で失速しにくい', good:1},
+  mura:     {name:'村おこし',   desc:'毎週のフォロワー増加+10%', good:1},
+  riatotsu: {name:'リア凸歓迎', desc:'IRL適性+1・遠征GPの同接+15%', good:1},
+  comment:  {name:'コメント歓迎',desc:'同接の減り方-20%', good:1},
+  hokuriku: {name:'北陸パワー', desc:'調子が下がりにくい', good:1},
+  kaigai:   {name:'海外ファン', desc:'毎週のフォロワー増加+10%', good:1},
+  tabi:     {name:'旅の達人',   desc:'IRL適性+1・遠征GPの同接+10%', good:1},
+  raid:     {name:'レイド職人', desc:'仲間からのレイドが増える', good:1},
+  neochi:   {name:'寝落ち癖',   desc:'たまに寝落ちして週のフォロワーが増えない', good:0},
+};
+// 実在メンバー（公式組織図 kickers.tokyo/organization、Kickプロフィール等を参照。台詞はゲーム用の創作）
+const MEMBERS = [
+ {id:'midori', name:'横山緑', emo:'👑', col:'#53fc18', gun:1, role:'キャプテン', fav:'kikaku', pw:900, irl:3, game:4,
+  bio:'キッカーズを立ち上げたキャプテン。「暗黒放送」でGTA6をやり込む。スローガンは「数字が全て」。',
+  say:['数字が全てだからな。','結果出せよ、結果。','俺は好きなことやってるだけだよ。','同接は嘘つかないからな。']},
+ {id:'toro', name:'勇者トロ', emo:'🗡️', col:'#ffb020', gun:1, role:'1軍', fav:'stamina', pw:620, irl:2, game:5,
+  bio:'「トロのなつやすみ」。夏休みを取り返すために配信中。GTA6やポケカ開封も。',
+  say:['夏休みを取り返すぞ〜！','GTAⅥ、PS5PROで最高に楽しもう！','パック開けようぜ！','相談があります。']},
+ {id:'katsuki', name:'かつき(ににまる)', emo:'🤝', col:'#4fc3f7', gun:1, role:'副キャプテン', fav:'talk', pw:600, irl:3, game:3,
+  bio:'副キャプテン。「誠実であること」を一番に、約束の時間を守りコメントにはできるだけ全員に反応する。',
+  say:['言ったことはちゃんとやる、です。','コメントは全部拾っていきましょう。','わからないことは「わからない」でいいんですよ。','約束の時間は守りましょう。']},
+ {id:'zokkun', name:'ぞっくん', emo:'🍱', col:'#ff8a65', gun:1, role:'副キャプテン', fav:'talk', pw:580, irl:4, game:2,
+  bio:'副キャプテン。丁寧な挨拶と、散歩・弁当・料理配信。',
+  say:['ぞっくんと申します。宜しくお願いします！','散歩しながら弁当でも買いに行きますか。','今日は何作りましょうかね。','体が資本ですからね。']},
+ {id:'hashimoto', name:'はしもとくん', emo:'♨️', col:'#ba68c8', gun:1, role:'二軍監督', fav:'stamina', pw:520, irl:4, game:2,
+  bio:'1軍兼二軍監督。温泉旅行などのIRL配信。',
+  say:['2軍監督として見てるからな。','たまには温泉で休むのも仕事だよ。','焦らず行こう。','次の旅どこ行く？']},
+ {id:'mao', name:'みなみの魔王', emo:'😈', col:'#e53935', gun:1, role:'三軍助監督', fav:'kikaku', pw:440, irl:3, game:4,
+  bio:'「気ままに面白いと思うことを考えていくぜ！」GTA6やIRL。',
+  say:['気ままに面白いこと考えていくぜ！','それ、面白いじゃねえか。','魔王の企画会議を始めるぜ！','ネタは日常に転がってるぜ。']},
+ {id:'ottan', name:'おったん', emo:'🏎️', col:'#ffd54f', gun:1, role:'1軍', fav:'stamina', pw:430, irl:4, game:2,
+  bio:'自称「Japanese Dwayne Johnson」。車好きで富士スピードウェイを爆走した配信も。',
+  say:['Japanese Dwayne Johnsonだぞ！','アクセル全開でいくわぁ！','お腹すいたよぉ、お肉食べたいよぉ。','エンジンかけていけ！']},
+ {id:'jingis', name:'ジンギスカン', emo:'🍖', col:'#a1887f', gun:1, role:'三軍監督', fav:'stamina', pw:380, irl:3, game:2,
+  bio:'1軍兼三軍監督。24時間耐久断食などの体を張った耐久企画。',
+  say:['3軍は俺が見る！','耐久は気合いだ！','24時間耐久、いけるか？','体張ってナンボだぞ。']},
+ {id:'temaki', name:'テマキ', emo:'🍣', col:'#26a69a', gun:1, role:'1軍', fav:'kikaku', pw:380, irl:4, game:4,
+  bio:'「テマキ村」の村長的存在。GTA6をクリアまで完全初見でプレイ。キッカーズルール第25条はテマキ村の火気厳禁。',
+  say:['テマキ村へようこそ。','テマキ村は火気厳禁だからね。','クリアまでやるよ。','村の様子を見に行こう。']},
+ {id:'hossy', name:'ホッシー', emo:'🌃', col:'#f06292', gun:1, role:'1軍', fav:'talk', pw:420, irl:5, game:1,
+  bio:'歌舞伎町のお散歩ライブ。「リア凸大歓迎！宣伝もします」。毎日何かが起きる。',
+  say:['リア凸大歓迎！','宣伝もするよ！','新宿歌舞伎町のリアル、毎日何かが起きる！','お散歩いこう！']},
+ {id:'neji', name:'ネジコーチョー', emo:'🔩', col:'#90a4ae', gun:2, role:'二軍キャプテン', fav:'talk', pw:200, irl:3, game:3,
+  bio:'二軍キャプテン。身長148cm。「みなさん、是非是非、自由にコメントしてください！」',
+  say:['宜しくお願いします‼️','自由にコメントしてください❗️','2軍キャプテンとして頑張ります❗️','是非是非‼️']},
+ {id:'shimi', name:'しみっちゃん', emo:'🏔️', col:'#7986cb', gun:2, role:'二軍副キャプテン', fav:'kikaku', pw:240, irl:4, game:2,
+  bio:'「北陸のシミケンこと、しみっちゃんだ！」二軍副キャプテン。富士山登頂組。',
+  say:['北陸のシミケンこと、しみっちゃんだ！','北陸パワー見せてやる！','登頂は気持ちいいぞ！','いけるいける！']},
+ {id:'mike', name:'みけねこ', emo:'🐱', col:'#f48fb1', gun:0, role:'マネージャー', fav:'talk', pw:350, irl:2, game:4,
+  bio:'マネージャー。2.5D VTuberで、ゲームと雑談がメイン。海外の人とも友達になりたい。',
+  say:['マネージャーのみけねこです！','体調管理もお仕事のうちですよ〜','海外のお友達も増やしたい！','がんばってね💘']},
+ {id:'kanata', name:'かなた', emo:'🧳', col:'#81c784', gun:0, role:'マネージャー', fav:'kikaku', pw:260, irl:5, game:2,
+  bio:'マネージャー。旅配信や企画をする。',
+  say:['旅配信いいよね。','企画のアイデアある？','スケジュールは任せて。','次はどこに行こうか。']},
+];
+// ▼キャラ画像の差し替え: ここに画像のURL（または data:image/png;base64,... ）を入れると絵文字の代わりに表示されます。空なら絵文字アイコン。
+const MEMBER_IMAGES = {
+  midori:'', toro:'', katsuki:'', zokkun:'', hashimoto:'', mao:'', ottan:'',
+  jingis:'', temaki:'', hossy:'', neji:'', shimi:'', mike:'', kanata:'',
+};
+MEMBERS.forEach(m=>{ m.image = MEMBER_IMAGES[m.id] || m.image || ''; });
+const PLAYER_IMAGE = ''; // 主人公アイコン画像（空なら🎮）
+const MEM = Object.fromEntries(MEMBERS.map(m=>[m.id,m]));
+const RELAY_LEGS = [ // 駅伝10区 → 新春レイドリレー10区（上り/下り → IRL/ゲーム）
+  {n:1, type:'talk',  label:'雑談区',  h:3},
+  {n:2, type:'game',  label:'ゲーム区',h:6},
+  {n:3, type:'irl',   label:'IRL区',   h:3},
+  {n:4, type:'talk',  label:'雑談区',  h:3},
+  {n:5, type:'irl',   label:'山登りIRL区(上り)', h:6},
+  {n:6, type:'game',  label:'ゲーム区(下り)',h:6},
+  {n:7, type:'talk',  label:'雑談区',  h:3},
+  {n:8, type:'irl',   label:'IRL区',   h:3},
+  {n:9, type:'game',  label:'耐久ゲーム区',h:12},
+  {n:10,type:'talk',  label:'アンカー雑談区',h:3},
+];
+// ===== 連続イベント（パワプロのサクセス風）: 各メンバー3段階。友好度しきい値 [10,40,70] =====
+const CHAIN_TH = [10,40,70];
+const CHAINS = {
+ midori:[
+  {title:'キャプテンの洗礼', lines:[['midori','お前が新入りか。最初に言っとくけど、キッカーズは数字が全てだからな。'],['me','は、はい！数字で見せます！'],['midori','口だけなら誰でも言えるんだよ。毎日配信して結果出せ。']], eff:{kikaku:2,f:{midori:5}}},
+  {title:'暗黒放送にお邪魔', lines:[['midori','今日GTA6やってんだけど、ちょっと出てみる？'],['me','（キャプテンの配信に出られる…！）']],
+   choices:[{label:'全力で盛り上げる', lines:[['midori','おー、意外とやるじゃん。'],['chat','新入り面白いｗ']], eff:{kikaku:4,fol:60,f:{midori:8}}},
+            {label:'控えめに相づちに徹する', lines:[['midori','もっと前に出ていいんだよ。'],['me','（次はもっと攻めよう…）']], eff:{talk:3,f:{midori:4}}}]},
+  {title:'数字が全て', lines:[['midori','お前の数字、ちゃんと見てたよ。'],['me','キャプテン…！'],['midori','数字は嘘つかないからな。この調子で上がってこい。'],['sys','横山緑に認められた！']], eff:{kikaku:5,cond:1,skill:'ankoku',f:{midori:10}}},
+ ],
+ toro:[
+  {title:'トロのなつやすみ', lines:[['toro','夏休みを取り返すぞ〜！一緒にGTAやらない？'],['me','やりたいです！'],['toro','PS5PROで最高に楽しもう！']], eff:{stamina:2,game:0.3,f:{toro:5}}},
+  {title:'ポケカ開封配信', lines:[['toro','パック開けようぜ！当たったら盛り上がるぞ〜'],['sys','トロとカード開封コラボをすることになった。']],
+   choices:[{label:'箱買いで勝負！', lines:[['sys','……キラカードが出た！'],['chat','うおおおお'],['toro','持ってるねぇ！']], eff:{kikaku:4,fol:80,ft:8,f:{toro:8}}},
+            {label:'1パックずつ丁寧に', lines:[['toro','この緊張感がいいんだよな〜'],['chat','じっくり系助かる']], eff:{talk:3,f:{toro:6}}}]},
+  {title:'夏休みを取り返した日', lines:[['toro','一緒に遊んでたら、本当に夏休みを取り返した気がするよ。'],['me','トロさんのおかげで長時間配信も楽しくなりました！'],['toro','その調子で、ずっと楽しもうぜ！'],['sys','長時間配信のコツをつかんだ！']], eff:{stamina:5,game:0.5,skill:'natsu',f:{toro:10}}},
+ ],
+ katsuki:[
+  {title:'副キャプテンの教え', lines:[['katsuki','はじめまして、かつきです。配信で一番大事なのって、誠実であることだと思うんです。'],['me','誠実…ですか。'],['katsuki','言ったことはちゃんとやる。約束した時間は守る。それだけです。']], eff:{talk:2,f:{katsuki:5}}},
+  {title:'コメント全員に反応', lines:[['katsuki','コメントには極力全員に反応してみましょう。'],['sys','コメントが一気に流れてきた！']],
+   choices:[{label:'一つずつ全部読む', lines:[['chat','名前呼ばれた！'],['katsuki','いいですね。リスナーさんは見てますから。']], eff:{talk:4,fol:40,ft:6,f:{katsuki:8}}},
+            {label:'面白いものだけ拾う', lines:[['katsuki','それも一つの方法ですけど…全員を大事にできるといいですね。']], eff:{kikaku:2,f:{katsuki:3}}}]},
+  {title:'誠実配信', lines:[['katsuki','最近の配信、約束を守ってるのが伝わってきます。'],['me','かつきさんの言葉を守ってきました。'],['katsuki','当たり前のことを当たり前にやり続ける。それが一番強いんです。'],['sys','かつきから誠実さを学んだ！']], eff:{talk:5,skill:'seijitsu',f:{katsuki:10}}},
+ ],
+ zokkun:[
+  {title:'弁当でも買いに行きますか', lines:[['zokkun','ぞっくんと申します。宜しくお願いします！'],['zokkun','散歩しながら弁当でも買いに行きますか。'],['sys','一緒に散歩配信をした。']], eff:{stamina:2,ft:-5,f:{zokkun:5}}},
+  {title:'料理配信の手伝い', lines:[['zokkun','今日は料理配信なんですけど、手伝ってもらえます？']],
+   choices:[{label:'包丁担当をする', lines:[['zokkun','手際いいですね！'],['chat','うまそう']], eff:{talk:3,ft:-8,f:{zokkun:8}}},
+            {label:'味見担当をする', lines:[['zokkun','食べてばっかりじゃないですか（笑）'],['chat','ｗｗｗ']], eff:{kikaku:2,cond:1,f:{zokkun:6}}}]},
+  {title:'体が資本', lines:[['zokkun','配信者は体が資本ですからね。ちゃんと食べてます？'],['me','ぞっくんさんのおかげで、食生活が整いました！'],['sys','健康的な生活リズムを手に入れた！']], eff:{stamina:4,ft:-15,skill:'bento',f:{zokkun:10}}},
+ ],
+ hashimoto:[
+  {title:'二軍監督の目', lines:[['hashimoto','2軍監督のはしもとだ。お前の配信、ちょっと見たよ。'],['hashimoto','焦らず行こう。疲れてる時は休むのも仕事だからな。']], eff:{stamina:2,f:{hashimoto:5}}},
+  {title:'温泉旅行配信', lines:[['hashimoto','今度温泉行くんだけど、来る？']],
+   choices:[{label:'ついていく！', lines:[['sys','温泉旅行配信で心も体もリフレッシュした。'],['hashimoto','な、来てよかっただろ？']], eff:{ft:-25,cond:1,fol:30,f:{hashimoto:8}}},
+            {label:'練習したいので遠慮する', lines:[['hashimoto','真面目だな。でも無理はすんなよ。']], eff:{stamina:3,f:{hashimoto:3}}}]},
+  {title:'温泉療法', lines:[['hashimoto','休み方を覚えたやつは強いんだ。'],['me','温泉の大切さ、身にしみました。'],['sys','上手な休み方を覚えた！']], eff:{stamina:4,ft:-15,skill:'onsen',f:{hashimoto:10}}},
+ ],
+ mao:[
+  {title:'魔王の企画会議', lines:[['mao','気ままに面白いこと考えていくぜ！お前もネタ持ってこいよ。'],['me','が、がんばります！']], eff:{kikaku:2,f:{mao:5}}},
+  {title:'ネタは日常に転がってる', lines:[['mao','ネタは日常に転がってるぜ。今日何があった？']],
+   choices:[{label:'コンビニでの出来事を話す', lines:[['mao','それ、面白いじゃねえか！企画にしようぜ！']], eff:{kikaku:4,f:{mao:8}}},
+            {label:'特に何も…', lines:[['mao','何もない日こそ、何か起こしにいくんだぜ！']], eff:{kikaku:2,cond:-1,f:{mao:4}}}]},
+  {title:'ひらめき', lines:[['mao','最近のお前の企画、面白いぜ。'],['me','魔王さんのおかげで、ネタが浮かぶようになりました！'],['sys','企画のひらめきを手に入れた！']], eff:{kikaku:5,skill:'hirameki',f:{mao:10}}},
+ ],
+ ottan:[
+  {title:'Japanese Dwayne Johnson', lines:[['ottan','Japanese Dwayne Johnsonのおったんだぞ！'],['me','（迫力がすごい…！）'],['ottan','アクセル全開でいくわぁ！']], eff:{stamina:2,f:{ottan:5}}},
+  {title:'サーキット配信', lines:[['ottan','富士スピードウェイみたいなとこ、また走りたいなぁ。一緒に来る？']],
+   choices:[{label:'助手席で実況する', lines:[['chat','はやすぎｗｗ'],['ottan','いい実況だぞ！']], eff:{talk:3,stamina:2,fol:40,f:{ottan:8}}},
+            {label:'お肉を食べに行く提案をする', lines:[['ottan','お肉食べたいよぉ！最高だぁ！']], eff:{cond:1,ft:-10,f:{ottan:7}}}]},
+  {title:'エンジン全開', lines:[['ottan','お前の配信、エンジンかかってきたな！'],['me','おったんさんみたいに全開で行きます！'],['sys','攻めの配信でも息切れしにくくなった！']], eff:{stamina:5,skill:'engine',f:{ottan:10}}},
+ ],
+ jingis:[
+  {title:'三軍監督', lines:[['jingis','3軍は俺が見る！耐久は気合いだ！'],['me','よろしくお願いします、監督！']], eff:{stamina:2,f:{jingis:5}}},
+  {title:'24時間耐久断食', lines:[['jingis','24時間耐久断食、一緒にやるか？']],
+   choices:[{label:'やります！', lines:[['sys','……なんとか24時間耐えきった！'],['jingis','根性あるじゃねえか！'],['chat','おつかれ！']], eff:{stamina:5,ft:20,fol:70,f:{jingis:9}}},
+            {label:'ご飯は食べたい…', lines:[['jingis','まあ、無理は禁物だな。']], eff:{stamina:1,f:{jingis:3}}}]},
+  {title:'耐久王', lines:[['jingis','お前、耐久配信だいぶ強くなったな。'],['me','監督のおかげです！'],['sys','耐久配信の極意を手に入れた！']], eff:{stamina:6,skill:'taikyu',f:{jingis:10}}},
+ ],
+ temaki:[
+  {title:'テマキ村へようこそ', lines:[['temaki','テマキ村へようこそ。'],['temaki','あ、テマキ村は火気厳禁だからね。キッカーズルールにも書いてあるから。'],['me','（ルールになってるんだ…！）']], eff:{kikaku:2,f:{temaki:5}}},
+  {title:'村でバーベキュー？', lines:[['me','テマキ村でバーベキュー配信とかどうですか？'],['temaki','……火気厳禁だよ？']],
+   choices:[{label:'冷やし料理パーティーに変更', lines:[['temaki','それならいいね。村が平和だ。'],['chat','平和ｗ']], eff:{kikaku:4,f:{temaki:8}}},
+            {label:'村の掃除配信にする', lines:[['temaki','強風の後だったから助かるよ。']], eff:{stamina:3,f:{temaki:7}}}]},
+  {title:'村おこし', lines:[['temaki','君のおかげで村がにぎやかになったよ。'],['me','テマキ村、また遊びに来ます！'],['sys','村おこしでファンが広がった！']], eff:{kikaku:5,skill:'mura',f:{temaki:10}}},
+ ],
+ hossy:[
+  {title:'リア凸大歓迎！', lines:[['hossy','リア凸大歓迎！お散歩いこう！'],['sys','ホッシーの歌舞伎町お散歩ライブに飛び入りした。']], eff:{talk:2,irl:0.3,f:{hossy:5}}},
+  {title:'毎日何かが起きる', lines:[['hossy','新宿歌舞伎町のリアル、毎日何かが起きるんだよね！'],['sys','路上で外国人観光客に話しかけられた！']],
+   choices:[{label:'身ぶり手ぶりで会話', lines:[['chat','コミュ力おばけ'],['hossy','最高じゃん！']], eff:{talk:4,irl:0.4,fol:50,f:{hossy:8}}},
+            {label:'ホッシーに任せる', lines:[['hossy','任せて！'],['me','（勉強になる…）']], eff:{talk:2,f:{hossy:5}}}]},
+  {title:'宣伝もします！', lines:[['hossy','君の配信、宣伝しといたよ！'],['me','ありがとうございます！'],['sys','IRL配信の楽しさを覚えた！']], eff:{talk:4,irl:0.6,fol:100,skill:'riatotsu',f:{hossy:10}}},
+ ],
+ neji:[
+  {title:'二軍キャプテン', lines:[['neji','二軍キャプテンのネジコーチョーと申します‼️宜しくお願いします❗️'],['me','元気な方だ…！']], eff:{talk:2,f:{neji:5}}},
+  {title:'自由にコメントしてください', lines:[['neji','みなさん、是非是非、自由にコメントしてください❗️'],['neji','…って言うと、コメントが増えるんですよ‼️']],
+   choices:[{label:'真似して呼びかける', lines:[['chat','コメントしにきた'],['neji','いいですね‼️']], eff:{talk:4,fol:30,f:{neji:8}}},
+            {label:'メモを取る', lines:[['neji','真面目ですね❗️']], eff:{talk:2,kikaku:1,f:{neji:5}}}]},
+  {title:'コメント歓迎', lines:[['neji','あなたの配信、コメント欄がすごくあったかいです‼️'],['sys','コメントしやすい空気づくりを覚えた！']], eff:{talk:5,skill:'comment',f:{neji:10}}},
+ ],
+ shimi:[
+  {title:'北陸のシミケン', lines:[['shimi','北陸のシミケンこと、しみっちゃんだ！'],['me','（キャッチーな自己紹介だ…）'],['shimi','自己紹介は一発で覚えてもらえるのが一番だぞ！']], eff:{kikaku:2,f:{shimi:5}}},
+  {title:'登頂は気持ちいい', lines:[['shimi','富士山、登ったことある？登頂は気持ちいいぞ！']],
+   choices:[{label:'トレーニングに付き合う', lines:[['sys','階段ダッシュ配信をした！'],['shimi','いけるいける！']], eff:{stamina:4,ft:8,f:{shimi:8}}},
+            {label:'北陸の話を聞く', lines:[['shimi','北陸はいいとこだぞ〜！']], eff:{talk:2,cond:1,f:{shimi:6}}}]},
+  {title:'北陸パワー', lines:[['shimi','お前、どんな時でも前向きだな！'],['me','しみっちゃんさんの北陸パワーのおかげです！'],['sys','調子を崩しにくくなった！']], eff:{kikaku:3,cond:1,skill:'hokuriku',f:{shimi:10}}},
+ ],
+ mike:[
+  {title:'マネージャーのみけねこ', lines:[['mike','マネージャーのみけねこです！困ったことがあったら言ってね〜'],['mike','体調管理もお仕事のうちですよ〜']], eff:{ft:-5,f:{mike:5}}},
+  {title:'海外のお友達', lines:[['mike','海外のリスナーさんとも友達になりたいんだよね！']],
+   choices:[{label:'英語で挨拶してみる', lines:[['chat','Hello!'],['mike','通じてる〜！']], eff:{talk:3,fol:50,f:{mike:8}}},
+            {label:'ゲーム配信で交流する', lines:[['mike','ゲームは世界共通だね〜']], eff:{game:0.4,kikaku:2,f:{mike:7}}}]},
+  {title:'海外ファン', lines:[['mike','見て見て！海外のリスナーさんが君のことも見てくれてるよ💘'],['sys','海外のファンがついた！']], eff:{talk:3,fol:120,skill:'kaigai',f:{mike:10}}},
+ ],
+ kanata:[
+  {title:'旅配信のススメ', lines:[['kanata','旅配信いいよね。どこか行きたいところある？'],['me','いつか遠征配信してみたいです！']], eff:{kikaku:2,irl:0.2,f:{kanata:5}}},
+  {title:'企画のアイデア', lines:[['kanata','企画のアイデアある？一緒に考えよう。']],
+   choices:[{label:'ご当地グルメ旅', lines:[['kanata','いいね、スケジュールは任せて。']], eff:{kikaku:4,irl:0.3,f:{kanata:8}}},
+            {label:'深夜の電車旅', lines:[['kanata','体力いるよ？']], eff:{stamina:3,ft:6,f:{kanata:6}}}]},
+  {title:'旅の達人', lines:[['kanata','君、旅配信の段取り上手になったね。'],['sys','遠征配信のコツをつかんだ！']], eff:{kikaku:3,irl:0.6,skill:'tabi',f:{kanata:10}}},
+ ],
+};
+
+// ===== ランダムイベント =====
+const RANDOM_EVENTS = [
+ {id:'buzz', title:'切り抜きがバズった！', lines:[['sys','昨日の配信の切り抜きがSNSで拡散されている！'],['chat','切り抜きから来ました']], eff:{folp:0.08,cond:1}},
+ {id:'kaisen', title:'配信事故：回線落ち', lines:[['sys','配信中に回線が落ちた！']],
+  choices:[{label:'すぐ枠を取り直して謝る', lines:[['chat','おかえりｗ']], eff:{talk:2}},
+           {label:'機材を見直す', lines:[['sys','ルーターを買い替えた。']], eff:{kikaku:1,cond:-1}}]},
+ {id:'sashiire', title:'リスナーからの差し入れ', lines:[['chat','いつも見てます！差し入れ送りました'],['sys','栄養ドリンクが届いた。']], eff:{ft:-12}},
+ {id:'kizai', title:'新しい機材', lines:[['sys','カメラとマイクを新調した！配信の見栄えがよくなった。']], eff:{kikaku:3}},
+ {id:'netagire', title:'ネタ切れ', lines:[['me','今日の配信、何しよう…']],
+  choices:[{label:'視聴者アンケートを取る', lines:[['chat','雑談希望！']], eff:{talk:2,kikaku:1}},
+           {label:'凸待ちをする', lines:[['sys','意外な人が凸してきた！']], eff:{talk:3,ft:5}}]},
+ {id:'arashi', title:'コメント欄が荒れ気味', lines:[['chat','つまんな'],['me','（落ち着いて…）']],
+  choices:[{label:'笑いに変える', lines:[['chat','ｗｗｗ'],['sys','場の空気が和んだ。']], eff:{talk:3}},
+           {label:'スルーして配信を続ける', lines:[['sys','淡々と配信を続けた。']], eff:{stamina:2,cond:-1}}]},
+ {id:'kaigi', title:'定例会議', who:'jingis', lines:[['sys','キッカーズ定例会議が開かれた。'],['jingis','キッカーズルール第1条、閲覧や数字が全て。忘れんなよ！']], eff:{kikaku:1,talk:1}, member:true},
+ {id:'collabinv', title:'コラボのお誘い', lines:[['sys','Kickで知り合った配信者からコラボのお誘い！']], eff:{fol:30,talk:1}},
+ {id:'neochi', title:'寝落ち配信', lines:[['sys','疲れて配信中に寝落ちしてしまった…'],['chat','寝てる？'],['sys','（キッカーズルール第6条：寝配信は1ヶ月レイド禁止）']], eff:{raidBan:4,cond:-1,ft:-10,skill:'neochi'}, cond:s=>s.ft>=55},
+ {id:'health', title:'マネージャーの体調チェック', who:'mike', lines:[['mike','最近ちゃんと寝てる？配信続きだと心がしんどくなっちゃうよ〜'],['mike','疲れたら休養も大事だからね！']], eff:{ft:-5,f:{mike:2}}, cond:s=>s.ft>=45},
+];
+
+// ===== 疲労による悪い状態のイベント（調子D〜F相当） =====
+const FATIGUE_EVENTS = [
+ {id:'kire', title:'リスナーにキレてしまった…', lines:[['chat','それ前も聞いた'],['chat','つまんな'],['me','……うるせえな！嫌なら見るなよ！'],['sys','疲れでイライラして、リスナーにキレてしまった。'],['chat','え、こわ'],['sys','閲覧がどんどん減っていく…']], eff:{folp:-0.1,cond:-2}},
+ {id:'mental', title:'配信続きでメンタルを病む', lines:[['me','（毎日配信してるのに、なんだか何も楽しくない…）'],['me','（コメントを見るのが怖い…）'],['sys','配信続きで心が疲れ切ってしまった。しばらく休養が必要だ。']], eff:{mental:1,cond:-2}},
+ {id:'mukiryoku', title:'無気力配信', lines:[['me','……はい、今日も配信します……'],['chat','元気なくない？'],['sys','疲れがたまり、配信に覇気がない。']], eff:{cond:-1,folp:-0.02}},
+];
+
+// ===== 固定イベント（ターン消費なし） key: "年-月-週" 年は0/1 =====
+const FIXED_EVENTS = {
+ '0-4-3': {title:'キッカーズ結成記念イベント', lines:[['sys','キッカーズの結成記念イベントが開催された（2026年4月には結成1周年イベントが実際に開催）。'],['midori','見に来てくれてありがとな。'],['me','いつか自分もあのステージに…！']], eff:{cond:1,kikaku:1}},
+ '0-10-2':{title:'キッカーズ フリーマーケット', lines:[['sys','キッカーズのフリーマーケットが開催された。特製Tシャツが1枚1000円！'],['toro','ポケカも並べたぞ〜'],['sys','チェキに長い行列ができている。']],
+  choices:[{label:'お客さんとして全ブース回る', lines:[['sys','メンバーと話せて楽しかった！']], eff:{f:{toro:4,temaki:3,ottan:3},cond:1}},
+           {label:'手伝いを申し出る', lines:[['hashimoto','助かるわ！'],['sys','売り子として大活躍した。']], eff:{talk:3,ft:8,f:{hashimoto:5,katsuki:4}}}]},
+ '0-12-2':{title:'日本一高いバンジー', lines:[['sys','岐阜県の日本一高いバンジーに挑戦する企画が始まった！'],['jingis','飛べるか？']],
+  choices:[{label:'叫びながら飛ぶ！', lines:[['sys','……うわあああああ！！！'],['chat','ナイスジャンプ！'],['sys','同接が一気に跳ね上がった！']], eff:{kikaku:3,fol:90,ft:10,f:{jingis:5}}},
+           {label:'足がすくんで飛べない…', lines:[['chat','がんばれー'],['sys','リタイアしたが、リアクションは好評だった。']], eff:{talk:3,f:{jingis:2}}}]},
+ '1-4-3': {title:'結成記念イベント（2回目）', lines:[['sys','今年もキッカーズの結成記念イベントがやってきた。'],['katsuki','1年でずいぶん成長しましたね。']], eff:{cond:1,talk:1}},
+ '1-10-2':{title:'フリーマーケット再び', lines:[['sys','今年もフリーマーケット。今度は出店側として参加！'],['chat','チェキください！']], eff:{fol:60,kikaku:2}},
+ '1-12-2':{title:'バンジー再挑戦企画', lines:[['sys','去年のバンジー企画が好評で、再挑戦企画が組まれた。'],['me','今年こそ…！'],['sys','見事に飛んだ！']], eff:{kikaku:3,fol:80}},
+};
+// ===================== ユーティリティ =====================
+const $ = s=>document.querySelector(s);
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const ri=(a,b)=>Math.floor(rnd(a,b+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt=n=>Math.round(n).toLocaleString('ja-JP');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function rankOf(v){return v>=80?'S':v>=70?'A':v>=60?'B':v>=50?'C':v>=40?'D':v>=30?'E':v>=20?'F':'G';}
+function rankApt(v){return v>=4.5?'S':v>=4?'A':v>=3.5?'B':v>=3?'C':v>=2.5?'D':v>=2?'E':v>=1.5?'F':'G';}
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',1600);}
+
+// ===================== セーブ =====================
+const LS_SLOT=n=>'kickersSuccess_slot'+n, LS_REC='kickersSuccess_records', LS_SET='kickersSuccess_settings';
+function lsGet(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+let S=null;            // 現在のプレイデータ
+let REC=lsGet(LS_REC,{runs:[],best:{},bestScore:0,bestGun:5,endings:{},kukanSho:0,relayBest:0});
+let SET=lsGet(LS_SET,{autoRest:true,fast:false});
+function save(){ if(S){S.savedAt=Date.now(); lsSet(LS_SLOT(S.slot),S);} }
+function slotInfo(n){const d=lsGet(LS_SLOT(n),null); if(!d||d.ver!==VER) return null; return d;}
+
+// ===================== 日付・スケジュール =====================
+function dateOf(t){const y=Math.floor(t/48),i=t%48;return {y,m:MONTHS[Math.floor(i/4)],w:i%4+1};}
+function dateStr(t){const d=dateOf(t);return `${d.y+1}年目 ${d.m}月 第${d.w}週`;}
+function majorOf(t){
+  const {m,w}=dateOf(t);
+  if((m===9||m===3)&&w===4) return 'meeting';
+  if(((m===9||m===3)&&w===3)||(m!==9&&m!==3&&w===4)) return 'challenge';
+  if(w===2&&[5,11,2].includes(m)) return 'gp';
+  if(m===7&&w===3) return 'cup';
+  if(m===8&&w===3) return 'fuji';
+  if(m===11&&w===3) return 'select';
+  if(m===1&&w===1) return 'relay';
+  return null;
+}
+const MAJOR_NAME={meeting:'キッカーズ会議（昇格判定）',challenge:'月例 同接チャレンジ',gp:'遠征IRL GP',cup:'キッカーズ杯',fuji:'富士山登頂配信',select:'リレー選考会',relay:'新春レイドリレー(1月2,3日)'};
+const GP_CITY=['福岡','広島','和歌山','岐阜','埼玉','福岡']; // 1年目:福岡・広島・和歌山／2年目:岐阜・埼玉・福岡
+function gpIndex(t){const {m,y}=dateOf(t);return [5,11,2].indexOf(m)+y*3;}
+
+// ===================== 新規データ =====================
+function newGame(o){
+  const p=PERSONA.find(x=>x.id===o.persona);
+  const hid={ // 生まれ持った素質（隠し能力・画面には出さない）
+    gk:rnd(0.85,1.2), gs:rnd(0.85,1.2), gt:rnd(0.85,1.2), // 伸びやすさ
+    charisma:rnd(0.88,1.15), // 同接の集まりやすさ
+    guts:rnd(0.85,1.15),     // 疲れにくさ
+    luck:rnd(0,1)            // 運（イベントの当たりやすさ）
+  };
+  S={ver:VER, slot:o.slot, name:o.name, mode:o.mode, persona:p.id, t:0, gun:5,
+    kikaku:p.st.kikaku+ri(-2,2), stamina:p.st.stamina+ri(-2,2), talk:p.st.talk+ri(-2,2),
+    irl:rnd(1.8,3), game:rnd(1.8,3), ft:10, cond:3, fol:ri(250,350), hid,
+    friend:Object.fromEntries(MEMBERS.map(m=>[m.id,0])), chain:Object.fromEntries(MEMBERS.map(m=>[m.id,0])),
+    skills:[], sick:null, raidBan:0, outs:0, period:[], hist:[], bests:{}, folLog:[], gpPts:0, gpLog:[],
+    selected:false, relayLog:[], kukanSho:0, cupLog:[], fuji:0, joinedAt:null, gunLog:[], today:null, startedAt:Date.now(), maxGun:5, kire:0, mentalCnt:0, restCnt:0};
+  if(o.mode==='easy'){S.fol+=100;}
+  rollToday(); return S;
+}
+const has=k=>S.skills.includes(k);
+function addSkill(k){ if(!has(k)){S.skills.push(k); if(k==='natsu')S.game=Math.min(5,S.game+1); if(k==='riatotsu'||k==='tabi')S.irl=Math.min(5,S.irl+1); return true;} return false;}
+function rmSkill(k){S.skills=S.skills.filter(x=>x!==k);}
+
+// ===================== 効果適用 =====================
+function applyEff(e){
+  if(!e) return '';
+  const out=[];
+  for(const k of ['kikaku','stamina','talk']) if(e[k]){const b=S[k];S[k]=clamp(S[k]+e[k]*(S.mode==='easy'&&e[k]>0?1.2:1),0,120);out.push(`${STATS[k]}${e[k]>0?'+':''}${Math.round((S[k]-b)*10)/10}`);}
+  if(e.irl){S.irl=clamp(S.irl+e.irl,1,5);out.push(`IRL適性${e.irl>0?'+':''}${e.irl}`);}
+  if(e.game){S.game=clamp(S.game+e.game,1,5);out.push(`ゲーム適性${e.game>0?'+':''}${e.game}`);}
+  if(e.ft){S.ft=clamp(S.ft+e.ft,0,100);out.push(`疲労${e.ft>0?'+':''}${e.ft}`);}
+  if(e.cond){const b=S.cond;S.cond=clamp(S.cond+e.cond,0,5);if(S.cond!==b)out.push(`調子 ${COND[b]}→${COND[S.cond]}`);}
+  if(e.fol){const v=Math.round(e.fol*S.hid.charisma);S.fol=Math.max(0,S.fol+v);out.push(`フォロワー${v>0?'+':''}${fmt(v)}`);}
+  if(e.folp){const v=Math.round(S.fol*e.folp);S.fol=Math.max(0,S.fol+v);out.push(`フォロワー${v>0?'+':''}${fmt(v)}`);}
+  if(e.f) for(const id in e.f){S.friend[id]=clamp(S.friend[id]+e.f[id],0,100);out.push(`${MEM[id].name}の友好度${e.f[id]>0?'+':''}${e.f[id]}`);}
+  if(e.raidBan){S.raidBan=Math.max(S.raidBan,e.raidBan);out.push(`${e.raidBan}週間レイド禁止`);}
+  if(e.skill){if(e.skill==='neochi'&&Math.random()<0.5){} else if(addSkill(e.skill))out.push(`${SKILLS[e.skill].good?'特殊能力':'マイナス能力'}「${SKILLS[e.skill].name}」を習得`);}
+  if(e.rmskill&&has(e.rmskill)){rmSkill(e.rmskill);out.push(`「${SKILLS[e.rmskill].name}」が消えた`);}
+  if(e.mental){S.sick={g:MENTAL.g,name:MENTAL.name,w:MENTAL.w+ri(0,1)};S.mentalCnt++;out.push(`【${MENTAL.name}】${S.sick.w}週間`);}
+  return out.join('　');
+}
+
+// ===================== ストーリー表示 =====================
+let Q=[],QDone=null,QTitle='';
+function memIcon(m,cls=''){ // image があれば画像、なければ絵文字
+  const inner=m.image?`<img src="${esc(m.image)}" alt="${esc(m.name)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:m.emo;
+  return `<span class="mem ${cls}" title="${esc(m.name)}" style="border-color:${m.col};background:${m.col}22">${inner}</span>`;
+}
+function whoHtml(w){
+  if(w==='sys'||!w) return '';
+  if(w==='me') return `${memIcon({name:S?S.name:'あなた',emo:'🎮',col:'#53fc18',image:PLAYER_IMAGE})}<span>${esc(S?S.name:'あなた')}</span>`;
+  if(w==='chat') return `<span class="mem" style="border-color:#555;background:#1a1f20">💬</span><span class="small">コメント欄</span>`;
+  const m=MEM[w]; if(!m) return esc(w);
+  return `${memIcon(m)}<span style="color:${m.col}">${esc(m.name)}</span> <span class="small">${esc(m.role)}</span>`;
+}
+function story(title,items,done){Q=items.slice();QTitle=title;QDone=done||null;$('#story').classList.add('on');$('#stitle').textContent=title?'▶ '+title:'';step();}
+function step(){
+  if(!Q.length){$('#story').classList.remove('on');const d=QDone;QDone=null;save();if(d)d();else render();return;}
+  const it=Q.shift();
+  if(typeof it==='function'){const r=it();if(Array.isArray(r))Q.unshift(...r);return step();}
+  if(it.title!==undefined&&!it.choices&&!it.t){$('#stitle').textContent='▶ '+it.title;return step();}
+  if(it.choices){
+    $('#snext').innerHTML='';
+    const box=$('#stext');box.innerHTML=(it.t?esc(it.t)+'<br>':'')+it.choices.map((c,i)=>`<button class="btn choice ${c.dis?'dis':''}" data-c="${i}">${esc(c.label)}${c.sub?`<br><span class="small">${esc(c.sub)}</span>`:''}</button>`).join('');
+    $('#swho').innerHTML=whoHtml(it.w||'me');
+    box.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=it.choices[+b.dataset.c];let r=c.run?c.run():[];if(!Array.isArray(r))r=[];if(c.lines)r=toItems(c.lines,c.eff).concat(r);else if(c.eff)r.unshift(...effItem(c.eff));Q.unshift(...r);step();});
+    return;
+  }
+  $('#swho').innerHTML=whoHtml(it.w);
+  $('#stext').innerHTML=it.html?it.html:`<span class="${it.w==='sys'?'sys':''}">${esc(it.t)}</span>`;
+  $('#snext').innerHTML=`<button class="btn pri" id="nextBtn">次へ ▶</button>`;
+  $('#nextBtn').onclick=step;
+}
+function effItem(e){return [()=>{const s=applyEff(e);return s?[{w:'sys',t:'【'+s+'】'}]:[];}];}
+function toItems(lines,eff){const a=(lines||[]).map(([w,t])=>({w,t}));if(eff)a.push(...effItem(eff));return a;}
+function evItems(ev){ // イベント定義→アイテム列
+  const a=[{title:ev.title}].concat((ev.lines||[]).map(([w,t])=>({w,t})));
+  if(ev.choices) a.push({choices:ev.choices});
+  if(ev.eff) a.push(...effItem(ev.eff));
+  return a;
+}
+// ===================== 同接シミュレーション（参考ゲームのレース計算を配信に置換） =====================
+const INSTR={ '攻める':{p:1.2,s:0.75,d:1.15,ft:1.3,orig:'飛ばせ'}, '普通に':{p:1,s:1,d:1,ft:1,orig:'普通に'}, '抑える':{p:0.88,s:1.3,d:0.85,ft:0.8,orig:'抑えろ'} };
+function raidersFor(inChallenge){ // キッカーズルールに沿ったレイド
+  if(S.raidBan>0||S.gun===5) return []; // 未所属にはレイド不可(第8条)
+  if(S.gun===1&&inChallenge) return []; // 500人チャレンジ中はレイド禁止(第26条)
+  let c=MEMBERS.filter(m=>S.friend[m.id]>=50);
+  if(S.gun===2) c=c.filter(m=>m.gun!==1); // 1軍→2軍のレイドパス禁止(第22条)
+  c.sort(()=>Math.random()-0.5);
+  return c.slice(0,has('raid')?3:2);
+}
+function simStream(h,instr,o={}){
+  const ins=Object.assign({},INSTR[instr||'普通に']);
+  if(instr==='攻める'&&has('engine')) ins.s=0.95;
+  if(instr==='攻める'&&S.persona==='nekketsu') ins.p*=1.05;
+  const base=(S.fol*0.05+10)*S.hid.charisma;
+  let peak=base*(0.55+S.kikaku/45)*COND_MUL[S.cond]*(S.sick&&S.sick.g==='M'?0.7:1)*ins.p*rnd(0.9,1.1)*(o.mul||1);
+  if(o.frame==='iezatsu') peak*=0.8+S.talk/250;
+  if(o.frame==='kikaku') peak*=0.8+S.kikaku/250;
+  if(o.frame==='taikyu') peak*=1.05*(has('natsu')?1.1:1);
+  if(o.monthly&&has('ankoku')) peak*=1.15;
+  if(S.persona==='reisei') ins.d*=0.92;
+  const sh=(1+S.stamina/8)*ins.s*(has('taikyu')?1.25:1)*(S.ft>70?0.8:1);
+  const d=Math.max(0.015,0.14-S.talk/800)*ins.d*(has('comment')?0.8:1);
+  let raid=0,raiders=[];
+  if(o.raid!==false){ for(const m of raidersFor(!!o.monthly)){ if(Math.random()<0.75){const v=m.pw*0.22*rnd(0.7,1.3)*(has('raid')?1.3:1);raid+=v;raiders.push(m);} } }
+  if(o.frame==='collab'){ // コラボ相手(友好度が一番高いメンバー)
+    const best=MEMBERS.slice().sort((a,b)=>S.friend[b.id]-S.friend[a.id])[0];
+    if(S.friend[best.id]>=20){ peak+=best.pw*0.12*S.friend[best.id]/100; o.partner=best; }
+  }
+  const arr=[];
+  for(let i=1;i<=h;i++){
+    let v=peak*Math.min(1,0.7+0.15*i)*Math.pow(1-d,i-1);
+    if(i>sh) v*=Math.pow(0.78,i-sh);
+    v+=raid*Math.pow(0.55,i-1);
+    arr.push(Math.max(1,v));
+  }
+  const avg=arr.reduce((a,b)=>a+b,0)/arr.length;
+  return {v:Math.round(avg), max:Math.round(Math.max(...arr)), arr, raiders, partner:o.partner, watch:arr.reduce((a,b)=>a+b,0)};
+}
+function streamAfter(r,h,instr){ // 配信後の処理
+  const ins=INSTR[instr||'普通に'];
+  const g=Math.round(r.watch*0.05*S.hid.charisma*(has('kaigai')?1.1:1));
+  S.fol+=g;
+  S.ft=clamp(S.ft+Math.round(({1:5,3:8,6:12,12:20}[h]||8)*ins.ft/S.hid.guts),0,100);
+  return g;
+}
+function graphHtml(arr){const mx=Math.max(...arr,1);return `<div class="graph">${arr.map(v=>`<i style="height:${Math.max(3,v/mx*100)}%"></i>`).join('')}</div>`;}
+function resultHtml(r,label){
+  return `<div><span class="live">LIVE</span> <b>${esc(label)}</b></div>${graphHtml(r.arr)}
+  <div class="row" style="margin-top:6px"><span>平均同接 <span class="big neon">${fmt(r.v)}</span>人</span><span class="small">最大 ${fmt(r.max)}人</span></div>
+  ${r.raiders.length?`<div class="small">レイドが来た！：${r.raiders.map(m=>esc(m.name)).join('、')}</div>`:''}
+  ${r.partner?`<div class="small">コラボ相手：${esc(r.partner.name)}</div>`:''}`;
+}
+function setBest(fid,v,where){
+  const b=S.bests[fid]; let nb=false;
+  if(!b||v>b.v){S.bests[fid]={v,t:S.t,where};nb=true;}
+  const rb=REC.best[fid]; if(!rb||v>rb.v){REC.best[fid]={v,name:S.name,date:new Date().toLocaleDateString('ja-JP')};lsSet(LS_REC,REC);}
+  return nb;
+}
+function npcScore(m,aff){return m.pw*(0.55+0.45*S.t/(TURNS-1))*aff*rnd(0.85,1.15);}
+function frameChoice(title,cb,only){ // 種目(配信形式)選び → 指示選び
+  return [{w:'me',t:title,choices:FRAMES.filter(f=>!only||only.includes(f.id)).map(f=>({label:`${f.name}（${f.h}時間）`,sub:`${f.desc}／自己ベスト ${S.bests[f.id]?fmt(S.bests[f.id].v)+'人':'---'}`,run:()=>instrChoice(i=>cb(f,i))}))}];
+}
+function instrChoice(cb){
+  return [{w:'me',t:'どんなペースで配信する？',choices:Object.keys(INSTR).map(k=>({label:k,sub:{'攻める':'序盤から全開。同接は伸びるが失速・疲労大','普通に':'いつも通り','抑える':'ペース配分重視。長時間でも失速しにくい'}[k],run:()=>cb(k)}))}];
+}
+
+// ===================== 今週のメンバー配置 =====================
+function rollToday(){
+  const t={kikaku:[],stamina:[],talk:[]};
+  for(const m of MEMBERS){ if(Math.random()<0.5){ const c=Math.random()<0.6?m.fav:pick(['kikaku','stamina','talk']); t[c].push(m.id);} }
+  S.today=t;
+}
+const isTag=id=>S.friend[id]>=60;
+
+// ===================== 週の進行 =====================
+function startTurn(){
+  if(S.t>=TURNS){ return ending(); }
+  const mj=majorOf(S.t);
+  if(mj){ return runMajor(mj); }
+  const d=dateOf(S.t); const fx=FIXED_EVENTS[`${d.y}-${d.m}-${d.w}`];
+  if(fx&&!S['fx'+S.t]){ S['fx'+S.t]=1; return story(fx.title,evItems(fx),()=>render()); }
+  if(!S['ev'+S.t]){ S['ev'+S.t]=1;
+    if(S.t===0) return story('オープニング',opening(),()=>render());
+    if(Math.random()<0.2){ const pool=RANDOM_EVENTS.filter(e=>!e.cond||e.cond(S)); const ev=pick(pool); if(ev) return story(ev.title,evItems(ev).map(x=>x),()=>render()); }
+  }
+  render();
+}
+function opening(){
+  return [
+    {w:'sys',t:'ここはライブ配信サイトKick。'},
+    {w:'sys',t:'「数字が全て」――Kickで活動する配信者の精鋭集団、それがキッカーズ。'},
+    {w:'me',t:`新米配信者の${S.name}です！いつかキッカーズに入りたい…！`},
+    {w:'mike',t:'こんにちは、キッカーズのマネージャーのみけねこです！キッカーズに入りたいの？'},
+    {w:'mike',t:'まずは同接（同時接続の視聴者数）100人を目指してね。毎月末の同接チャレンジで100人を超えたら、3軍入りのオーディションに呼ばれるよ〜'},
+    {w:'jingis',t:'3軍に入ったら俺が見る。その後は半年に一度のキッカーズ会議で、数字次第で2軍・1軍に昇格だ！'},
+    {w:'sys',t:`【目標】同接100人で3軍入り → キッカーズ会議（9月・3月）で 2軍：期間平均同接${PROMO[3]}人以上／1軍：${PROMO[2]}人以上`},
+    {w:'mike',t:'あと、毎日配信してると疲れがたまるから、ときどき休養してね。疲れすぎると心がしんどくなっちゃうよ〜'},
+  ];
+}
+function doCommand(type,lv,memId){
+  if(S.sick&&(type==='kikaku'||type==='stamina'||type==='talk')) return toast(S.sick.name+'中は練習できません');
+  const items=[]; let typeMul=1;
+  if(type==='rest'){
+    const rec=40+(has('onsen')?15:0); S.ft=clamp(S.ft-rec,0,100); S.cond=clamp(S.cond+1,0,5); S.restCnt++;
+    if(S.sick){S.sick.w--;}
+    typeMul=0.3;
+    items.push({w:'me',t:pick(['今日は配信を休んでしっかり寝よう。','たまには何もしない日も大事だ。','ゆっくりお風呂に入って休んだ。'])},{w:'sys',t:`【疲労-${rec}　調子 ${COND[S.cond]}】`});
+    if(has('neochi')&&Math.random()<0.25){rmSkill('neochi');items.push({w:'sys',t:'生活リズムが整い「寝落ち癖」が治った！'});}
+  } else if(type==='rehab'){
+    S.ft=clamp(S.ft-20,0,100); if(S.sick)S.sick.w--; const g=1.2*S.hid.gt; S.talk=clamp(S.talk+g,0,120); typeMul=0.5;
+    items.push({w:'me',t:'無理せず短めの雑談配信をした。'},{w:'sys',t:`【疲労-20　トーク力+${g.toFixed(1)}】`});
+  } else if(type==='free'){
+    S.ft=clamp(S.ft-15,0,100); S.cond=clamp(S.cond+1,0,5); typeMul=0.8;
+    if(memId){ const m=MEM[memId]; S.friend[memId]=clamp(S.friend[memId]+15,0,100);
+      items.push({w:'me',t:`${m.name}さんと遊びに行った。`},{w:memId,t:pick(m.say)},{w:'sys',t:`【${m.name}の友好度+15　疲労-15　調子 ${COND[S.cond]}】`});
+      const ch=chainFor(memId); if(ch&&Math.random()<0.65) items.push(...ch);
+    } else items.push({w:'me',t:'ひとりで街をぶらぶらした。'},{w:'sys',t:`【疲労-15　調子 ${COND[S.cond]}】`});
+  } else { // 練習
+    const tr=TRAIN[type]; const L=lv;
+    const here=S.today[type]; const tags=here.filter(isTag);
+    let g=LV_GAIN[L-1]*COND_MUL[S.cond]*({kikaku:S.hid.gk,stamina:S.hid.gs,talk:S.hid.gt}[type])*((PERSONA.find(p=>p.id===S.persona).grow[type])||1)*(S.mode==='easy'?1.25:1);
+    if(type==='talk'&&has('seijitsu')) g*=1.2; if(type==='kikaku'&&has('hirameki')) g*=1.2; if(type==='stamina'&&has('taikyu')) g*=1.2;
+    g*=1+0.15*tags.length; const combo=tags.length>=2; if(combo) g*=1.5;
+    if(S.ft>70) g*=0.75;
+    g*=(1-S[type]/170)*rnd(0.85,1.15); g=Math.max(0.3,g);
+    S[type]=clamp(S[type]+g,0,120);
+    const ftAdd=Math.round(LV_FT[L-1]/S.hid.guts); S.ft=clamp(S.ft+ftAdd,0,100);
+    here.forEach(id=>S.friend[id]=clamp(S.friend[id]+7+(combo&&isTag(id)?3:0),0,100));
+    items.push({w:'me',t:`${tr.name} Lv${L}「${tr.sub[L-1]}」をやった！`});
+    if(combo) items.push({w:'sys',t:`コラボ練習発生！ ${tags.map(id=>MEM[id].name).join('・')} と息ピッタリ！`});
+    if(here.length) items.push({w:pick(here),t:pick(MEM[pick(here)].say)});
+    items.push({w:'sys',t:`【${STATS[type]}+${g.toFixed(1)}　疲労+${ftAdd}${here.length?'　'+here.map(id=>MEM[id].name).join('・')+'の友好度UP':''}】`});
+    // 体調不良判定（参考ゲームのケガ判定）
+    let inj=(LV_INJ[L-1]+Math.max(0,S.ft-50)*0.3)/100; if(has('bento'))inj*=0.6; if(S.persona==='mypace')inj*=0.7;
+    if(Math.random()<inj){ let r=Math.random()*100,sk=SICK[0]; for(const x of SICK){if(r<x.p){sk=x;break;}r-=x.p;}
+      S.sick={g:sk.g,name:sk.name,w:sk.w}; S.cond=clamp(S.cond-1,0,5);
+      items.push({w:'sys',t:`しまった！ 体調不良【${sk.name}（${sk.g}）】になってしまった… 残り${sk.w}週`});
+    }
+    const cand=here.filter(id=>chainReady(id)); if(cand.length&&Math.random()<0.5) items.push(...chainFor(pick(cand)));
+  }
+  story('今週の行動',items,()=>endTurn(typeMul));
+}
+function chainReady(id){const st=S.chain[id];return st<3&&S.friend[id]>=CHAIN_TH[st];}
+function chainFor(id){ if(!chainReady(id)) return null; const st=S.chain[id]; S.chain[id]++; const ev=CHAINS[id][st];
+  return [{w:'sys',t:`★ ${MEM[id].name} イベント（${st+1}/3）`}].concat(evItems(ev)); }
+function weeklyFollowers(typeMul){
+  if(has('neochi')&&Math.random()<0.12) return {g:0,neochi:true};
+  const P=S.kikaku+S.talk*0.8+S.stamina*0.5;
+  const gunMul={5:1,4:1,3:1.15,2:1.4,1:1.8}[S.gun];
+  let g=Math.pow(P,1.45)/14*COND_MUL[S.cond]*S.hid.charisma*typeMul*gunMul*rnd(0.85,1.15);
+  if(has('mura'))g*=1.1; if(has('kaigai'))g*=1.1;
+  if(S.ft>=80) g*=0.7; // 疲れて配信の質が落ちる
+  if(S.sick&&S.sick.g==='M') g*=0.4; // メンタル不調中
+  let raid=0; if(S.gun!==5&&S.raidBan<=0) for(const m of raidersFor(false)) if(Math.random()<0.15) raid+=m.pw*0.1;
+  return {g:Math.round(g+raid),raid:Math.round(raid)};
+}
+function endTurn(typeMul=1,noFatigueTick=false){
+  const items=[];
+  const w=weeklyFollowers(typeMul); S.fol+=w.g;
+  if(w.neochi) items.push({w:'sys',t:'寝落ち癖が出て、今週はうまく配信できなかった…'});
+  // 毎日配信の疲労
+  if(typeMul>=0.8&&!noFatigueTick) S.ft=clamp(S.ft+Math.round(4/S.hid.guts),0,100);
+  // 調子の変動（参考ゲームの調子バー）
+  const down=has('hokuriku')||S.persona==='mypace'?0.6:1;
+  if(S.ft>=80){ if(Math.random()<0.55*down) S.cond=clamp(S.cond-1,0,5); }
+  else if(S.ft>=60){ if(Math.random()<0.3*down) S.cond=clamp(S.cond-1,0,5); }
+  else if(S.ft<30){ if(Math.random()<0.3) S.cond=clamp(S.cond+1,0,5); }
+  else { const r=Math.random(); if(r<0.12*down) S.cond=clamp(S.cond-1,0,5); else if(r>0.88) S.cond=clamp(S.cond+1,0,5); }
+  // 疲労による悪い状態
+  if(!S.sick){ const p=S.ft>=85?0.35:S.ft>=70?0.1:S.cond<=1?0.08:0;
+    if(Math.random()<p){ const ev=S.ft>=85&&Math.random()<0.5?FATIGUE_EVENTS[1]:pick(FATIGUE_EVENTS); if(ev.id==='kire')S.kire++; items.push({w:'sys',t:'★ 疲労が限界に…'},...evItems(ev)); } }
+  // 体調不良の経過
+  if(S.sick){ S.sick.w--; if(S.sick.w<=0){ items.push({w:'sys',t:`${S.sick.name}が治った！`}); S.sick=null; } }
+  if(S.raidBan>0) S.raidBan--;
+  S.folLog.push(S.fol);
+  S.t++; rollToday(); save();
+  if(items.length) story('週末',items,()=>startTurn()); else startTurn();
+}
+// ===================== 大会・選考（参考ゲーム: 記録会/GP/インカレ/クロカン/予選会/駅伝/昇降格） =====================
+function runMajor(mj){
+  const f={challenge:mjChallenge,gp:mjGP,cup:mjCup,fuji:mjFuji,select:mjSelect,relay:mjRelay,meeting:mjMeeting}[mj];
+  story(MAJOR_NAME[mj],f(),()=>endTurn(1,true));
+}
+function mjChallenge(){ // 記録会 → 月例 同接チャレンジ
+  const it=[];
+  if(S.gun===5){
+    it.push({w:'mike',t:'今月の同接チャレンジだよ！同接100人を超えたらキッカーズ3軍オーディションに呼ばれるからね！'});
+  } else {
+    it.push({w:S.gun===1?'midori':S.gun===2?'hashimoto':'jingis',t:`${GUN_NAME[S.gun]}のノルマは同接${GUN_TH[S.gun]}人だ。達成できなきゃ1アウトだぞ。`});
+    if(S.gun===1) it.push({w:'sys',t:'（キッカーズルール第26条：500人チャレンジ中のメンバーへのレイドは禁止）'});
+  }
+  it.push(...frameChoice('今月はどの配信形式で勝負する？',(fr,ins)=>{
+    const r=simStream(fr.h,ins,{frame:fr.id,monthly:true}); const g=streamAfter(r,fr.h,ins);
+    const nb=setBest(fr.id,r.v,dateStr(S.t)+' 月例');
+    S.hist.push({t:S.t,kind:'月例',frame:fr.name,v:r.v,gun:S.gun});
+    const a=[{w:'sys',html:resultHtml(r,`${fr.name}（${fr.h}時間・${ins}）`)}];
+    if(nb) a.push({w:'sys',t:`★ ${fr.name}の自己ベスト更新！`});
+    a.push({w:'sys',t:`【フォロワー+${fmt(g)}】`});
+    if(S.gun===5){
+      if(r.v>=100){ a.push({w:'mike',t:'すごい！同接100人突破！オーディションの連絡が来てるよ！'},
+        {w:'midori',t:'お前か、最近数字出してるやつ。……いいよ、3軍からな。'},
+        {w:'jingis',t:'3軍へようこそ！ここからが本番だぞ！'},
+        ()=>{S.gun=3;S.joinedAt=S.t;S.maxGun=Math.min(S.maxGun,3);S.gunLog.push({t:S.t,gun:3,why:'オーディション合格'});S.period=[];S.outs=0;S.cond=clamp(S.cond+1,0,5);return [{w:'sys',t:'🎉 キッカーズ3軍に加入した！（フォロワーの伸び・レイドが増えるようになった）'}];});
+      } else a.push({w:'mike',t:`あと${fmt(100-r.v)}人！練習して来月また挑戦しよう！`});
+    } else {
+      S.period.push(r.v);
+      if(r.v>=GUN_TH[S.gun]) a.push({w:'sys',t:`ノルマ${GUN_TH[S.gun]}人クリア！`});
+      else { S.outs++; a.push({w:'sys',t:`ノルマ未達…【${S.outs}アウト】（会議までに3アウトで降格の危機）`}); }
+    }
+    return a;
+  }));
+  return it;
+}
+function mjGP(){ // GP → 遠征IRL GP
+  const gi=gpIndex(S.t), city=GP_CITY[gi];
+  const npcs=['hossy','kanata','hashimoto','zokkun','ottan','shimi','temaki'].map(id=>MEM[id]);
+  if(gi%3===0){S.gpPts=0;S.gpLog=[];}
+  return [{w:'kanata',t:`遠征IRL GP ${dateOf(S.t).y+1}年目 第${gi%3+1}戦＠${city}！ IRL適性がものを言うよ。`},...instrChoice(ins=>{
+    const aff=0.7+0.15*S.irl;
+    const r=simStream(3,ins,{mul:aff*(has('riatotsu')?1.15:1)*(has('tabi')?1.1:1),raid:false}); const g=streamAfter(r,3,ins);
+    const rows=npcs.map(m=>({name:m.name,v:Math.round(npcScore(m,0.7+0.15*m.irl)),me:false})); rows.push({name:S.name,v:r.v,me:true});
+    rows.sort((a,b)=>b.v-a.v); const pts=[10,8,6,5,4,3,2,1]; const rk=rows.findIndex(x=>x.me);
+    S.gpPts+=pts[rk]; S.gpLog.push({city,rank:rk+1,v:r.v});
+    S.hist.push({t:S.t,kind:'GP@'+city,frame:'IRL',v:r.v,gun:S.gun,rank:rk+1});
+    const a=[{w:'sys',html:resultHtml(r,`GP＠${city} IRL配信（3時間）`)},
+      {w:'sys',html:`<table><tr><th>順位</th><th>配信者</th><th>同接</th></tr>${rows.map((x,i)=>`<tr style="${x.me?'color:var(--g);font-weight:900':''}"><td>${i+1}</td><td>${esc(x.name)}</td><td>${fmt(x.v)}</td></tr>`).join('')}</table><div class="note">※メンバーの数値はゲーム用の架空の値です</div>`},
+      {w:'sys',t:`${rk+1}位！ ${pts[rk]}pt獲得（GP累計 ${S.gpPts}pt）【フォロワー+${fmt(g)}】`}];
+    const e={irl:0.15,f:{kanata:3,hossy:2}}; if(rk<3)e.fol=40*(3-rk);
+    a.push(...effItem(e));
+    if(gi%3===2){ a.push({w:'sys',t:`遠征IRL GP 最終結果：累計${S.gpPts}pt`}); if(S.gpPts>=18) a.push({w:'hossy',t:'GP総合上位じゃん！宣伝しとくね！'},...effItem({fol:200,cond:1})); }
+    return a;
+  })];
+}
+function mjCup(){ // インカレ → キッカーズ杯
+  return [{w:'midori',t:'キッカーズ杯だ。メンバー同士で同接を競う。数字が全てだからな。'},...frameChoice('どの種目（配信形式）にエントリーする？',(fr,ins)=>{
+    const r=simStream(fr.h,ins,{frame:fr.id,mul:1.1}); const g=streamAfter(r,fr.h,ins); const nb=setBest(fr.id,r.v,dateStr(S.t)+' キッカーズ杯');
+    const ids=MEMBERS.slice().sort(()=>Math.random()-0.5).slice(0,7);
+    const rows=ids.map(m=>({name:m.name,v:Math.round(npcScore(m,1)),me:false})); rows.push({name:S.name,v:r.v,me:true}); rows.sort((a,b)=>b.v-a.v);
+    const rk=rows.findIndex(x=>x.me); S.cupLog.push({y:dateOf(S.t).y,frame:fr.name,rank:rk+1,v:r.v});
+    S.hist.push({t:S.t,kind:'キッカーズ杯',frame:fr.name,v:r.v,gun:S.gun,rank:rk+1});
+    const a=[{w:'sys',html:resultHtml(r,`キッカーズ杯 ${fr.name}`)},{w:'sys',html:`<table><tr><th>順位</th><th>配信者</th><th>同接</th></tr>${rows.map((x,i)=>`<tr style="${x.me?'color:var(--g);font-weight:900':''}"><td>${i+1}</td><td>${esc(x.name)}</td><td>${fmt(x.v)}</td></tr>`).join('')}</table><div class="note">※メンバーの数値はゲーム用の架空の値です</div>`}];
+    if(nb) a.push({w:'sys',t:`★ ${fr.name}の自己ベスト更新！`});
+    a.push({w:'sys',t:`${rk+1}位！【フォロワー+${fmt(g)}】`});
+    if(rk===0) a.push({w:'midori',t:'優勝かよ。……やるじゃん。'},...effItem({fol:300,f:{midori:8}}));
+    else if(rk<3) a.push(...effItem({fol:100}));
+    return a;
+  })];
+}
+function mjFuji(){ // クロカン → 富士山登頂配信
+  const it=[{w:'sys',t:'キッカーズの夏の恒例（？）、御殿場ルートで富士山登頂配信！（2025年8月にはメンバーが実際に登頂に挑戦）'},
+    {w:'shimi',t:'登頂は気持ちいいぞ！いけるいける！'}];
+  it.push(...instrChoice(ins=>{
+    const power=S.stamina*0.7+S.irl*10+COND_MUL[S.cond]*10+(ins==='攻める'?8:ins==='抑える'?-3:0)-(S.ft>60?15:0);
+    const ok=Math.random()<clamp((power-15)/50,0.1,0.95)*(ins==='攻める'?0.85:ins==='抑える'?1.1:1);
+    const r=simStream(6,ins,{mul:0.6+0.12*S.irl,raid:false}); const g=streamAfter(r,6,ins);
+    S.hist.push({t:S.t,kind:'富士山',frame:'IRL',v:r.v,gun:S.gun});
+    const a=[{w:'sys',html:resultHtml(r,'富士山登頂IRL配信（6時間）')}];
+    if(ok){S.fuji++; a.push({w:'sys',t:'……ついに山頂！ご来光が見えた！'},{w:'temaki',t:'おつかれ。いい景色だね。'},...effItem({stamina:4,irl:0.3,fol:150,cond:1,f:{shimi:6,temaki:4,midori:3}}));}
+    else a.push({w:'sys',t:'高山病で途中リタイア…。でも挑戦は評価された。'},{w:'katsuki',t:'後日リベンジすればいいんですよ。'},...effItem({stamina:2,f:{katsuki:4}}));
+    a.push({w:'sys',t:`【フォロワー+${fmt(g)}】`});
+    return a;
+  }));
+  return it;
+}
+function mjSelect(){ // 予選会 → リレー選考会
+  if(S.gun===5) return [{w:'mike',t:'新春レイドリレーの選考会はキッカーズメンバーだけなんだ。今年は応援しようね！'},()=>{S.selected=false;return [];}];
+  if(S.gun<=2) return [{w:'hashimoto',t:`${GUN_NAME[S.gun]}のお前は新春レイドリレーのメンバーに内定だ。`},()=>{S.selected=true;return [];},...effItem({cond:1})];
+  return [{w:'jingis',t:'3軍からリレーに出たけりゃ、家雑配信で同接150人を出してみろ！'},...instrChoice(ins=>{
+    const r=simStream(3,ins,{frame:'iezatsu'}); const g=streamAfter(r,3,ins); setBest('iezatsu',r.v,dateStr(S.t)+' 選考会');
+    S.selected=r.v>=150; S.hist.push({t:S.t,kind:'選考会',frame:'家雑配信',v:r.v,gun:S.gun});
+    return [{w:'sys',html:resultHtml(r,'リレー選考会 家雑配信')},S.selected?{w:'jingis',t:'合格だ！新春レイドリレー、頼んだぞ！'}:{w:'jingis',t:'今年は応援だな。来年に向けて鍛えろ！'},{w:'sys',t:`【フォロワー+${fmt(g)}】`}];
+  })];
+}
+function relayAff(type,irl,game){return type==='irl'?0.7+0.15*irl:type==='game'?0.7+0.15*game:1;}
+function mjRelay(){ // 駅伝 → 新春レイドリレー（10区、レイドでつなぐ）
+  const y=dateOf(S.t).y;
+  if(!S.selected) return [{w:'sys',t:'1月2日・3日、新春レイドリレー配信！10人のメンバーがレイドで視聴者をつないでいく。'},{w:'me',t:'今年は応援だ。来年こそ…！'},...effItem({cond:1,f:{midori:2,katsuki:2}})];
+  const pool=MEMBERS.filter(m=>m.gun===1||m.gun===2).sort((a,b)=>b.pw-a.pw).slice(0,9);
+  return [{w:'midori',t:'新春レイドリレーだ。10区をレイドでつなぐ。お前は何区を走る？'},
+   {w:'me',t:'区間を選んでください',choices:RELAY_LEGS.map(L=>({label:`${L.n}区 ${L.label}（${L.h}時間）`,sub:L.type==='irl'?`IRL適性 ${rankApt(S.irl)}`:L.type==='game'?`ゲーム適性 ${rankApt(S.game)}`:'トーク力が大事',run:()=>instrChoice(ins=>{
+    const others=pool.slice(); let rows=[], carry=0;
+    for(const leg of RELAY_LEGS){
+      let v,name,me=false;
+      if(leg.n===L.n){ const r=simStream(leg.h,ins,{mul:relayAff(leg.type,S.irl,S.game)*(leg.type==='talk'?0.85+S.talk/300:1),raid:false}); streamAfter(r,leg.h,ins); v=r.v; name=S.name; me=true; }
+      else { const m=others.shift(); v=Math.round(npcScore(m,relayAff(leg.type,m.irl,m.game))); name=m.name; }
+      v=Math.round(v+carry*0.3); carry=v; rows.push({leg,name,v,me});
+    }
+    const sorted=rows.slice().sort((a,b)=>b.v-a.v); rows.forEach(r=>r.rk=sorted.indexOf(r)+1);
+    const mine=rows.find(r=>r.me); const total=rows.reduce((a,b)=>a+b.v*b.leg.h,0);
+    S.relayLog.push({y,leg:L.n,rk:mine.rk,v:mine.v,total});
+    S.hist.push({t:S.t,kind:'新春リレー',frame:`${L.n}区`,v:mine.v,gun:S.gun,rank:mine.rk});
+    if(total>REC.relayBest){REC.relayBest=total;lsSet(LS_REC,REC);}
+    const a=[{w:'sys',html:`<table><tr><th>区</th><th>区間</th><th>配信者</th><th>同接</th><th>区間順位</th></tr>${rows.map(r=>`<tr style="${r.me?'color:var(--g);font-weight:900':''}"><td>${r.leg.n}</td><td>${esc(r.leg.label)}</td><td>${esc(r.name)}</td><td>${fmt(r.v)}</td><td>${r.rk}${r.rk===1?' 👑':''}</td></tr>`).join('')}</table><div>総合視聴（同接×時間）：<b class="neon">${fmt(total)}</b></div><div class="note">※メンバーの数値はゲーム用の架空の値です</div>`}];
+    if(mine.rk===1){S.kukanSho++;REC.kukanSho++;lsSet(LS_REC,REC);a.push({w:'sys',t:'👑 区間賞獲得！'},{w:'katsuki',t:'区間賞おめでとうございます！'},...effItem({fol:400,f:{katsuki:5,midori:5}}));}
+    else a.push({w:'sys',t:`区間${mine.rk}位でタスキ（レイド）をつないだ！`},...effItem({fol:150}));
+    return a;
+   })}))}];
+}
+function mjMeeting(){ // 昇降格 → キッカーズ会議（半年に一度）
+  const it=[{w:'sys',t:dateOf(S.t).m===9?'長野・白馬村でキッカーズ会議が開かれた。（半年に一度の昇格判定）':'那須塩原でキッカーズ会議が開かれた。（半年に一度の昇格判定）'}];
+  if(S.gun===5){ it.push({w:'midori',t:'……会議の議題には上がってないな。まず同接100人出して3軍に入れ。'}); return it; }
+  const avg=S.period.length?Math.round(S.period.reduce((a,b)=>a+b,0)/S.period.length):0;
+  it.push({w:'midori',t:`${S.name}。期間中の月例チャレンジ平均同接は${fmt(avg)}人、アウト${S.outs}つ。`});
+  let ng=S.gun, why='';
+  if(S.gun===4){ if(avg>=PROMO[4]){ng=3;why='3軍復帰';} }
+  else if(S.gun>1&&avg>=PROMO[S.gun]){ ng=S.gun-1; why=`${GUN_NAME[ng]}昇格`; }
+  else if(S.outs>=3){ ng=S.gun+1; why=`${GUN_NAME[ng]}降格`; }
+  if(ng<S.gun){ it.push({w:'midori',t:`数字が全てだ。お前は今日から${GUN_NAME[ng]}だ。`},{w:'sys',t:`🎉 ${why}！`},...effItem({cond:1,f:{midori:5}})); }
+  else if(ng>S.gun){ it.push({w:'midori',t:`数字が出てない。${GUN_NAME[ng]}からやり直せ。`},{w:'jingis',t:'へこむな。次の会議で戻ってこい！'},...effItem({cond:-1})); }
+  else { const need=S.gun>1&&S.gun<4?PROMO[S.gun]:null; it.push({w:'midori',t:need?`${GUN_NAME[S.gun]}残留。${GUN_NAME[S.gun-1]}に上がりたきゃ平均${fmt(need)}人出せ。`:`${GUN_NAME[S.gun]}残留だ。気を抜くなよ。`}); }
+  it.push(()=>{ if(ng!==S.gun){S.gunLog.push({t:S.t,gun:ng,why});S.gun=ng;S.maxGun=Math.min(S.maxGun,ng);} S.period=[];S.outs=0; return []; });
+  return it;
+}
+// ===================== エンディング =====================
+function ending(){
+  const best=Math.max(0,...Object.values(S.bests).map(b=>b.v));
+  const avg=S.hist.filter(h=>h.kind==='月例').slice(-6).reduce((a,h,i,arr)=>a+h.v/arr.length,0);
+  let tier, title, lines;
+  if(S.gun===1&&best>=3000){tier='S';title='キッカーズの顔';lines=[['midori','お前、もうキッカーズの顔だな。'],['midori','数字が全て。……お前は数字で全部証明した。']];}
+  else if(S.gun===1){tier='A';title='1軍の配信者';lines=[['midori','1軍定着か。ここからが本当の勝負だぞ。'],['katsuki','これからも誠実に、一緒に頑張りましょう。']];}
+  else if(S.gun===2){tier='B';title='2軍の有望株';lines=[['hashimoto','2軍監督として言う。お前は1軍に行けるやつだ。'],['neji','一緒に1軍目指しましょう‼️']];}
+  else if(S.gun===3){tier='C';title='3軍の一員';lines=[['jingis','3軍でよく頑張った！次は2軍だ！'],['me','まだまだここから…！']];}
+  else if(S.gun===4){tier='D';title='4軍(非公式)から再起';lines=[['jingis','4軍(非公式)か……でもお前の配信は終わってねえ！'],['me','絶対に這い上がってみせる！']];}
+  else {tier='E';title='キッカーズ入りならず';lines=[['mike','今回はキッカーズに入れなかったけど…配信は続けられるよ！'],['me','もう一度、同接100人を目指そう。']];}
+  const score=Math.round(S.fol+best*8+(5-S.gun)*800+S.kukanSho*500+S.fuji*200);
+  // 一番仲の良いメンバーとの特別エピローグ
+  const bf=MEMBERS.filter(m=>S.chain[m.id]>=3).sort((a,b)=>S.friend[b.id]-S.friend[a.id])[0];
+  const it=[{w:'sys',t:'2年間の配信生活が終わった――'},...lines.map(([w,t])=>({w,t}))];
+  if(bf){ it.push({w:'sys',t:`★ 特別エピローグ：${bf.name}`},{w:bf.id,t:pick(bf.say)},{w:bf.id,t:'これからもよろしくな。'},{w:'me',t:`${bf.name}さん、ありがとうございました！`}); }
+  const run={name:S.name,tier,title,gun:S.gun,fol:S.fol,best,score,date:new Date().toLocaleDateString('ja-JP'),persona:S.persona,mode:S.mode};
+  REC.runs.unshift(run); REC.runs=REC.runs.slice(0,30); REC.bestScore=Math.max(REC.bestScore,score); REC.bestGun=Math.min(REC.bestGun,S.gun); REC.endings[tier]=(REC.endings[tier]||0)+1; lsSet(LS_REC,REC);
+  S.done=run; save();
+  story('エンディング',it,()=>renderEnding());
+}
+function renderEnding(){
+  const r=S.done;
+  $('#app').innerHTML=`<div class="panel" style="text-align:center"><div class="small">ENDING</div><h1 class="logo">${esc(r.title)}</h1>
+  <div class="big">評価 <span class="neon">${r.tier}</span></div>
+  <p>${esc(S.name)}（${GUN_NAME[S.gun]||'未所属'}）</p>
+  <table><tr><td>フォロワー</td><td>${fmt(S.fol)}</td></tr><tr><td>最高同接（自己ベスト）</td><td>${fmt(r.best)}</td></tr>
+  <tr><td>企画力 / スタミナ / トーク力</td><td>${rankOf(S.kikaku)} / ${rankOf(S.stamina)} / ${rankOf(S.talk)}</td></tr>
+  <tr><td>区間賞</td><td>${S.kukanSho}回</td></tr><tr><td>富士山登頂</td><td>${S.fuji}回</td></tr>
+  <tr><td>特殊能力</td><td>${S.skills.map(k=>SKILLS[k].name).join('、')||'なし'}</td></tr>
+  <tr><td>総合スコア</td><td class="neon big">${fmt(r.score)}</td></tr></table>
+  <button class="btn pri" onclick="titleScreen()">タイトルへ</button></div>`;
+}
+
+// ===================== 画面 =====================
+function titleScreen(){
+  S=null;
+  $('#app').innerHTML=`<div style="text-align:center;padding-top:30px">
+  <div class="small">KICK × 配信者育成シミュレーション</div>
+  <h1 class="logo" style="font-size:34px">キッカーズ・サクセス</h1>
+  <div class="neon" style="font-weight:900;letter-spacing:.3em">〜 数字が全て 〜</div>
+  <div class="chat" style="max-width:420px;margin:16px auto;text-align:left" id="tchat"></div>
+  <div><button class="btn pri" id="bNew">はじめから</button><button class="btn" id="bCont">つづきから</button></div>
+  <div><button class="btn sm" id="bRec">歴代記録</button><button class="btn sm" id="bHelp">遊び方</button><button class="btn sm" id="bSet">設定</button></div>
+  <p class="note" style="max-width:520px;margin:20px auto">非公式ファンゲームです。実在の配信者チーム「キッカーズ」のメンバーが登場しますが、台詞・イベント・数値はゲーム用のフィクションであり、ご本人・公式とは関係ありません。プロフィールは公式サイト・Kickの公開プロフィールを参考にしています。</p></div>`;
+  $('#bNew').onclick=()=>newScreen();
+  $('#bCont').onclick=()=>slotScreen('load');
+  $('#bRec').onclick=recordScreen; $('#bHelp').onclick=helpScreen; $('#bSet').onclick=settingScreen;
+  const msgs=['キッカーズ最高','数字が全て','新人くる？','1軍目指せ','レイドから来ました','8888','初見です'];
+  let i=0; clearInterval(titleScreen._i); titleScreen._i=setInterval(()=>{const c=$('#tchat'); if(!c){clearInterval(titleScreen._i);return;} c.innerHTML+=`<div><b>viewer${ri(10,999)}</b>: ${pick(msgs)}</div>`; if(++i>3)c.firstChild.remove();},900);
+}
+function newScreen(){
+  const st={mode:'normal',name:'',persona:'nekketsu'};
+  const draw=()=>{ $('#app').innerHTML=`<h2 class="logo">新しくはじめる</h2>
+   <div class="panel"><b>１　モードを選んでください</b><div class="row">
+    <button class="btn ${st.mode==='easy'?'pri':''}" data-m="easy">イージー</button><button class="btn ${st.mode==='normal'?'pri':''}" data-m="normal">ノーマル</button></div>
+    <div class="small">${st.mode==='easy'?'能力がやや上がりやすく、フォロワー多めでスタート':'標準の難易度'}</div></div>
+   <div class="panel"><b>２　配信者名を入力してください（６文字以内）</b><br><input id="nm" maxlength="6" value="${esc(st.name)}" placeholder="例：しんじん" style="font-size:18px;padding:8px;border-radius:8px;border:1px solid #333;background:#111;color:#fff;width:12em"></div>
+   <div class="panel"><b>３　配信スタイル（性格）</b><div class="row">${PERSONA.map(p=>`<button class="btn ${st.persona===p.id?'pri':''}" data-p="${p.id}">${p.name}</button>`).join('')}</div><div class="small">${PERSONA.find(p=>p.id===st.persona).desc}</div></div>
+   <div class="panel"><b>４　どのスロットではじめるか選んでください</b><div class="row">${[1,2,3].map(n=>{const d=slotInfo(n);return `<button class="btn" data-s="${n}">スロット${n}<br><span class="small">${d?esc(d.name)+' '+(d.done?'(完)':dateStr(d.t)):'NO DATA'}</span></button>`;}).join('')}</div></div>
+   <button class="btn" id="back">タイトルに戻る</button>`;
+   $('#app').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{st.name=$('#nm').value;st.mode=b.dataset.m;draw();});
+   $('#app').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{st.name=$('#nm').value;st.persona=b.dataset.p;draw();});
+   $('#app').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const n=+b.dataset.s;const name=($('#nm').value||'').trim().slice(0,6)||'しんじん';
+     if(slotInfo(n)&&!confirm(`スロット${n}のデータを上書きしますか？`))return;
+     newGame({slot:n,name,mode:st.mode,persona:st.persona}); save(); startTurn();});
+   $('#back').onclick=titleScreen; };
+  draw();
+}
+function slotScreen(){
+  $('#app').innerHTML=`<h2 class="logo">つづきから</h2>${[1,2,3].map(n=>{const d=slotInfo(n);return `<div class="panel"><b>スロット${n}</b>　${d?`${esc(d.name)}　${d.done?'エンディング済':dateStr(d.t)}　${GUN_NAME[d.gun]||'未所属'}　フォロワー${fmt(d.fol)}`:'NO DATA'}
+   <div>${d&&!d.done?`<button class="btn pri sm" data-l="${n}">ロード</button>`:''}${d?`<button class="btn sm" data-d="${n}">削除</button>`:''}</div></div>`;}).join('')}<button class="btn" id="back">タイトルに戻る</button>`;
+  $('#app').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{S=slotInfo(+b.dataset.l);if(!S.today)rollToday();startTurn();});
+  $('#app').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(confirm('削除しますか？')){localStorage.removeItem(LS_SLOT(+b.dataset.d));slotScreen();}});
+  $('#back').onclick=titleScreen;
+}
+function statRow(k){const v=S[k],r=rankOf(v);return `<div class="stat"><b>${STATS[k]}</b><span class="rank r${r}">${r}</span><div class="bar"><i style="width:${Math.min(100,v/1.2)}%"></i></div><span>${Math.floor(v)}</span></div>`;}
+function render(){
+  if(!S) return titleScreen();
+  if(S.done) return renderEnding();
+  const mj=majorOf(S.t); const d=dateOf(S.t);
+  const nextMj=(()=>{for(let t=S.t;t<TURNS;t++){const m=majorOf(t);if(m)return `${dateStr(t)}：${MAJOR_NAME[m]}`;}return 'なし';})();
+  const ftCol=S.ft>=80?'var(--r)':S.ft>=60?'var(--y)':'var(--g)';
+  const sick=S.sick;
+  const memBadge=id=>memIcon(MEM[id],isTag(id)?'tagm':'');
+  const avgP=S.period.length?Math.round(S.period.reduce((a,b)=>a+b,0)/S.period.length):null;
+  $('#app').innerHTML=`
+  <div class="top"><div><span class="logo" style="font-size:18px">KICKERS SUCCESS</span> <span class="small">${esc(S.name)}</span></div><div class="tag ${S.gun<=2?'g':''}">${GUN_NAME[S.gun]||'未所属'}</div></div>
+  <div class="panel">
+   <div class="top"><b>${dateStr(S.t)}</b><span class="small">残り${TURNS-S.t}週</span></div>
+   <div class="row" style="margin-top:6px"><span>👥 フォロワー <b class="neon">${fmt(S.fol)}</b></span>
+     <span>調子 <span class="tag ${S.cond<=2?'r':S.cond>=4?'g':''}">${COND_EMO[S.cond]} ${COND[S.cond]} ${COND_NAME[S.cond]}</span></span>
+     ${sick?`<span class="tag r">${sick.g==='M'?'🌀':'🤒'} ${esc(sick.name)}(${sick.g}) 残り${sick.w}週</span>`:''}
+     ${S.raidBan>0?`<span class="tag y">レイド禁止 残り${S.raidBan}週</span>`:''}</div>
+   <div class="stat"><b>疲労</b><span></span><div class="bar"><i style="width:${S.ft}%;background:${ftCol}"></i></div><span>${S.ft}</span></div>
+   ${S.ft>=60?`<div class="small" style="color:${ftCol}">${S.ft>=80?'⚠ 疲労が限界です！休養しないとメンタルを病んだり、リスナーにキレてしまうかも…':'⚠ 疲れがたまっています。そろそろ休養を。'}</div>`:''}
+   <div class="small">次の大イベント：${nextMj}${S.gun<5?`　｜今期の月例平均同接：${avgP===null?'---':fmt(avgP)}人　アウト${S.outs}`:'　｜目標：月例チャレンジで同接100人→3軍入り'}</div>
+  </div>
+  <div class="panel">${statRow('kikaku')}${statRow('stamina')}${statRow('talk')}
+   <div class="row small">IRL適性 <span class="rank r${rankApt(S.irl)}" style="padding:0 6px">${rankApt(S.irl)}</span>　ゲーム適性 <span class="rank r${rankApt(S.game)}" style="padding:0 6px">${rankApt(S.game)}</span>　性格：${PERSONA.find(p=>p.id===S.persona).name}</div>
+   <div class="small">特殊能力：${S.skills.length?S.skills.map(k=>`<span class="tag ${SKILLS[k].good?'g':'r'}">${SKILLS[k].name}</span>`).join(' '):'なし'}</div>
+  </div>
+  <div class="cmd">${['kikaku','stamina','talk'].map(k=>`<div class="cmdbox"><h4>${TRAIN[k].emo} ${TRAIN[k].name} <span class="small">(${STATS[k]})</span></h4>
+    <div style="min-height:34px">${S.today[k].map(memBadge).join('')||'<span class="small">メンバーなし</span>'}</div>
+    <div class="lv">${[1,2,3,4].map(L=>`<button class="btn ${sick?'dis':''}" data-t="${k}" data-l="${L}">Lv${L}<br><span class="small">疲労+${LV_FT[L-1]}</span></button>`).join('')}</div></div>`).join('')}</div>
+  <div class="row" style="margin-top:8px">
+   <button class="btn pri" data-t="rest">😴 休養<br><span class="small">疲労-${40+(has('onsen')?15:0)}・調子UP</span></button>
+   ${sick?`<button class="btn" data-t="rehab">🩹 リハビリ配信<br><span class="small">軽い雑談・回復早め</span></button>`:''}
+   <button class="btn" data-t="free">🚶 自由行動<br><span class="small">メンバーと遊ぶ</span></button>
+  </div>
+  <div class="row" style="margin-top:8px"><button class="btn sm" id="bMem">メンバー</button><button class="btn sm" id="bSch">スケジュール</button><button class="btn sm" id="bLog">個人記録</button><button class="btn sm" id="bSave">セーブ</button><button class="btn sm" id="bTitle">タイトル</button></div>
+  <p class="note">♥付きのメンバーは友好度60以上（タッグ）。同じ練習に♥が2人以上いると「コラボ練習」で効果1.5倍！</p>`;
+  $('#app').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const t=b.dataset.t; if(t==='free') return freeMenu();
+    if(SET.autoRest&&S.ft>=80&&['kikaku','stamina','talk'].includes(t)&&typeof confirm==='function'&&!confirm('疲労が限界です。それでも練習しますか？（休養がおすすめ）')) return;
+    doCommand(t,+b.dataset.l||0);});
+  $('#bMem').onclick=memberScreen; $('#bSch').onclick=scheduleScreen; $('#bLog').onclick=logScreen;
+  $('#bSave').onclick=()=>{save();toast('セーブしました');}; $('#bTitle').onclick=()=>{save();titleScreen();};
+}
+function freeMenu(){
+  story('自由行動',[{w:'me',t:'誰と過ごす？',choices:[...MEMBERS.map(m=>({label:`${m.emo} ${m.name}（友好度${S.friend[m.id]}）`,sub:m.role+(chainReady(m.id)?' ★イベントあり':''),run:()=>{setTimeout(()=>doCommand('free',0,m.id),0);return [];}})),{label:'ひとりで過ごす',run:()=>{setTimeout(()=>doCommand('free',0,null),0);return [];}}]}],()=>{});
+}
+function back(){return `<button class="btn" onclick="render()">戻る</button>`;}
+function memberScreen(){
+  $('#app').innerHTML=`<h2 class="logo">メンバー（友好度）</h2>${MEMBERS.map(m=>`<div class="panel"><div class="row">${memIcon(m)}<b style="color:${m.col}">${esc(m.name)}</b><span class="tag">${m.gun?GUN_NAME[m.gun]:'マネージャー'}・${esc(m.role)}</span><span class="small">得意練習：${TRAIN[m.fav].name}</span></div>
+   <div class="stat"><span>友好度</span><span>${isTag(m.id)?'♥':''}</span><div class="bar"><i style="width:${S.friend[m.id]}%;background:${m.col}"></i></div><span>${S.friend[m.id]}</span></div>
+   <div class="small">${esc(m.bio)}</div><div class="small">イベント進行：${'★'.repeat(S.chain[m.id])}${'☆'.repeat(3-S.chain[m.id])}${S.chain[m.id]>=3?' → 特殊能力「'+SKILLS[{midori:'ankoku',toro:'natsu',katsuki:'seijitsu',zokkun:'bento',hashimoto:'onsen',mao:'hirameki',ottan:'engine',jingis:'taikyu',temaki:'mura',hossy:'riatotsu',neji:'comment',shimi:'hokuriku',mike:'kaigai',kanata:'tabi'}[m.id]].name+'」':''}</div></div>`).join('')}${back()}`;
+}
+function scheduleScreen(){
+  const rows=[]; for(let t=S.t;t<TURNS;t++){const m=majorOf(t);const d=dateOf(t);const fx=FIXED_EVENTS[`${d.y}-${d.m}-${d.w}`];if(m||fx)rows.push(`<tr><td>${dateStr(t)}</td><td>${m?MAJOR_NAME[m]:''}${fx?(m?' / ':'')+fx.title:''}</td></tr>`);}
+  $('#app').innerHTML=`<h2 class="logo">スケジュール</h2><div class="panel"><table><tr><th>日付</th><th>イベント</th></tr>${rows.join('')}</table></div>
+  <div class="panel small">月例チャレンジのノルマ：3軍${GUN_TH[3]}人／2軍${GUN_TH[2]}人／1軍${GUN_TH[1]}人（未達で1アウト）<br>キッカーズ会議（9月・3月）：期間の月例平均同接が 3軍→2軍 ${PROMO[3]}人以上、2軍→1軍 ${PROMO[2]}人以上で昇格。3アウト以上で降格。</div>${back()}`;
+}
+function logScreen(){
+  $('#app').innerHTML=`<h2 class="logo">個人記録</h2><div class="panel"><b>自己ベスト（平均同接）</b><table><tr><th>配信形式</th><th>同接</th><th>日付</th></tr>${FRAMES.map(f=>`<tr><td>${f.name}<span class="small">（参考:${f.orig}）</span></td><td class="neon">${S.bests[f.id]?fmt(S.bests[f.id].v):'---'}</td><td class="small">${S.bests[f.id]?esc(S.bests[f.id].where):''}</td></tr>`).join('')}</table></div>
+  <div class="panel"><b>フォロワー推移</b>${graphHtml(S.folLog.length?S.folLog:[S.fol])}</div>
+  <div class="panel"><b>戦歴リスト</b><table><tr><th>日付</th><th>大会</th><th>形式</th><th>同接</th><th>順位</th></tr>${S.hist.slice().reverse().map(h=>`<tr><td class="small">${dateStr(h.t)}</td><td>${esc(h.kind)}</td><td>${esc(h.frame)}</td><td>${fmt(h.v)}</td><td>${h.rank||''}</td></tr>`).join('')||'<tr><td colspan=5>まだ記録がありません</td></tr>'}</table></div>
+  <div class="panel small">軍の履歴：${S.gunLog.map(g=>`${dateStr(g.t)} ${GUN_NAME[g.gun]}（${esc(g.why)}）`).join(' → ')||'なし'}</div>${back()}`;
+}
+function recordScreen(){
+  $('#app').innerHTML=`<h2 class="logo">歴代記録</h2><div class="panel"><b>歴代 自己ベスト（同接）</b><table>${FRAMES.map(f=>`<tr><td>${f.name}</td><td class="neon">${REC.best[f.id]?fmt(REC.best[f.id].v):'---'}</td><td class="small">${REC.best[f.id]?esc(REC.best[f.id].name)+' '+REC.best[f.id].date:''}</td></tr>`).join('')}</table>
+  <div class="small">最高スコア：${fmt(REC.bestScore)}　最高到達：${GUN_NAME[REC.bestGun]||'未所属'}　区間賞 通算${REC.kukanSho}回　新春リレー最高 ${fmt(REC.relayBest)}</div></div>
+  <div class="panel"><b>プレイ履歴</b><table><tr><th>名前</th><th>結果</th><th>フォロワー</th><th>スコア</th></tr>${REC.runs.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.tier} ${esc(r.title)}</td><td>${fmt(r.fol)}</td><td>${fmt(r.score)}</td></tr>`).join('')||'<tr><td colspan=4>NO DATA</td></tr>'}</table></div>
+  <button class="btn" onclick="titleScreen()">タイトルに戻る</button>`;
+}
+function settingScreen(){
+  $('#app').innerHTML=`<h2 class="logo">設定</h2><div class="panel"><label><input type="checkbox" id="ar" ${SET.autoRest?'checked':''}> 疲労80以上の時にコマンド前に警告する</label></div>
+  <div class="panel"><button class="btn" id="clr">歴代記録を消去</button></div><button class="btn" onclick="titleScreen()">タイトルに戻る</button>`;
+  $('#ar').onchange=e=>{SET.autoRest=e.target.checked;lsSet(LS_SET,SET);};
+  $('#clr').onclick=()=>{if(confirm('歴代記録を消去しますか？')){REC={runs:[],best:{},bestScore:0,bestGun:5,endings:{},kukanSho:0,relayBest:0};lsSet(LS_REC,REC);toast('消去しました');}};
+}
+function helpScreen(){
+  $('#app').innerHTML=`<h2 class="logo">遊び方</h2><div class="panel" style="line-height:1.8">
+  <b>目的</b>：新米配信者としてKickで2年間（96週）配信し、配信者集団「キッカーズ」の1軍を目指す。<br>
+  <b>流れ</b>：毎月末の「月例 同接チャレンジ」で<b>同接100人</b>を出すと3軍入り。半年に一度（9月・3月）の<b>キッカーズ会議</b>で、期間の月例平均同接が<b>${PROMO[3]}人以上で2軍、${PROMO[2]}人以上で1軍</b>に昇格。所属中は月例ノルマ（3軍${GUN_TH[3]}/2軍${GUN_TH[2]}/1軍${GUN_TH[1]}人）未達で1アウト、3アウトで降格の危機。<br>
+  <b>能力</b>：企画力＝同接が増えやすい／スタミナ＝長時間配信を続けられる／トーク力＝同接が減りにくい。<br>
+  <b>練習</b>：企画・耐久・トーク練習をLv1〜4から選ぶ。Lvが高いほど伸びるが疲労と体調不良のリスクも大。<br>
+  <b>疲労と調子</b>：毎日配信すると疲労がたまり、調子（A〜F）が下がる。疲労が限界だと「リスナーにキレる」「メンタルを病む」ことも。休養で回復しよう。<br>
+  <b>メンバー</b>：練習に来ているメンバーと練習すると友好度UP。♥（友好度60）のメンバーが2人以上いると「コラボ練習」。友好度が上がると連続イベントが進み、特殊能力をもらえる。友好度50以上のメンバーはチャレンジ中にレイドしてくれることも（キッカーズルールの範囲で）。<br>
+  <b>配信形式</b>：コラボ配信(1h)・家雑配信(3h)・企画配信(6h)・耐久配信(12h)。記録は平均同接（多いほど良い）。<br>
+  <b>大イベント</b>：遠征IRL GP、キッカーズ杯、富士山登頂配信、リレー選考会、新春レイドリレー（10区）など。</div>${S?back():'<button class="btn" onclick="titleScreen()">タイトルに戻る</button>'}`;
+}
+// 起動
+if(typeof window!=='undefined'&&!window.__NO_BOOT) titleScreen();
+</script>
+</body>
+</html>
