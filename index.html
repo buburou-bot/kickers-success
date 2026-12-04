@@ -1457,6 +1457,7 @@ let RANK_LIVE=null; // 実行時に公式APIから取得できた場合の {at, 
 function rankPlayerV(){ if(!S) return null; const h=(S.hist||[]).filter(x=>x.kind==='同接チャレンジ'); return h.length?h[h.length-1].v:null; }
 function rankScreen(fromGame){
   let rows=(RANK_LIVE?RANK_LIVE.rows:RANK_DATA).slice();
+  rows=rows.filter(r=>r.team!=='ユキッカーズ'||r.g==='y_yuki'||r.g==='y_nemuko'); // ランキングに載せるユキッカーズは、ユキ・ねむこ・シンジの3人だけ（シンジは移籍前はキッカーズ表示）
   const inGame=!!(fromGame&&S&&S.rkDev);
   if(inGame){ // ゲーム内：実データを基準に、週ごとにゆるやかに増減した値。引退・脱退したメンバーは除外
     const gone=retiredIds(); rows=rows.filter(r=>!(r.g&&gone.includes(r.g))).map(r=>({...r,base:r.v,v:Math.round(r.v*rkMul(r.s)),team:r.s==='sinzi_jimny'?(S.shinjiMoved?'ユキッカーズ':''):r.team}));
@@ -1474,7 +1475,7 @@ function rankScreen(fromGame){
   $('#app').innerHTML=`<h2 class="logo">閲覧ランキング</h2><div class="panel"><b>キッカーズ・ユキッカーズ 平均同接ランキング</b>
   <div class="small">指標：キッカーズ＝過去30日間の平均同接（公式サイト）／ユキッカーズ＝直近30配信の平均視聴者（KickTrends JP、期間はメンバーにより異なり、集計方法も異なる参考値）。軍・チームの区分けなしの全メンバー順。</div>
   <table><tr><th>順位</th><th>配信者</th><th style="text-align:right">平均同接</th></tr>${body}</table>
-  <div class="note">${src}。<br>※ 期間中の配信が少なく（データのある日が5日未満）参考値です。${pv!=null?'<br>※2 あなたの数値はゲーム内の直近の同接チャレンジの結果で、実データではありません。':(S?'<br>あなたは同接チャレンジの結果が出ると、このランキングに載ります。':'')}<br>${inGame?'この画面のメンバーの数値は、実データを基準に<b>ゲーム内で毎週ランダムに増減した値</b>です（実データから極端には外れません。引退・脱退したメンバーは表示されません）。基準の実データは下記の通りです。':'メンバーの順位・数値はゲームの内容とは別の、実際の公開統計です。'}<br>シンジ：実データはキッカーズ公式サイトの掲載値。ゲーム内では1年目に移籍イベントがあり、移籍後は所属表示がユキッカーズに変わります。<br>ユキッカーズ：KickTrends JP（kicktrends.jp）の各メンバーページより、${YUKI_SRC.got.replace(/-/g,'/')}取得。メンバー名は公式サイト（yukickers.jp）の公開情報。</div></div>
+  <div class="note">${src}。<br>※ 期間中の配信が少なく（データのある日が5日未満）参考値です。${pv!=null?'<br>※2 あなたの数値はゲーム内の直近の同接チャレンジの結果で、実データではありません。':(S?'<br>あなたは同接チャレンジの結果が出ると、このランキングに載ります。':'')}<br>${inGame?'この画面のメンバーの数値は、実データを基準に<b>ゲーム内で毎週ランダムに増減した値</b>です（実データから極端には外れません。引退・脱退したメンバーは表示されません）。基準の実データは下記の通りです。':'メンバーの順位・数値はゲームの内容とは別の、実際の公開統計です。'}<br>シンジ：実データはキッカーズ公式サイトの掲載値。ゲーム内では1年目に移籍イベントがあり、移籍後は所属表示がユキッカーズに変わります。<br>ユキッカーズ（ユキ・ねむこ・シンジのみ掲載）：KickTrends JP（kicktrends.jp）の各メンバーページより、${YUKI_SRC.got.replace(/-/g,'/')}取得。メンバー名は公式サイト（yukickers.jp）の公開情報。</div></div>
   <div class="row"><button class="btn" id="bRankReload">最新データを取得</button>${fromGame?back():'<button class="btn" onclick="titleScreen()">タイトルに戻る</button>'}</div>`;
   $('#bRankReload').onclick=async()=>{
     const btn=$('#bRankReload'); btn.textContent='取得中…';
