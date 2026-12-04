@@ -302,7 +302,7 @@ const CHAINS = {
 
 // ===== ランダムイベント =====
 const RANDOM_EVENTS = [
- {id:'buzz', title:'切り抜きがバズった！', lines:[['sys','昨日の配信の切り抜きがSNSで拡散されている！'],['chat','切り抜きから来ました']], eff:{folp:0.08,cond:1}},
+ {id:'buzz', title:'切り抜きがバズった！', lines:[['sys','昨日の配信の切り抜きがSNSで拡散されている！'],['chat','切り抜きから来ました']], eff:{folp:0.08,cond:1,mood:0.5}},
  {id:'kaisen', title:'配信事故：回線落ち', lines:[['sys','配信中に回線が落ちた！']],
   choices:[{label:'すぐ枠を取り直して謝る', lines:[['chat','おかえりｗ']], eff:{talk:2}},
            {label:'機材を見直す', lines:[['sys','ルーターを買い替えた。']], eff:{kikaku:1,cond:-1}}]},
@@ -322,9 +322,9 @@ const RANDOM_EVENTS = [
 
 // ===== 疲労による悪い状態のイベント（調子D〜F相当） =====
 const FATIGUE_EVENTS = [
- {id:'kire', title:'リスナーにキレてしまった…', lines:[['chat','それ前も聞いた'],['chat','つまんな'],['me','……うるせえな！嫌なら見るなよ！'],['sys','疲れでイライラして、リスナーにキレてしまった。'],['chat','え、こわ'],['sys','閲覧がどんどん減っていく…']], eff:{folp:-0.1,cond:-2}},
+ {id:'kire', title:'リスナーにキレてしまった…', lines:[['chat','それ前も聞いた'],['chat','つまんな'],['me','……うるせえな！嫌なら見るなよ！'],['sys','疲れでイライラして、リスナーにキレてしまった。'],['chat','え、こわ'],['sys','閲覧がどんどん減っていく…']], eff:{folp:-0.1,cond:-2,mood:-0.4}},
  {id:'mental', title:'配信続きでメンタルを病む', lines:[['me','（毎日配信してるのに、なんだか何も楽しくない…）'],['me','（コメントを見るのが怖い…）'],['sys','配信続きで心が疲れ切ってしまった。しばらく休養が必要だ。']], eff:{mental:1,cond:-2}},
- {id:'mukiryoku', title:'無気力配信', lines:[['me','……はい、今日も配信します……'],['chat','元気なくない？'],['sys','疲れがたまり、配信に覇気がない。']], eff:{cond:-1,folp:-0.02}},
+ {id:'mukiryoku', title:'無気力配信', lines:[['me','……はい、今日も配信します……'],['chat','元気なくない？'],['sys','疲れがたまり、配信に覇気がない。']], eff:{cond:-1,folp:-0.02,mood:-0.15}},
 ];
 
 // ===== 固定イベント（ターン消費なし） key: "年-月-週" 年は0/1 =====
@@ -524,6 +524,7 @@ function applyEff(e){
   if(e.fol){const v=Math.round(e.fol*S.hid.charisma);S.fol=Math.max(0,S.fol+v);out.push(`フォロワー${v>0?'+':''}${fmt(v)}`);}
   if(e.folp){const v=Math.round(S.fol*e.folp);S.fol=Math.max(0,S.fol+v);out.push(`フォロワー${v>0?'+':''}${fmt(v)}`);}
   if(e.f && inKickers()) for(const id in e.f){S.friend[id]=clamp(S.friend[id]+e.f[id],0,100);out.push(`${MEM[id].name}の友好度${e.f[id]>0?'+':''}${e.f[id]}`);}
+  if(e.mood){S.mood=(S.mood||0)+e.mood;out.push(e.mood>0?'話題性UP':'同接が伸びにくくなった');}
   if(e.raidBan){S.raidBan=Math.max(S.raidBan,e.raidBan);out.push(`${e.raidBan}週間レイド禁止`);}
   if(e.skill){if(e.skill==='neochi'&&Math.random()<0.5){} else if(addSkill(e.skill))out.push(`${SKILLS[e.skill].good?'特殊能力':'マイナス能力'}「${SKILLS[e.skill].name}」を習得`);}
   if(e.rmskill&&has(e.rmskill)){rmSkill(e.rmskill);out.push(`「${SKILLS[e.rmskill].name}」が消えた`);}
@@ -580,6 +581,9 @@ function raidersFor(inChallenge){ // キッカーズルールに沿ったレイ�
   c.sort(()=>Math.random()-0.5);
   return c.slice(0,has('raid')?3:2);
 }
+// 世間の流れ（話題性）: 正=バズ・注目、負=炎上・低調。毎週薄れていく。
+function moodMul(){ return clamp(1+(S.mood||0),0.45,2.4); }
+function moodTag(){ const m=S.mood||0; return m>=0.6?['🔥','話題沸騰中','g']:m>=0.2?['📈','注目され気味','g']:m<=-0.45?['🌧','逆風が強い','r']:m<=-0.15?['📉','やや低調','y']:null; }
 function simStream(h,instr,o={}){
   const ins=Object.assign({},INSTR[instr||'普通に']);
   if(instr==='攻める'&&has('engine')) ins.s=0.95;
@@ -589,7 +593,8 @@ function simStream(h,instr,o={}){
   const floor=1.2 + S.hid.charisma*1.0 + (S.hid.luck-0.5)*1.5; // 隠し素質でも初期は概ね1〜4人
   // 目安: 同接 ≈ フォロワーの15%（フォロワー200で同接30、700で同接100）。企画力で来訪率が少し上下する。
   const conv=(0.138 + S.kikaku/1600)*(1+fam*0.03)*(0.97+(S.hid.charisma-1)*0.15);
-  let peak=(floor + S.fol*conv)*COND_MUL[S.cond]*(S.sick&&S.sick.g==='M'?0.7:1)*ins.p*rnd(0.92,1.08)*(o.mul||1);
+  let peak=(floor + S.fol*conv)*COND_MUL[S.cond]*(S.sick&&S.sick.g==='M'?0.7:1)*ins.p*rnd(0.82,1.2)*(o.mul||1)*moodMul();
+  if(o.monthly) peak*=rnd(0.86,1.16); // チャレンジ当日の運（裏被り・配信タイミング）
   if(o.frame==='iezatsu') peak*=0.88+S.talk/400;
   if(o.frame==='kikaku') peak*=0.88+S.kikaku/400;
   if(o.frame==='collab') peak*=0.95;
@@ -748,6 +753,7 @@ function dailyFatigue(){
 function doCommand(type,lv,memId){
   if(S.sick&&(type==='kikaku'||type==='stamina'||type==='talk')) return toast(S.sick.name+'中は練習できません');
   const items=[]; let typeMul=1;
+  if(type==='rest'||type==='free'||type==='rehab'){ S.streak=0; S.lastType=type; }
   if(type==='rest'){
     const rec=40+(has('onsen')?15:0); S.ft=clamp(S.ft-rec,0,100); S.cond=clamp(S.cond+1,0,5); S.restCnt++;
     if(S.sick){S.sick.w--;}
@@ -765,6 +771,7 @@ function doCommand(type,lv,memId){
     } else items.push({w:'me',t:'ひとりで街をぶらぶらした。'},{w:'sys',t:`【疲労-15　調子 ${COND[S.cond]}】`});
   } else { // 練習
     const tr=TRAIN[type]; const L=lv;
+    S.streak=(S.lastType===type)?(S.streak||0)+1:1; S.lastType=type;
     const here=S.today[type]; const tags=here.filter(isTag);
     let g=LV_GAIN[L-1]*COND_MUL[S.cond]*({kikaku:S.hid.gk,stamina:S.hid.gs,talk:S.hid.gt}[type])*((PERSONA.find(p=>p.id===S.persona).grow[type])||1)*(S.mode==='easy'?1.25:1);
     if(type==='talk'&&has('seijitsu')) g*=1.2; if(type==='kikaku'&&has('hirameki')) g*=1.2; if(type==='stamina'&&has('taikyu')) g*=1.2;
@@ -792,22 +799,79 @@ function chainReady(id){const st=S.chain[id];return st<3&&S.friend[id]>=CHAIN_TH
 function chainFor(id){ if(!chainReady(id)) return null; const st=S.chain[id]; S.chain[id]++; const ev=CHAINS[id][st];
   return [{w:'sys',t:`★ ${MEM[id].name} イベント（${st+1}/3）`}].concat(evItems(ev)); }
 function weeklyFollowers(typeMul){
-  if(has('neochi')&&Math.random()<0.12) return {g:0,neochi:true};
-  const P=S.kikaku+S.talk*0.8+S.stamina*0.5;
-  const gunMul={5:1,4:1,3:1.15,2:1.4,1:1.8}[S.gun];
-  // 基礎の新規フォロワー + 既存フォロワーからの紹介（フォロワーが増えるほど伸びやすい）
-  let g=(4.0 + P/3.9)*COND_MUL[S.cond]*S.hid.charisma*typeMul*gunMul*rnd(0.85,1.15);
-  g += S.fol*0.020*COND_MUL[S.cond]*typeMul*gunMul;
-  if(has('mura'))g*=1.1; if(has('kaigai'))g*=1.1;
-  if(S.ft>=80) g*=0.7; // 疲れて配信の質が落ちる
-  if(S.sick&&S.sick.g==='M') g*=0.4; // メンタル不調中
-  let raid=0; if(S.gun!==5&&S.raidBan<=0) for(const m of raidersFor(false)) if(Math.random()<0.15) raid+=3+m.pw*0.008;
-  return {g:Math.round(g+raid),raid:Math.round(raid)};
+  // 配信しない週（休養・自由行動）はフォロワーが少し自然減少。軽い配信（リハビリ）は小さめ。
+  const kind=typeMul>=1?'stream':typeMul===0.5?'rehab':typeMul===0.8?'free':'rest';
+  if(kind==='stream'&&has('neochi')&&Math.random()<0.12) return {g:0,neochi:true,kind};
+  const mood=S.mood||0;
+  let gain=0, raid=0;
+  if(kind==='stream'||kind==='rehab'){
+    const P=S.kikaku+S.talk*0.8+S.stamina*0.5;
+    const gunMul={5:1,4:1,3:1.15,2:1.4,1:1.8}[S.gun];
+    const tm=kind==='stream'?1:0.5;
+    // 基礎の新規フォロワー + 既存フォロワーからの紹介（フォロワーが増えるほど伸びやすい）
+    gain=((4.0 + P/3.9)*COND_MUL[S.cond]*S.hid.charisma*gunMul*rnd(0.8,1.2) + S.fol*0.022*COND_MUL[S.cond]*gunMul)*tm*1.25;
+    gain*=clamp(1+mood*0.4,0.6,1.5);
+    if(has('mura'))gain*=1.1; if(has('kaigai'))gain*=1.1;
+    if(S.ft>=80) gain*=0.7; // 疲れて配信の質が落ちる
+    if(S.sick&&S.sick.g==='M') gain*=0.4; // メンタル不調中
+    if(kind==='stream'&&S.gun!==5&&S.raidBan<=0) for(const m of raidersFor(false)) if(Math.random()<0.15) raid+=3+m.pw*0.008;
+  }
+  // 自然減少（飽き・離脱）。配信しない週はやや大きめ。
+  const rate={stream:0.006,rehab:0.010,free:0.020,rest:0.016}[kind] + (S.sick&&S.sick.g==='M'?0.008:0) + (mood<-0.3?0.01:0);
+  let loss=S.fol*rate*rnd(0.5,1.5) + (kind==='free'||kind==='rest'?rnd(0,1.5)*(S.fol>=8?1:0):0);
+  loss=Math.min(S.fol,Math.round(loss));
+  return {g:Math.round(gain+raid)-loss,raid:Math.round(raid),loss,kind};
+}
+// 世間の波: バズ・炎上・事故・裏被り・マンネリ。週に1回まで判定。話題性(S.mood)と、一部はフォロワー増減を動かす。
+function worldEvents(kind){
+  const it=[]; let r=Math.random();
+  const stream=kind==='stream'||kind==='rehab';
+  const fame=Math.min(8,S.hid.fame||0);
+  const pBuzz=(stream?0.035:0.015)*(1+fame*0.04)*(S.fol>=5?1:0.3);
+  const pTrend=stream?0.03:0;
+  const pUra=stream?0.05:0;
+  const pAcc=stream?0.03:0;
+  const pFlame=stream?(0.012+(S.ft>=70?0.02:0)+(S.cond<=1?0.015:0)):0;
+  const mannen=stream&&(S.streak||0)>=4;
+  const pManneri=mannen?0.16:0;
+  let a=0;
+  const hit=p=>{ if(r>=a&&r<a+p){a+=p;return true;} a+=p; return false; };
+  if(hit(pBuzz)){
+    const m=rnd(0.5,1.2); S.mood=(S.mood||0)+m; const v=Math.round(S.fol*rnd(0.06,0.14)+ri(1,3)); S.fol+=v; S.fade=(S.fade||0)+Math.round(v*0.35);
+    it.push({w:'sys',t:pick(['★ 切り抜きがSNSで拡散された！同接もフォロワーも一気に伸びている。','★ 配信の一場面が話題になり、新規さんが押し寄せている！'])},{w:'chat',t:pick(['切り抜きから来ました','話題になってたから見に来た','初見です'])},{w:'sys',t:`【フォロワー +${fmt(v)}　話題性UP🔥】（盛り上がりは少しずつ落ち着いていく）`});
+  } else if(hit(pTrend)){
+    const m=rnd(0.2,0.5); S.mood=(S.mood||0)+m; const v=Math.round(S.fol*rnd(0.02,0.04)+ri(0,2)); S.fol+=v;
+    it.push({w:'sys',t:'★ 配信しているジャンルが流行りだした。いつもより人が集まっている。'},{w:'sys',t:`【フォロワー +${fmt(v)}　話題性UP📈】`});
+  } else if(hit(pUra)){
+    S.mood=(S.mood||0)-rnd(0.15,0.3);
+    it.push({w:'sys',t:'★ 同じ時間に人気配信者の大型配信が重なった…。今週は裏が強すぎて見に来る人が少ない。'},{w:'sys',t:'【今週は同接が伸びにくい📉】'});
+  } else if(hit(pAcc)){
+    S.mood=(S.mood||0)-rnd(0.3,0.5); const v=Math.min(S.fol,Math.round(S.fol*rnd(0.01,0.03))); S.fol-=v;
+    it.push({w:'sys',t:pick(['★ 配信事故！音声が出ないまま30分気づかなかった…。','★ 配信事故！ゲーム画面の映り込みでコメント欄がざわついた…。'])},{w:'sys',t:`【フォロワー -${fmt(v)}　同接ダウン📉】`});
+  } else if(hit(pFlame)){
+    S.mood=(S.mood||0)-rnd(0.55,0.85); const v=Math.min(S.fol,Math.round(S.fol*rnd(0.04,0.09))); S.fol-=v;
+    it.push({w:'sys',t:'★ 発言の一部が切り取られて炎上気味に…。コメント欄が荒れている。'},{w:'chat',t:'ちょっと言い方どうなの'},{w:'sys',t:`【フォロワー -${fmt(v)}　同接ダウン🌧】（しばらく様子を見て、休むと落ち着きやすい）`});
+  } else if(hit(pManneri)){
+    S.mood=(S.mood||0)-rnd(0.15,0.3); const v=Math.min(S.fol,Math.round(S.fol*rnd(0.01,0.025)+ri(0,2))); S.fol-=v;
+    it.push({w:'sys',t:'★ 同じ練習ばかりでマンネリ気味。リスナーが少し飽きてきたようだ…。'},{w:'sys',t:`【フォロワー -${fmt(v)}　新しいことをやると戻りやすい】`});
+    S.streak=0;
+  }
+  return it;
 }
 function endTurn(typeMul=1,noFatigueTick=false){
   const items=[];
-  const w=weeklyFollowers(typeMul); S.fol+=w.g;
+  const fol0=S.fol;
+  const w=weeklyFollowers(typeMul); S.fol=Math.max(0,S.fol+w.g);
   if(w.neochi) items.push({w:'sys',t:'寝落ち癖が出て、今週はうまく配信できなかった…'});
+  // 配信しなかった週のフォロワー自然減少を表示
+  const quiet=w.kind==='rest'||w.kind==='free';
+  // 世間の波（バズ・炎上など）。バズの後は一部のフォロワーが離れて落ち着く。
+  const wev=worldEvents(w.kind); items.push(...wev);
+  if(S.fade>0){ const f=Math.min(S.fade,Math.max(1,Math.round(S.fade*0.45))); S.fade-=f; S.fol=Math.max(0,S.fol-f); }
+  // 話題性は毎週薄れる（休養すると悪い流れは早く収まる）
+  if(S.mood){ const k=(S.mood<0&&quiet)?0.45:0.62; S.mood*=k; if(Math.abs(S.mood)<0.03) S.mood=0; }
+  S.folDelta=Math.round(S.fol)-Math.round(fol0);
+  if(quiet&&!wev.length&&S.folDelta<0) items.push({w:'sys',t:`配信しなかったので、フォロワーが少し減った…　【フォロワー ${S.folDelta}】`});
   // 毎日配信の疲労
   if(typeMul>=0.8&&!noFatigueTick) S.ft=clamp(S.ft+dailyFatigue(),0,100);
   // 調子の変動（参考ゲームの調子バー）
@@ -1087,7 +1151,8 @@ function render(){
   <div class="top"><div><span class="logo" style="font-size:18px">KICKERS SUCCESS</span> <span class="small">${esc(S.name)}</span></div><div class="tag ${S.gun<=2?'g':''}">${GUN_NAME[S.gun]||'未所属'}</div></div>
   <div class="panel">
    <div class="top"><b>${dateStr(S.t)}</b><span class="small">残り${TURNS-S.t}週</span></div>
-   <div class="row" style="margin-top:6px"><span>👥 フォロワー <b class="neon">${fmt(S.fol)}</b></span>
+   <div class="row" style="margin-top:6px"><span>👥 フォロワー <b class="neon">${fmt(S.fol)}</b>${S.folDelta?` <span class="small" style="color:${S.folDelta>0?'var(--g)':'#ff6b6b'}">(先週 ${S.folDelta>0?'+':''}${fmt(S.folDelta)})</span>`:''}</span>
+     ${(()=>{const m=moodTag();return m?`<span class="tag ${m[2]}">${m[0]} ${m[1]}</span>`:'';})()}
      <span>調子 <span class="tag ${S.cond<=2?'r':S.cond>=4?'g':''}">${COND_EMO[S.cond]} ${COND[S.cond]} ${COND_NAME[S.cond]}</span></span>
      ${sick?`<span class="tag r">${sick.g==='M'?'🌀':'🤒'} ${esc(sick.name)}(${sick.g}) 残り${sick.w}週</span>`:''}
      ${S.raidBan>0?`<span class="tag y">レイド禁止 残り${S.raidBan}週</span>`:''}</div>
@@ -1163,6 +1228,7 @@ function helpScreen(){
   $('#app').innerHTML=`<h2 class="logo">遊び方</h2><div class="panel" style="line-height:1.8">
   <b>目的</b>：新米配信者としてKickで2年間（96週）配信し、配信者集団「キッカーズ」の1軍を目指す。<br>
   <b>流れ</b>：3ヶ月に一度（6月・9月・12月・3月）の「同接チャレンジ」で<b>同接100人を超える</b>と3軍入り。3軍に入るまでは、基本的にキッカーズのメンバーとの交流はなく、一人で配信生活を送る。ただしたまに、他の枠でメンバーと鉢合わせる「売名チャンス」があり、挨拶して自分を売るかは自分で選べる。話が通じると名前を覚えてもらえ、あとで同接が集まりやすくなることがある。タイミングが悪いと、ただの視聴者として流されてしまい、同接が少し伸びにくくなることもある（数値としては表示されない）。加入後は、半年に一度（9月・3月）の<b>キッカーズ会議</b>で、期間のチャレンジ平均同接が<b>${PROMO[3]}人以上で2軍、${PROMO[2]}人以上で1軍</b>に昇格。所属中は四半期ノルマ（3軍${GUN_TH[3]}/2軍${GUN_TH[2]}/1軍${GUN_TH[1]}人）未達で1アウト、${OUTS_DROP}アウトで降格の危機。<br>
+  <b>フォロワーと同接</b>：配信しない週（休養・自由行動）はフォロワーが少し減り、同接もそれに合わせて下がります。切り抜きのバズ・流行で急に増えたり、炎上・配信事故・裏被り・マンネリで減ったりと、波があります（盛り上がりも落ち込みも少しずつ落ち着きます）。休むと悪い流れは収まりやすいです。<br>
   <b>能力</b>：企画力＝同接が増えやすい／スタミナ＝長時間配信を続けられる／トーク力＝同接が減りにくい。<br>
   <b>練習</b>：企画・耐久・トーク練習をLv1〜4から選ぶ。Lvが高いほど伸びるが、序盤は強い練習ほどすぐ疲れる。スタミナを中心に能力が育つと、同じLvでも疲れにくくなる。<br>
   <b>疲労と調子</b>：毎日配信すると疲労がたまり、調子（A〜F）が下がる。疲労が限界だと「リスナーにキレる」「メンタルを病む」ことも。休養で回復しよう。<br>
