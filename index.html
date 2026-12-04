@@ -619,7 +619,8 @@ function streamAfter(r,h,instr){ // 配信後の処理
   const ins=INSTR[instr||'普通に'];
   const g=Math.round(r.watch*0.022*S.hid.charisma*(has('kaigai')?1.1:1));
   S.fol+=g;
-  S.ft=clamp(S.ft+Math.round(({1:5,3:8,6:12,12:20}[h]||8)*ins.ft/S.hid.guts),0,100);
+  const ftFac=clamp(1.08 - S.stamina/100, 0.35, 1.15);
+  S.ft=clamp(S.ft+Math.round(({1:5,3:8,6:12,12:20}[h]||8)*ins.ft*ftFac/(S.hid.guts||1)),0,100);
   return g;
 }
 function graphHtml(arr){const mx=Math.max(...arr,1);return `<div class="graph">${arr.map(v=>`<i style="height:${Math.max(3,v/mx*100)}%"></i>`).join('')}</div>`;}
@@ -722,6 +723,28 @@ function opening(){
     {w:'me',t:'まずは一人で、配信を続けるしかない。疲れすぎないように、ときどき休養も取ろう。'},
   ];
 }
+
+// 練習・配信の疲労。スタミナを中心に、その練習の能力と総合力が高いほど増えにくい（数値はコマンドに出さない）
+function fatigueResist(){
+  const stam=S.stamina, all=(S.kikaku+S.stamina+S.talk)/3;
+  return {stam, all};
+}
+function practiceFatigue(type, lv){
+  const raw=[9,15,23,32][Math.max(0,Math.min(3,(lv||1)-1))];
+  const rel=S[type]||S.stamina;
+  const all=(S.kikaku+S.stamina+S.talk)/3;
+  const resist=S.stamina*0.55 + rel*0.25 + all*0.20;
+  const factor=clamp(1.12 - resist/95, 0.30, 1.15);
+  return Math.max(3, Math.round(raw*factor/(S.hid.guts||1)));
+}
+function feelTired(n){
+  return n>=22?'かなり疲れた':n>=14?'疲れた':n>=8?'少し疲れた':'あまり疲れなかった';
+}
+function dailyFatigue(){
+  const factor=clamp(1.05 - S.stamina/110, 0.35, 1.1);
+  return Math.max(1, Math.round(4*factor/(S.hid.guts||1)));
+}
+
 function doCommand(type,lv,memId){
   if(S.sick&&(type==='kikaku'||type==='stamina'||type==='talk')) return toast(S.sick.name+'中は練習できません');
   const items=[]; let typeMul=1;
@@ -749,12 +772,12 @@ function doCommand(type,lv,memId){
     if(S.ft>70) g*=0.75;
     g*=(1-S[type]/170)*rnd(0.85,1.15); g=Math.max(0.3,g);
     S[type]=clamp(S[type]+g,0,120);
-    const ftAdd=Math.round(LV_FT[L-1]/S.hid.guts); S.ft=clamp(S.ft+ftAdd,0,100);
+    const ftAdd=practiceFatigue(type,L); S.ft=clamp(S.ft+ftAdd,0,100);
     here.forEach(id=>S.friend[id]=clamp(S.friend[id]+7+(combo&&isTag(id)?3:0),0,100));
     items.push({w:'me',t:`${tr.name} Lv${L}「${tr.sub[L-1]}」をやった！`});
     if(combo) items.push({w:'sys',t:`コラボ練習発生！ ${tags.map(id=>MEM[id].name).join('・')} と息ピッタリ！`});
     if(here.length) items.push({w:pick(here),t:pick(MEM[pick(here)].say)});
-    items.push({w:'sys',t:`【${STATS[type]}+${g.toFixed(1)}　疲労+${ftAdd}${here.length?'　'+here.map(id=>MEM[id].name).join('・')+'の友好度UP':''}】`});
+    items.push({w:'sys',t:`【${STATS[type]}+${g.toFixed(1)}　${feelTired(ftAdd)}${here.length?'　'+here.map(id=>MEM[id].name).join('・')+'の友好度UP':''}】`});
     // 体調不良判定（参考ゲームのケガ判定）
     let inj=(LV_INJ[L-1]+Math.max(0,S.ft-50)*0.3)/100; if(has('bento'))inj*=0.6; if(S.persona==='mypace')inj*=0.7;
     if(Math.random()<inj){ let r=Math.random()*100,sk=SICK[0]; for(const x of SICK){if(r<x.p){sk=x;break;}r-=x.p;}
@@ -786,7 +809,7 @@ function endTurn(typeMul=1,noFatigueTick=false){
   const w=weeklyFollowers(typeMul); S.fol+=w.g;
   if(w.neochi) items.push({w:'sys',t:'寝落ち癖が出て、今週はうまく配信できなかった…'});
   // 毎日配信の疲労
-  if(typeMul>=0.8&&!noFatigueTick) S.ft=clamp(S.ft+Math.round(4/S.hid.guts),0,100);
+  if(typeMul>=0.8&&!noFatigueTick) S.ft=clamp(S.ft+dailyFatigue(),0,100);
   // 調子の変動（参考ゲームの調子バー）
   const down=has('hokuriku')||S.persona==='mypace'?0.6:1;
   if(S.ft>=80){ if(Math.random()<0.55*down) S.cond=clamp(S.cond-1,0,5); }
@@ -1044,9 +1067,9 @@ function render(){
   </div>
   <div class="cmd">${['kikaku','stamina','talk'].map(k=>`<div class="cmdbox"><h4>${TRAIN[k].emo} ${TRAIN[k].name} <span class="small">(${STATS[k]})</span></h4>
     <div style="min-height:34px">${S.today[k].map(memBadge).join('')||'<span class="small">メンバーなし</span>'}</div>
-    <div class="lv">${[1,2,3,4].map(L=>`<button class="btn ${sick?'dis':''}" data-t="${k}" data-l="${L}">Lv${L}<br><span class="small">疲労+${LV_FT[L-1]}</span></button>`).join('')}</div></div>`).join('')}</div>
+    <div class="lv">${[1,2,3,4].map(L=>`<button class="btn ${sick?'dis':''}" data-t="${k}" data-l="${L}">Lv${L}</button>`).join('')}</div></div>`).join('')}</div>
   <div class="row" style="margin-top:8px">
-   <button class="btn pri" data-t="rest">😴 休養<br><span class="small">疲労-${40+(has('onsen')?15:0)}・調子UP</span></button>
+   <button class="btn pri" data-t="rest">😴 休養<br><span class="small">しっかり休んで調子を戻す</span></button>
    ${sick?`<button class="btn" data-t="rehab">🩹 リハビリ配信<br><span class="small">軽い雑談・回復早め</span></button>`:''}
    <button class="btn" data-t="free">🚶 自由行動<br><span class="small">メンバーと遊ぶ</span></button>
   </div>
@@ -1107,7 +1130,7 @@ function helpScreen(){
   <b>目的</b>：新米配信者としてKickで2年間（96週）配信し、配信者集団「キッカーズ」の1軍を目指す。<br>
   <b>流れ</b>：3ヶ月に一度（6月・9月・12月・3月）の「同接チャレンジ」で<b>同接100人を超える</b>と3軍入り。3軍に入るまでは、基本的にキッカーズのメンバーとの交流はなく、一人で配信生活を送る。ただしたまに、他の枠でメンバーと鉢合わせる「売名チャンス」があり、挨拶して自分を売るかは自分で選べる。話が通じると名前を覚えてもらえ、あとで同接が集まりやすくなることがある。タイミングが悪いと、ただの視聴者として流されてしまい、同接が少し伸びにくくなることもある（数値としては表示されない）。加入後は、半年に一度（9月・3月）の<b>キッカーズ会議</b>で、期間のチャレンジ平均同接が<b>${PROMO[3]}人以上で2軍、${PROMO[2]}人以上で1軍</b>に昇格。所属中は四半期ノルマ（3軍${GUN_TH[3]}/2軍${GUN_TH[2]}/1軍${GUN_TH[1]}人）未達で1アウト、${OUTS_DROP}アウトで降格の危機。<br>
   <b>能力</b>：企画力＝同接が増えやすい／スタミナ＝長時間配信を続けられる／トーク力＝同接が減りにくい。<br>
-  <b>練習</b>：企画・耐久・トーク練習をLv1〜4から選ぶ。Lvが高いほど伸びるが疲労と体調不良のリスクも大。<br>
+  <b>練習</b>：企画・耐久・トーク練習をLv1〜4から選ぶ。Lvが高いほど伸びるが、序盤は強い練習ほどすぐ疲れる。スタミナを中心に能力が育つと、同じLvでも疲れにくくなる。<br>
   <b>疲労と調子</b>：毎日配信すると疲労がたまり、調子（A〜F）が下がる。疲労が限界だと「リスナーにキレる」「メンタルを病む」ことも。休養で回復しよう。<br>
   <b>メンバー</b>：3軍に入ると、練習にメンバーが来るようになり、自由行動で遊べるようになる。友好度が上がると連続イベントが進み、特殊能力をもらえる。♥（友好度60）が2人以上いると「コラボ練習」。友好度50以上のメンバーはチャレンジ中にレイドしてくれることも（キッカーズルールの範囲で）。<br>
   <b>配信形式</b>：コラボ配信(1h)・家雑配信(3h)・企画配信(6h)・耐久配信(12h)。記録は平均同接（多いほど良い）。<br>
