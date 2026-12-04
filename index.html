@@ -587,7 +587,8 @@ function simStream(h,instr,o={}){
   // 同接 = たまたま来た数人 + フォロワーのうち見に来る人。序盤はほぼ床だけの一桁。
   const fam=Math.min(8,S.hid.fame||0), lis=Math.min(8,S.hid.lis||0);
   const floor=1.2 + S.hid.charisma*1.0 + (S.hid.luck-0.5)*1.5; // 隠し素質でも初期は概ね1〜4人
-  const conv=(0.048 + S.kikaku/920)*(1+fam*0.04)*(0.94+(S.hid.charisma-1)*0.25); // フォロワー由来。企画力・知名度で来訪率アップ
+  // 目安: 同接 ≈ フォロワーの15%（フォロワー200で同接30、700で同接100）。企画力で来訪率が少し上下する。
+  const conv=(0.138 + S.kikaku/2000)*(1+fam*0.03)*(0.97+(S.hid.charisma-1)*0.15);
   let peak=(floor + S.fol*conv)*COND_MUL[S.cond]*(S.sick&&S.sick.g==='M'?0.7:1)*ins.p*rnd(0.92,1.08)*(o.mul||1);
   if(o.frame==='iezatsu') peak*=0.88+S.talk/400;
   if(o.frame==='kikaku') peak*=0.88+S.kikaku/400;
@@ -616,7 +617,7 @@ function simStream(h,instr,o={}){
 }
 function streamAfter(r,h,instr){ // 配信後の処理
   const ins=INSTR[instr||'普通に'];
-  const g=Math.round(r.watch*0.05*S.hid.charisma*(has('kaigai')?1.1:1));
+  const g=Math.round(r.watch*0.022*S.hid.charisma*(has('kaigai')?1.1:1));
   S.fol+=g;
   S.ft=clamp(S.ft+Math.round(({1:5,3:8,6:12,12:20}[h]||8)*ins.ft/S.hid.guts),0,100);
   return g;
@@ -772,12 +773,12 @@ function weeklyFollowers(typeMul){
   const P=S.kikaku+S.talk*0.8+S.stamina*0.5;
   const gunMul={5:1,4:1,3:1.15,2:1.4,1:1.8}[S.gun];
   // 基礎の新規フォロワー + 既存フォロワーからの紹介（フォロワーが増えるほど伸びやすい）
-  let g=(6 + P/2.25)*COND_MUL[S.cond]*S.hid.charisma*typeMul*gunMul*rnd(0.85,1.15);
-  g += S.fol*0.022*COND_MUL[S.cond]*typeMul*gunMul;
+  let g=(4.0 + P/3.9)*COND_MUL[S.cond]*S.hid.charisma*typeMul*gunMul*rnd(0.85,1.15);
+  g += S.fol*0.020*COND_MUL[S.cond]*typeMul*gunMul;
   if(has('mura'))g*=1.1; if(has('kaigai'))g*=1.1;
   if(S.ft>=80) g*=0.7; // 疲れて配信の質が落ちる
   if(S.sick&&S.sick.g==='M') g*=0.4; // メンタル不調中
-  let raid=0; if(S.gun!==5&&S.raidBan<=0) for(const m of raidersFor(false)) if(Math.random()<0.15) raid+=m.pw*0.1;
+  let raid=0; if(S.gun!==5&&S.raidBan<=0) for(const m of raidersFor(false)) if(Math.random()<0.15) raid+=3+m.pw*0.008;
   return {g:Math.round(g+raid),raid:Math.round(raid)};
 }
 function endTurn(typeMul=1,noFatigueTick=false){
@@ -816,9 +817,10 @@ function mjChallenge(){ // 記録会 → 四半期 同接チャレンジ
     if(S.gun===1) it.push({w:'sys',t:'（キッカーズルール第26条：500人チャレンジ中のメンバーへのレイドは禁止）'});
   }
   it.push(...frameChoice('どの配信形式で勝負する？',(fr,ins)=>{
+    const fol0=S.fol;
     const r=simStream(fr.h,ins,{frame:fr.id,monthly:true}); const g=streamAfter(r,fr.h,ins);
     const nb=setBest(fr.id,r.v,dateStr(S.t)+' 同接チャレンジ');
-    S.hist.push({t:S.t,kind:'同接チャレンジ',frame:fr.name,v:r.v,gun:S.gun});
+    S.hist.push({t:S.t,kind:'同接チャレンジ',frame:fr.name,v:r.v,gun:S.gun,fol:Math.round(fol0)});
     const a=[{w:'sys',html:resultHtml(r,`${fr.name}（${fr.h}時間・${ins}）`)}];
     if(nb) a.push({w:'sys',t:`★ ${fr.name}の自己ベスト更新！`});
     a.push({w:'sys',t:`【フォロワー+${fmt(g)}】`});
