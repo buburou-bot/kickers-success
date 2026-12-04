@@ -666,7 +666,7 @@ function streamAfter(r,h,instr){ // 配信後の処理
   const g=Math.round(r.watch*0.022*S.hid.charisma*(has('kaigai')?1.1:1));
   S.fol+=g;
   const ftFac=clamp(1.08 - S.stamina/100, 0.35, 1.15);
-  S.ft=clamp(S.ft+Math.round(({1:5,3:8,6:12,12:20}[h]||8)*ins.ft*ftFac/(S.hid.guts||1)),0,100);
+  S.ft=clamp(S.ft+Math.round(({1:5,3:8,6:12,12:20}[h]||8)*ins.ft*ftFac/(S.hid.guts||1)*(S.diab?1.25:1)),0,100);
   return g;
 }
 function graphHtml(arr){const mx=Math.max(...arr,1);return `<div class="graph">${arr.map(v=>`<i style="height:${Math.max(3,v/mx*100)}%"></i>`).join('')}</div>`;}
@@ -797,7 +797,8 @@ function fatigueResist(){
   const stam=S.stamina, all=(S.kikaku+S.stamina+S.talk)/3;
   return {stam, all};
 }
-function practiceFatigue(type, lv){
+function practiceFatigue(type, lv){ return Math.round(practiceFatigue0(type,lv)*(S.diab?1.25:1)); }
+function practiceFatigue0(type, lv){
   const raw=[9,15,23,32][Math.max(0,Math.min(3,(lv||1)-1))];
   const rel=S[type]||S.stamina;
   const all=(S.kikaku+S.stamina+S.talk)/3;
@@ -821,7 +822,7 @@ function doCommand(type,lv,memId){
   const items=[]; let typeMul=1;
   if(type==='rest'||type==='free'||type==='rehab'){ S.streak=0; S.lastType=type; }
   if(type==='rest'){
-    const rec=30+(has('onsen')?15:0)+restBonus(); S.ft=clamp(S.ft-rec,0,100); S.cond=clamp(S.cond+1,0,5); S.restCnt++;
+    const rec=Math.round((30+(has('onsen')?15:0)+restBonus())*(S.diab?0.6:1)); S.ft=clamp(S.ft-rec,0,100); S.cond=clamp(S.cond+1,0,5); S.restCnt++;
     if(S.sick){S.sick.w--;}
     typeMul=0.3;
     items.push({w:'me',t:pick(['今日は配信を休んでしっかり寝よう。','たまには何もしない日も大事だ。','ゆっくりお風呂に入って休んだ。'])},{w:'sys',t:`【疲労-${rec}　調子 ${COND[S.cond]}${restBonus()?'　'+houseOf().name+'でぐっすり休めた':''}】`});
@@ -1010,11 +1011,11 @@ function mjGP(){ // GP → 遠征IRL GP
     const r=simStream(3,ins,{mul:aff*(has('riatotsu')?1.15:1)*(has('tabi')?1.1:1),raid:false}); const g=streamAfter(r,3,ins);
     const rows=npcs.map(m=>({name:m.name,v:Math.round(npcScore(m,(0.7+0.15*m.irl)/1.15)),me:false})); rows.push({name:S.name,v:r.v,me:true});
     rows.sort((a,b)=>b.v-a.v); const pts=[10,8,6,5,4,3,2,1]; const rk=rows.findIndex(x=>x.me);
-    S.gpPts+=pts[rk]; S.gpLog.push({city,rank:rk+1,v:r.v});
+    S.gpPts+=pts[rk]; S.gpLog.push({city,rank:rk+1,v:r.v}); const pay=irlPay(r.v,3,'GP＠'+city+' IRL配信');
     S.hist.push({t:S.t,kind:'GP@'+city,frame:'IRL',v:r.v,gun:S.gun,rank:rk+1});
     const a=[{w:'sys',html:resultHtml(r,`GP＠${city} IRL配信（3時間）`)},
       {w:'sys',html:`<table><tr><th>順位</th><th>配信者</th><th>同接</th></tr>${rows.map((x,i)=>`<tr style="${x.me?'color:var(--g);font-weight:900':''}"><td>${i+1}</td><td>${esc(x.name)}</td><td>${fmt(x.v)}</td></tr>`).join('')}</table><div class="note">※この大会のメンバーの数値は、公式の実データ（30日平均同接）を基準に、日ごとの揺らぎと種目の得意不得意を加えた架空の結果で、実際の同接ではありません（実際の数値は「閲覧ランキング」を参照）</div>`},
-      {w:'sys',t:`${rk+1}位！ ${pts[rk]}pt獲得（GP累計 ${S.gpPts}pt）【フォロワー+${fmt(g)}】`}];
+      {w:'sys',t:`${rk+1}位！ ${pts[rk]}pt獲得（GP累計 ${S.gpPts}pt）【フォロワー+${fmt(g)}】`},pay];
     const e={irl:0.15,f:{kanata:3,hossy:2}}; if(rk<3)e.fol=40*(3-rk);
     a.push(...effItem(e));
     if(gi%3===2){ a.push({w:'sys',t:`遠征IRL GP 最終結果：累計${S.gpPts}pt`}); if(S.gpPts>=18) a.push({w:'hossy',t:'GP総合上位じゃん！宣伝しとくね！'},...effItem({fol:200,cond:1})); }
@@ -1048,7 +1049,7 @@ function mjFuji(){ // クロカン → 富士山登頂配信
     const a=[{w:'sys',html:resultHtml(r,'富士山登頂IRL配信（6時間）')}];
     if(ok){S.fuji++; a.push({w:'sys',t:'……ついに山頂！ご来光が見えた！'},{w:'temaki',t:'おつかれ。いい景色だね。'},...effItem({stamina:4,irl:0.3,fol:150,cond:1,f:{shimi:6,temaki:4,midori:3}}));}
     else a.push({w:'sys',t:'高山病で途中リタイア…。でも挑戦は評価された。'},{w:'katsuki',t:'後日リベンジすればいいんですよ。'},...effItem({stamina:2,f:{katsuki:4}}));
-    a.push({w:'sys',t:`【フォロワー+${fmt(g)}】`});
+    a.push({w:'sys',t:`【フォロワー+${fmt(g)}】`},irlPay(r.v,6,'富士山登頂IRL配信'));
     return a;
   }));
   return it;
@@ -1069,10 +1070,10 @@ function mjRelay(){ // 駅伝 → 新春レイドリレー（10区、レイド�
   const pool=LIVE().filter(m=>m.gun===1||m.gun===2).sort((a,b)=>npcBase(b)-npcBase(a)).slice(0,9);
   return [{w:'midori',t:'新春レイドリレーだ。10区をレイドでつなぐ。お前は何区を走る？'},
    {w:'me',t:'区間を選んでください',choices:RELAY_LEGS.map(L=>({label:`${L.n}区 ${L.label}（${L.h}時間）`,sub:L.type==='irl'?`IRL適性 ${rankApt(S.irl)}`:L.type==='game'?`ゲーム適性 ${rankApt(S.game)}`:'トーク力が大事',run:()=>instrChoice(ins=>{
-    const others=pool.slice(); let rows=[], carry=0;
+    const others=pool.slice(); let rows=[], carry=0, myRaw=0;
     for(const leg of RELAY_LEGS){
       let v,name,me=false;
-      if(leg.n===L.n){ const r=simStream(leg.h,ins,{mul:relayAff(leg.type,S.irl,S.game)*(leg.type==='talk'?0.85+S.talk/300:1),raid:false}); streamAfter(r,leg.h,ins); v=r.v; name=S.name; me=true; }
+      if(leg.n===L.n){ const r=simStream(leg.h,ins,{mul:relayAff(leg.type,S.irl,S.game)*(leg.type==='talk'?0.85+S.talk/300:1),raid:false}); streamAfter(r,leg.h,ins); v=r.v; myRaw=r.v; name=S.name; me=true; }
       else { const m=others.shift(); v=Math.round(npcScore(m,leg.type==='talk'?1:relayAff(leg.type,m.irl,m.game)/1.15)); name=m.name; }
       v=Math.round(v+carry*0.3); carry=v; rows.push({leg,name,v,me});
     }
@@ -1084,6 +1085,7 @@ function mjRelay(){ // 駅伝 → 新春レイドリレー（10区、レイド�
     const a=[{w:'sys',html:`<table><tr><th>区</th><th>区間</th><th>配信者</th><th>同接</th><th>区間順位</th></tr>${rows.map(r=>`<tr style="${r.me?'color:var(--g);font-weight:900':''}"><td>${r.leg.n}</td><td>${esc(r.leg.label)}</td><td>${esc(r.name)}</td><td>${fmt(r.v)}</td><td>${r.rk}${r.rk===1?' 👑':''}</td></tr>`).join('')}</table><div>総合視聴（同接×時間）：<b class="neon">${fmt(total)}</b></div><div class="note">※この大会のメンバーの数値は、公式の実データ（30日平均同接）を基準に、日ごとの揺らぎと種目の得意不得意を加えた架空の結果で、実際の同接ではありません（実際の数値は「閲覧ランキング」を参照）</div>`}];
     if(mine.rk===1){S.kukanSho++;REC.kukanSho++;lsSet(LS_REC,REC);a.push({w:'sys',t:'👑 区間賞獲得！'},{w:'katsuki',t:'区間賞おめでとうございます！'},...effItem({fol:400,f:{katsuki:5,midori:5}}));}
     else a.push({w:'sys',t:`区間${mine.rk}位でタスキ（レイド）をつないだ！`},...effItem({fol:150}));
+    a.push(irlPay(myRaw,L.h,`リレー${L.n}区の配信`,L.type!=='irl'));
     return a;
    })}))}];
 }
@@ -1252,6 +1254,30 @@ const EQUIP=[
  {id:'pc',  name:'PC',       emo:'🖥️', stat:'stamina', desc:'スタミナが伸びやすくなる', lv:[{n:'中古PC',p:3500,m:0.10},{n:'ゲーミングPC',p:45000,m:0.20},{n:'ハイエンドPC',p:650000,m:0.32},{n:'ワークステーション(GPU多積)',p:6000000,m:0.40},{n:'配信専用サーバー級マシン',p:36000000,m:0.48}]},
  {id:'net', name:'回線',     emo:'📡', stat:null,      desc:'回線落ち・配信事故が減る', lv:[{n:'光回線',p:2500,m:0.35},{n:'高速光回線',p:25000,m:0.60},{n:'有線+専用回線',p:350000,m:0.85},{n:'法人向け専用線(100Gbps)',p:4500000,m:0.92},{n:'冗長化 データセンター直結回線',p:20000000,m:0.97}]},
 ];
+// 車（IRL配信用）：高級なほど遠くまで行ける → IRL配信の配信時間が伸びる（遠征IRL GP・富士山・リレーのIRL区・おでかけIRL配信）
+const CARS=[
+ {id:1, name:'中古の軽自動車',       emo:'🚗', p:450000,   h:1, desc:'近場のIRLならこれで十分'},
+ {id:2, name:'コンパクトカー',       emo:'🚙', p:1800000,  h:2, desc:'県内ならどこでも行ける'},
+ {id:3, name:'ミニバン（機材も積める）', emo:'🚐', p:6000000,  h:3, desc:'機材を積んで遠くまで'},
+ {id:4, name:'高級SUV',              emo:'🛻', p:15000000, h:5, desc:'長距離も快適。1日がかりのIRLも'},
+ {id:5, name:'スーパーカー',         emo:'🏎️', p:40000000, h:8, desc:'日本中どこでも最速。丸1日IRL配信'},
+];
+function carH(){ ensureMoney(); const c=CARS[(S.car||0)-1]; return c?c.h:0; }
+// IRL配信の収益（同接×10円×配信時間）。車があるほど配信時間が伸びる（追加時間の同接は8割換算）
+function irlPay(v,h,label,noCar){ ensureMoney(); const ex=noCar?0:carH(); const hrs=h+ex*0.8; const amt=Math.round(v*YEN_PER_VIEWER*hrs);
+  S.money+=amt; S.yearRev+=amt; S.rev.stream+=amt;
+  return {w:'sys',t:`💴 ${label||'IRL配信'}の収益 +${fmt(amt)}円（同接${fmt(v)}×10円×${Math.round(hrs*10)/10}時間${ex?`／${CARS[S.car-1].name}で+${ex}時間`:''}）`}; }
+// エナジードリンク（消耗品）：休養せずに疲労-20。使うたび10%で糖尿病（1回のみ・ゲーム終了まで永続）
+const DRINK_P=1200, DRINK_FT=20, DIAB_P=0.10;
+function diabMul(){ return S.diab?1.25:1; } // 糖尿病中は疲労がたまりやすい(×1.25)、休養の回復は×0.6
+function drinkEnergy(){
+  ensureMoney(); if(!(S.drinks>0)) return null;
+  S.drinks--; S.drinkUsed=(S.drinkUsed||0)+1; S.ft=clamp(S.ft-DRINK_FT,0,100);
+  const it=[{w:'sys',t:`⚡ エナジードリンクを飲んだ。【疲労-${DRINK_FT}】（残り${S.drinks}本）`}];
+  if(!S.diab&&Math.random()<DIAB_P){ S.diab=1; S.diabT=S.t;
+    it.push({w:'sys',t:'🩸 健康診断の結果、糖尿病と診断された……。'},{w:'mike',t:'無理しすぎだよ…。これからは体を大事にしてね。'},{w:'sys',t:'【糖尿病：以後ずっと、休養の回復が-40%・疲労が1.25倍たまりやすくなる】'}); }
+  save(); return it;
+}
 const HOUSES=[
  {id:0, name:'実家',                 emo:'🏠', rent:0,    move:0,     rest:0,  desc:'家賃0円。いつでも戻れる'},
  {id:1, name:'ボロアパート',         emo:'🏚️', rent:2400, move:2400,  rest:5,  desc:'6畳一間。少し休みやすい'},
@@ -1289,8 +1315,12 @@ function weekIncome(kind){
   if(kind==='stream'){ stream=base; sub=base*0.20*m; kicks=base*0.15*m*rnd(0.5,1.6); }
   else if(kind==='rehab'){ stream=base*0.5; sub=base*0.10*m; kicks=base*0.07*m*rnd(0.5,1.6); }
   else { sub=base*0.08*m; } // 配信しない週もサブスクは少し入る
+  let irl=0, irlH=0;
+  if(kind==='free'&&carH()>0){ // 車でおでかけ → IRL配信（2日間）
+    irlH=carH(); const aff=(0.7+0.15*S.irl)/1.15; const c2=Math.max(1,simStream(irlH,'普通に',{mul:aff,raid:false}).v);
+    irl=c2*YEN_PER_VIEWER*irlH*2; sub+=irl*0.20*m; kicks+=irl*0.15*m*rnd(0.5,1.6); stream+=irl; }
   stream=Math.round(stream); sub=Math.round(sub); kicks=Math.round(kicks);
-  return {stream,sub,kicks,tot:stream+sub+kicks,ccv,h,days:(kind==='stream'||kind==='rehab')?days:0,hourly};
+  return {stream,sub,kicks,tot:stream+sub+kicks,ccv,h,days:(kind==='stream'||kind==='rehab')?days:0,hourly,irlH};
 }
 function adCost(){ return Math.max(3000,Math.round(S.fol*20)); } // 広告費（フォロワーが増えるほど高い）
 function buyAd(){ const c=adCost(); if(S.money<c) return false; S.money-=c;
@@ -1347,8 +1377,13 @@ function shopScreen(){
   $('#app').innerHTML=`<h2 class="logo">ショップ・引っ越し</h2>
   <div class="panel"><b>💴 所持金 ${fmt(S.money)}円</b><div class="small">今年度の収益 ${fmt(S.yearRev)}円 ／ 3月末の納税予定 約${fmt(taxEstimate())}円（収益の${Math.round(TAX_RATE*100)}%${S.taxArrears?'＋滞納分':''}）</div></div>
   <h3>宣伝</h3><div class="panel"><div class="small">広告を出すとフォロワーが少し増え、話題性も少し上がります（盛り上がりは落ち着きます）。</div><button class="btn ${S.money>=adCost()?'':'dis'}" id="bAd">📢 広告を出す（${fmt(adCost())}円）</button></div>
+  <h3>消耗品</h3><div class="panel"><div class="row"><b>⚡ エナジードリンク</b><span class="small">所持 ${S.drinks||0}本</span></div><div class="small">休養せずに疲労-${DRINK_FT}（ホーム画面から使えます）。ただし使うたびに${Math.round(DIAB_P*100)}%で糖尿病を発症し、発症後はゲーム終了まで休養の回復-40%・疲労が1.25倍たまりやすくなります（発症は1回のみ）。${S.diab?'<br><b style="color:#ff6b6b">🩸 すでに糖尿病を発症しています</b>':''}</div>
+    <div class="row"><button class="btn ${S.money>=DRINK_P?'':'dis'}" data-drink="1">1本 ${fmt(DRINK_P)}円</button><button class="btn ${S.money>=DRINK_P*10*0.9?'':'dis'}" data-drink="10">10本 ${fmt(Math.round(DRINK_P*10*0.9))}円</button></div></div>
+  <h3>車（IRL配信用）</h3>${(()=>{const cur=CARS[(S.car||0)-1];const nx=CARS[S.car||0];return `<div class="panel"><div class="small">IRL配信（遠征IRL GP・富士山・リレーのIRL区・おでかけ）の配信時間が伸び、時給制の収益が増えます。現在：${cur?`${cur.emo}${esc(cur.name)}（IRL配信 +${cur.h}時間）`:'なし（電車・徒歩）'}</div>${nx?`<button class="btn ${S.money>=nx.p?'':'dis'}" data-car="${nx.id}">買う：${nx.emo} ${esc(nx.name)}（${fmt(nx.p)}円）<br><span class="small">IRL配信 +${nx.h}時間｜${nx.desc}</span></button>`:'<div class="small neon">最高級の車を所有している！</div>'}</div>`;})()}
   <h3>配信機材</h3>${eq}<h3>引っ越し</h3>${hs}${back()}`;
   $('#bAd').onclick=()=>{const v=buyAd();if(v===false)return toast('お金が足りません');save();toast(`広告の効果でフォロワー+${fmt(v)}`);shopScreen();};
+  $('#app').querySelectorAll('[data-drink]').forEach(b=>b.onclick=()=>{const n=+b.dataset.drink,c=n===10?Math.round(DRINK_P*10*0.9):DRINK_P;if(S.money<c)return toast('お金が足りません');S.money-=c;S.drinks=(S.drinks||0)+n;save();toast(`エナジードリンク +${n}本`);shopScreen();});
+  $('#app').querySelectorAll('[data-car]').forEach(b=>b.onclick=()=>{const c=CARS[+b.dataset.car-1];if(!c||(S.car||0)!==c.id-1)return;if(S.money<c.p)return toast('お金が足りません');S.money-=c.p;S.car=c.id;save();toast(`${c.name}を購入！IRL配信 +${c.h}時間`);shopScreen();});
   $('#app').querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const e=EQUIP.find(x=>x.id===b.dataset.buy);const nx=e.lv[equipLv(e.id)];if(!nx)return;if(S.money<nx.p)return toast('お金が足りません');S.money-=nx.p;S.equip[e.id]++;save();toast(`${nx.n}を買った！`);shopScreen();});
   $('#app').querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>{const h=HOUSES[+b.dataset.move];if(h.id!==0&&S.money<h.move)return toast('お金が足りません');if(h.id!==0)S.money-=h.move;S.house=h.id;S.rentMiss=0;save();toast(`${h.name}に${h.id===0?'戻った':'引っ越した'}！`);shopScreen();});
 }
@@ -1516,10 +1551,11 @@ function render(){
      ${sick?`<span class="tag r">${sick.g==='M'?'🌀':'🤒'} ${esc(sick.name)}(${sick.g}) 残り${sick.w}週</span>`:''}
      ${S.raidBan>0?`<span class="tag y">レイド禁止 残り${S.raidBan}週</span>`:''}</div>
    <div class="stat"><b>疲労</b><span></span><div class="bar"><i style="width:${S.ft}%;background:${ftCol}"></i></div><span>${S.ft}</span></div>
+   ${S.diab?'<div class="small" style="color:#ff6b6b">🩸 糖尿病：休養の回復-40%・疲労が1.25倍たまる（ゲーム終了まで永続）</div>':''}
    ${S.ft>=60?`<div class="small" style="color:${ftCol}">${S.ft>=80?'⚠ 疲労が限界です！休養しないとメンタルを病んだり、リスナーにキレてしまうかも…':'⚠ 疲れがたまっています。そろそろ休養を。'}</div>`:''}
    <div class="small">次の大イベント：${nextMj}${S.gun<5?`　｜今期のチャレンジ平均同接：${avgP===null?'---':fmt(avgP)}人　アウト${S.outs}/${OUTS_DROP}`:'　｜目標：3ヶ月ごとの同接チャレンジで100人超え→3軍入り'}</div>
   </div>
-  ${(()=>{ensureMoney();const li=S.lastInc;return `<div class="panel"><div class="row"><span>💴 所持金 <b class="neon">${fmt(S.money)}円</b></span><span class="small">住まい：${houseOf().emo}${esc(houseOf().name)}${houseOf().rent?'（家賃週'+fmt(Math.round(houseOf().rent/4))+'円）':''}</span></div>
+  ${(()=>{ensureMoney();const li=S.lastInc;return `<div class="panel"><div class="row"><span>💴 所持金 <b class="neon">${fmt(S.money)}円</b></span><span class="small">住まい：${houseOf().emo}${esc(houseOf().name)}${S.car?'　'+CARS[S.car-1].emo+esc(CARS[S.car-1].name):''}${houseOf().rent?'（家賃週'+fmt(Math.round(houseOf().rent/4))+'円）':''}</span></div>
    <div class="small">先週の収益：${li&&li.tot?`${li.days?`同接${fmt(li.ccv)}×10円×${li.h}時間×${li.days}日｜`:''}配信 ${fmt(li.stream)}円／サブスク ${fmt(li.sub)}円／KICKS ${fmt(li.kicks)}円（計 ${fmt(li.tot)}円）`:'なし'}</div>
    <div class="small">今年度の収益 ${fmt(S.yearRev)}円　3月末の納税予定 約${fmt(taxEstimate())}円${S.taxArrears?'　<span style="color:#ff6b6b">⚠滞納中</span>':''}</div></div>`;})()}
   <div class="panel">${statRow('kikaku')}${statRow('stamina')}${statRow('talk')}
@@ -1535,12 +1571,13 @@ function render(){
    ${sick?`<button class="btn" data-t="rehab">🩹 リハビリ配信<br><span class="small">軽い雑談・回復早め</span></button>`:''}
    <button class="btn" data-t="free">🚶 自由行動<br><span class="small">メンバーと遊ぶ</span></button>
   </div>`}
-  <div class="row" style="margin-top:8px"><button class="btn sm" id="bMem">メンバー</button><button class="btn sm" id="bSch">スケジュール</button><button class="btn sm" id="bLog">個人記録</button><button class="btn sm" id="bRank2">閲覧ランキング</button>${S.banLeft>0?'':'<button class="btn sm" id="bShop">ショップ・引っ越し</button>'}<button class="btn sm" id="bSave">セーブ</button><button class="btn sm" id="bTitle">タイトル</button></div>
+  <div class="row" style="margin-top:8px"><button class="btn sm" id="bMem">メンバー</button><button class="btn sm" id="bSch">スケジュール</button><button class="btn sm" id="bLog">個人記録</button><button class="btn sm" id="bRank2">閲覧ランキング</button>${S.banLeft>0?'':'<button class="btn sm" id="bShop">ショップ・引っ越し</button>'}${(S.drinks>0&&!(S.banLeft>0))?`<button class="btn sm" id="bDrink">⚡エナドリ（${S.drinks}）</button>`:''}<button class="btn sm" id="bSave">セーブ</button><button class="btn sm" id="bTitle">タイトル</button></div>
   <p class="note">${inKickers()?'♥付きのメンバーは友好度60以上（タッグ）。同じ練習に♥が2人以上いると「コラボ練習」で効果1.5倍！':'3軍に入るまで、練習や自由行動にメンバーは現れません。ただし、枠を回しているとたまに売名のチャンスが訪れることがあります。'}</p>`;
   $('#app').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const t=b.dataset.t; if(t==='free') return freeMenu();
     if(SET.autoRest&&S.ft>=80&&['kikaku','stamina','talk'].includes(t)){ askConfirm('疲労が限界です。それでも練習しますか？（休養がおすすめ）',()=>doCommand(t,+b.dataset.l||0),'練習する'); return; }
     doCommand(t,+b.dataset.l||0);});
   $('#bMem').onclick=memberScreen; $('#bSch').onclick=scheduleScreen; $('#bLog').onclick=logScreen; $('#bRank2').onclick=()=>rankScreen(true); if($('#bShop')) $('#bShop').onclick=shopScreen;
+  if($('#bDrink')) $('#bDrink').onclick=()=>{const it=drinkEnergy(); if(it) story('エナジードリンク',it,()=>render());};
   $('#bSave').onclick=()=>{save();toast('セーブしました');}; $('#bTitle').onclick=()=>{save();titleScreen();};
 }
 function freeMenu(){
@@ -1592,7 +1629,7 @@ function helpScreen(){
   $('#app').innerHTML=`<h2 class="logo">遊び方</h2><div class="panel" style="line-height:1.8">
   <b>目的</b>：新米配信者としてKickで配信を続け、配信者集団「キッカーズ」の1軍を目指す。<br>
   <b>流れ</b>：3ヶ月に一度（6月・9月・12月・3月）の「同接チャレンジ」で<b>同接100人を超える</b>と3軍入り。3軍に入るまでは、基本的にキッカーズのメンバーとの交流はなく、一人で配信生活を送る。ただしたまに、他の枠でメンバーと鉢合わせる「売名チャンス」があり、挨拶して自分を売るかは自分で選べる。話が通じると名前を覚えてもらえ、あとで同接が集まりやすくなることがある。タイミングが悪いと、ただの視聴者として流されてしまい、同接が少し伸びにくくなることもある（数値としては表示されない）。加入後は、半年に一度（9月・3月）の<b>キッカーズ会議</b>で、期間のチャレンジ平均同接が<b>${PROMO[3]}人以上で2軍、${PROMO[2]}人以上で1軍</b>に昇格。所属中は四半期ノルマ（3軍${GUN_TH[3]}/2軍${GUN_TH[2]}/1軍${GUN_TH[1]}人）未達で1アウト、${OUTS_DROP}アウトで降格の危機。<br>
-  <b>お金</b>：配信した週は「同接1人＝時給10円」（同接×10円×配信時間×配信日数。例：同接900で1時間なら9,000円）の収益（配信）に加え、好感度（非表示）が高いほどサブスク・KICKS（投げ銭）が増え、低いと減ります。丁寧な配信・リスナー対応・トーク練習・イベントの良い選択で好感度は上がります。収益は「ショップ・引っ越し」で機材（伸びやすさ・回線落ち軽減）や家（高いほど休養で疲れが取れる。家賃は毎週按分）に使えます。<b>毎年3月末に、その1年間の収益の30%を税金として支払います</b>。払えないと滞納（延滞分10%増で翌年に持ち越し）、2年連続で払えないと逮捕されゲームオーバーです。<br>\n  <b>フォロワーと同接</b>：配信しない週（休養・自由行動）はフォロワーが少し減り、同接もそれに合わせて下がります。切り抜きのバズ・流行で急に増えたり、炎上・配信事故・裏被り・マンネリで減ったりと、波があります（盛り上がりも落ち込みも少しずつ落ち着きます）。休むと悪い流れは収まりやすいです。<br>
+  <b>お金</b>：配信した週は「同接1人＝時給10円」（同接×10円×配信時間×配信日数。例：同接900で1時間なら9,000円）の収益（配信）に加え、好感度（非表示）が高いほどサブスク・KICKS（投げ銭）が増え、低いと減ります。丁寧な配信・リスナー対応・トーク練習・イベントの良い選択で好感度は上がります。収益は「ショップ・引っ越し」で車（IRL配信の時間が伸びる）・エナジードリンク（疲労-20。ただし糖尿病のリスク）・機材（伸びやすさ・回線落ち軽減）や家（高いほど休養で疲れが取れる。家賃は毎週按分）に使えます。<b>毎年3月末に、その1年間の収益の30%を税金として支払います</b>。払えないと滞納（延滞分10%増で翌年に持ち越し）、2年連続で払えないと逮捕されゲームオーバーです。<br>\n  <b>フォロワーと同接</b>：配信しない週（休養・自由行動）はフォロワーが少し減り、同接もそれに合わせて下がります。切り抜きのバズ・流行で急に増えたり、炎上・配信事故・裏被り・マンネリで減ったりと、波があります（盛り上がりも落ち込みも少しずつ落ち着きます）。休むと悪い流れは収まりやすいです。<br>
   <b>能力</b>：企画力＝同接が増えやすい／スタミナ＝長時間配信を続けられる／トーク力＝同接が減りにくい。<br>
   <b>練習</b>：企画・耐久・トーク練習をLv1〜4から選ぶ。Lvが高いほど伸びるが、序盤は強い練習ほどすぐ疲れる。スタミナを中心に能力が育つと、同じLvでも疲れにくくなる。<br>
   <b>疲労と調子</b>：毎日配信すると疲労がたまり、調子（A〜F）が下がる。疲労が限界だと「リスナーにキレる」「メンタルを病む」ことも。休養で回復しよう。<br>
