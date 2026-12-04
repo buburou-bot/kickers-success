@@ -650,9 +650,8 @@ function setBest(fid,v,where){
   return nb;
 }
 // イベント(杯戦・GP・リレー)のメンバー同接：公式サイトの実データ(30日平均同接, RANK_DATA)を基準にする。
-// ゲームの同接スケールは実データの約1/3（実1軍≈1,500〜3,000 → ゲーム内≈500〜1,000／主人公の1軍到達基準1000と整合）。年次成長は±10%程度。
-const NPC_SCALE=1/3;
-function npcBase(m){ const r=(typeof RANK_DATA!=='undefined')&&RANK_DATA.find(x=>x.g===m.id); return r?r.v*NPC_SCALE:m.pw*0.7; }
+// 換算なし（×1.0）。年次成長は0.92→1.0倍（約±8%）と揺らぎ±15%のみ。主人公側の同接計算・昇格基準(3軍100/2軍300/1軍1000)は変更なし。
+function npcBase(m){ const r=(typeof RANK_DATA!=='undefined')&&RANK_DATA.find(x=>x.g===m.id); return r?r.v:m.pw*0.7; }
 function npcScore(m,aff){return npcBase(m)*(0.92+0.08*Math.min(1,S.t/95))*aff*rnd(0.85,1.15);}
 function frameChoice(title,cb,only){ // 種目(配信形式)選び → 指示選び
   return [{w:'me',t:title,choices:FRAMES.filter(f=>!only||only.includes(f.id)).map(f=>({label:`${f.name}（${f.h}時間）`,sub:`${f.desc}／自己ベスト ${S.bests[f.id]?fmt(S.bests[f.id].v)+'人':'---'}`,run:()=>instrChoice(i=>cb(f,i))}))}];
@@ -965,7 +964,7 @@ function mjGP(){ // GP → 遠征IRL GP
     S.gpPts+=pts[rk]; S.gpLog.push({city,rank:rk+1,v:r.v});
     S.hist.push({t:S.t,kind:'GP@'+city,frame:'IRL',v:r.v,gun:S.gun,rank:rk+1});
     const a=[{w:'sys',html:resultHtml(r,`GP＠${city} IRL配信（3時間）`)},
-      {w:'sys',html:`<table><tr><th>順位</th><th>配信者</th><th>同接</th></tr>${rows.map((x,i)=>`<tr style="${x.me?'color:var(--g);font-weight:900':''}"><td>${i+1}</td><td>${esc(x.name)}</td><td>${fmt(x.v)}</td></tr>`).join('')}</table><div class="note">※この大会のメンバーの数値は、公式の実データ（30日平均同接）をゲームの同接スケール（約1/3）に換算した値を基準にした架空の結果で、実際の同接ではありません（実際の数値は「閲覧ランキング」を参照）</div>`},
+      {w:'sys',html:`<table><tr><th>順位</th><th>配信者</th><th>同接</th></tr>${rows.map((x,i)=>`<tr style="${x.me?'color:var(--g);font-weight:900':''}"><td>${i+1}</td><td>${esc(x.name)}</td><td>${fmt(x.v)}</td></tr>`).join('')}</table><div class="note">※この大会のメンバーの数値は、公式の実データ（30日平均同接）を基準に、日ごとの揺らぎと種目の得意不得意を加えた架空の結果で、実際の同接ではありません（実際の数値は「閲覧ランキング」を参照）</div>`},
       {w:'sys',t:`${rk+1}位！ ${pts[rk]}pt獲得（GP累計 ${S.gpPts}pt）【フォロワー+${fmt(g)}】`}];
     const e={irl:0.15,f:{kanata:3,hossy:2}}; if(rk<3)e.fol=40*(3-rk);
     a.push(...effItem(e));
@@ -980,7 +979,7 @@ function mjCup(){ // インカレ → キッカーズ杯
     const rows=ids.map(m=>({name:m.name,v:Math.round(npcScore(m,1)),me:false})); rows.push({name:S.name,v:r.v,me:true}); rows.sort((a,b)=>b.v-a.v);
     const rk=rows.findIndex(x=>x.me); S.cupLog.push({y:dateOf(S.t).y,frame:fr.name,rank:rk+1,v:r.v});
     S.hist.push({t:S.t,kind:'キッカーズ杯',frame:fr.name,v:r.v,gun:S.gun,rank:rk+1});
-    const a=[{w:'sys',html:resultHtml(r,`キッカーズ杯 ${fr.name}`)},{w:'sys',html:`<table><tr><th>順位</th><th>配信者</th><th>同接</th></tr>${rows.map((x,i)=>`<tr style="${x.me?'color:var(--g);font-weight:900':''}"><td>${i+1}</td><td>${esc(x.name)}</td><td>${fmt(x.v)}</td></tr>`).join('')}</table><div class="note">※この大会のメンバーの数値は、公式の実データ（30日平均同接）をゲームの同接スケール（約1/3）に換算した値を基準にした架空の結果で、実際の同接ではありません（実際の数値は「閲覧ランキング」を参照）</div>`}];
+    const a=[{w:'sys',html:resultHtml(r,`キッカーズ杯 ${fr.name}`)},{w:'sys',html:`<table><tr><th>順位</th><th>配信者</th><th>同接</th></tr>${rows.map((x,i)=>`<tr style="${x.me?'color:var(--g);font-weight:900':''}"><td>${i+1}</td><td>${esc(x.name)}</td><td>${fmt(x.v)}</td></tr>`).join('')}</table><div class="note">※この大会のメンバーの数値は、公式の実データ（30日平均同接）を基準に、日ごとの揺らぎと種目の得意不得意を加えた架空の結果で、実際の同接ではありません（実際の数値は「閲覧ランキング」を参照）</div>`}];
     if(nb) a.push({w:'sys',t:`★ ${fr.name}の自己ベスト更新！`});
     a.push({w:'sys',t:`${rk+1}位！【フォロワー+${fmt(g)}】`});
     if(rk===0) a.push({w:'midori',t:'優勝かよ。……やるじゃん。'},...effItem({fol:300,f:{midori:8}}));
@@ -1032,7 +1031,7 @@ function mjRelay(){ // 駅伝 → 新春レイドリレー（10区、レイド�
     S.relayLog.push({y,leg:L.n,rk:mine.rk,v:mine.v,total});
     S.hist.push({t:S.t,kind:'新春リレー',frame:`${L.n}区`,v:mine.v,gun:S.gun,rank:mine.rk});
     if(total>REC.relayBest){REC.relayBest=total;lsSet(LS_REC,REC);}
-    const a=[{w:'sys',html:`<table><tr><th>区</th><th>区間</th><th>配信者</th><th>同接</th><th>区間順位</th></tr>${rows.map(r=>`<tr style="${r.me?'color:var(--g);font-weight:900':''}"><td>${r.leg.n}</td><td>${esc(r.leg.label)}</td><td>${esc(r.name)}</td><td>${fmt(r.v)}</td><td>${r.rk}${r.rk===1?' 👑':''}</td></tr>`).join('')}</table><div>総合視聴（同接×時間）：<b class="neon">${fmt(total)}</b></div><div class="note">※この大会のメンバーの数値は、公式の実データ（30日平均同接）をゲームの同接スケール（約1/3）に換算した値を基準にした架空の結果で、実際の同接ではありません（実際の数値は「閲覧ランキング」を参照）</div>`}];
+    const a=[{w:'sys',html:`<table><tr><th>区</th><th>区間</th><th>配信者</th><th>同接</th><th>区間順位</th></tr>${rows.map(r=>`<tr style="${r.me?'color:var(--g);font-weight:900':''}"><td>${r.leg.n}</td><td>${esc(r.leg.label)}</td><td>${esc(r.name)}</td><td>${fmt(r.v)}</td><td>${r.rk}${r.rk===1?' 👑':''}</td></tr>`).join('')}</table><div>総合視聴（同接×時間）：<b class="neon">${fmt(total)}</b></div><div class="note">※この大会のメンバーの数値は、公式の実データ（30日平均同接）を基準に、日ごとの揺らぎと種目の得意不得意を加えた架空の結果で、実際の同接ではありません（実際の数値は「閲覧ランキング」を参照）</div>`}];
     if(mine.rk===1){S.kukanSho++;REC.kukanSho++;lsSet(LS_REC,REC);a.push({w:'sys',t:'👑 区間賞獲得！'},{w:'katsuki',t:'区間賞おめでとうございます！'},...effItem({fol:400,f:{katsuki:5,midori:5}}));}
     else a.push({w:'sys',t:`区間${mine.rk}位でタスキ（レイド）をつないだ！`},...effItem({fol:150}));
     return a;
