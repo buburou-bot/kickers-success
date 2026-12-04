@@ -322,7 +322,7 @@ const RANDOM_EVENTS = [
 
 // ===== 疲労による悪い状態のイベント（調子D〜F相当） =====
 const FATIGUE_EVENTS = [
- {id:'kire', title:'リスナーにキレてしまった…', lines:[['chat','それ前も聞いた'],['chat','つまんな'],['me','……うるせえな！嫌なら見るなよ！'],['sys','疲れでイライラして、リスナーにキレてしまった。'],['chat','え、こわ'],['sys','閲覧がどんどん減っていく…']], eff:{folp:-0.1,cond:-2,mood:-0.4}},
+ {id:'kire', title:'リスナーにキレてしまった…', lines:[['chat','それ前も聞いた'],['chat','つまんな'],['me','……うるせえな！嫌なら見るなよ！'],['sys','疲れでイライラして、リスナーにキレてしまった。'],['chat','え、こわ'],['sys','閲覧がどんどん減っていく…']], eff:{folp:-0.1,cond:-2,mood:-0.4,like:-5}},
  {id:'mental', title:'配信続きでメンタルを病む', lines:[['me','（毎日配信してるのに、なんだか何も楽しくない…）'],['me','（コメントを見るのが怖い…）'],['sys','配信続きで心が疲れ切ってしまった。しばらく休養が必要だ。']], eff:{mental:1,cond:-2}},
  {id:'mukiryoku', title:'無気力配信', lines:[['me','……はい、今日も配信します……'],['chat','元気なくない？'],['sys','疲れがたまり、配信に覇気がない。']], eff:{cond:-1,folp:-0.02,mood:-0.15}},
 ];
@@ -524,6 +524,7 @@ function applyEff(e){
   if(e.fol){const v=Math.round(e.fol*S.hid.charisma);S.fol=Math.max(0,S.fol+v);out.push(`フォロワー${v>0?'+':''}${fmt(v)}`);}
   if(e.folp){const v=Math.round(S.fol*e.folp);S.fol=Math.max(0,S.fol+v);out.push(`フォロワー${v>0?'+':''}${fmt(v)}`);}
   if(e.f && inKickers()) for(const id in e.f){S.friend[id]=clamp(S.friend[id]+e.f[id],0,100);out.push(`${MEM[id].name}の友好度${e.f[id]>0?'+':''}${e.f[id]}`);}
+  if(e.like){ if(typeof addLike==='function') addLike(e.like); }
   if(e.mood){S.mood=(S.mood||0)+e.mood;out.push(e.mood>0?'話題性UP':'同接が伸びにくくなった');}
   if(e.raidBan){S.raidBan=Math.max(S.raidBan,e.raidBan);out.push(`${e.raidBan}週間レイド禁止`);}
   if(e.skill){if(e.skill==='neochi'&&Math.random()<0.5){} else if(addSkill(e.skill))out.push(`${SKILLS[e.skill].good?'特殊能力':'マイナス能力'}「${SKILLS[e.skill].name}」を習得`);}
@@ -603,7 +604,7 @@ function simStream(h,instr,o={}){
   if(S.persona==='reisei') ins.d*=0.92;
   const sh=(1+S.stamina/8)*ins.s*(has('taikyu')?1.25:1)*(S.ft>70?0.8:1);
   let d=Math.max(0.015,0.14-S.talk/800)*ins.d*(has('comment')?0.8:1);
-  d*=1+lis*0.05;
+  d*=1+lis*0.05+Math.min(0.3,(S.anti||0)*0.02); // アンチが多いと離脱されやすい
   let raid=0,raiders=[];
   if(o.raid!==false){ for(const m of raidersFor(!!o.monthly)){ if(Math.random()<0.75){const v=m.pw*0.22*rnd(0.7,1.3)*(has('raid')?1.3:1);raid+=v;raiders.push(m);} } }
   if(o.frame==='collab'){ // コラボ相手(友好度が一番高いメンバー)
@@ -818,7 +819,7 @@ function weeklyFollowers(typeMul){
     if(kind==='stream'&&S.gun!==5&&S.raidBan<=0) for(const m of raidersFor(false)) if(Math.random()<0.15) raid+=3+m.pw*0.008;
   }
   // 自然減少（飽き・離脱）。配信しない週はやや大きめ。
-  const rate={stream:0.006,rehab:0.010,free:0.020,rest:0.016}[kind] + (S.sick&&S.sick.g==='M'?0.008:0) + (mood<-0.3?0.01:0);
+  const rate=Math.min(0.01,(S.anti||0)*0.001)+{stream:0.006,rehab:0.010,free:0.020,rest:0.016}[kind] + (S.sick&&S.sick.g==='M'?0.008:0) + (mood<-0.3?0.01:0);
   let loss=S.fol*rate*rnd(0.5,1.5) + (kind==='free'||kind==='rest'?rnd(0,1.5)*(S.fol>=8?1:0):0);
   loss=Math.min(S.fol,Math.round(loss));
   return {g:Math.round(gain+raid)-loss,raid:Math.round(raid),loss,kind};
@@ -832,7 +833,7 @@ function worldEvents(kind){
   const pTrend=stream?0.03:0;
   const pUra=stream?0.05:0;
   const pAcc=stream?0.03:0;
-  const pFlame=stream?(0.012+(S.ft>=70?0.02:0)+(S.cond<=1?0.015:0)):0;
+  const pFlame=stream?(0.012+Math.min(0.03,(S.anti||0)*0.004)+(S.ft>=70?0.02:0)+(S.cond<=1?0.015:0)):0;
   const mannen=stream&&(S.streak||0)>=4;
   const pManneri=mannen?0.16:0;
   let a=0;
@@ -871,6 +872,7 @@ function endTurn(typeMul=1,noFatigueTick=false){
   if(S.fade>0){ const f=Math.min(S.fade,Math.max(1,Math.round(S.fade*0.45))); S.fade-=f; S.fol=Math.max(0,S.fol-f); }
   // 話題性は毎週薄れる（休養すると悪い流れは早く収まる）
   if(S.mood){ const k=(S.mood<0&&quiet)?0.45:0.62; S.mood*=k; if(Math.abs(S.mood)<0.03) S.mood=0; }
+  if(typeof antiTick==='function') antiTick();
   S.folDelta=Math.round(S.fol)-Math.round(fol0);
   if(quiet&&!wev.length&&S.folDelta<0) items.push({w:'sys',t:`配信しなかったので、フォロワーが少し減った…　【フォロワー ${S.folDelta}】`});
   // 毎日配信の疲労
@@ -1032,11 +1034,25 @@ function mjMeeting(){ // 昇降格 → キッカーズ会議（半年に一度�
 // 具体的な手口は描写しない。実行するのは主人公のみ。実在メンバーは当事者・加担者として登場しない。
 const NUIS_BAN_WEEKS=12; // 永BANの期間（約3ヶ月）
 function nuisAbil(){ return clamp(((S.kikaku+S.talk+S.stamina)/3-20)/80,0,1); }
-function nuisSuccessP(){ return clamp(0.40+0.10*S.hid.luck+0.10*nuisAbil(),0.40,0.60); } // 成功率40〜60%（運と能力で変動）
+// 隠しパラメーター: 好感度(0〜100, 初期50, 画面非表示)・アンチ(0以上, 画面非表示)
+function likeV(){ return S.like==null?50:S.like; }
+function antiV(){ return S.anti||0; }
+function addLike(d){ S.like=clamp(likeV()+d,0,100); }
+// 好感度が低いほどアンチが増えやすい。迷惑配信の成功率は、アンチ1人分ごとに約3%下がる（最大-20%）。
+function antiTick(){
+  const l=likeV();
+  if(l<55) addLike(0.5); // 好感度はゆっくり回復（上限55まで）
+  const need=clamp((55-l)/55,0,1);
+  if(need>0 && Math.random()<need*0.55) S.anti=antiV()+rnd(0.4,1.2)*(0.5+need);
+  S.anti=antiV()*(l>=50?0.97:0.995); // 好感度が戻ればアンチも少しずつ減る
+  if(S.anti<0.05) S.anti=0;
+}
+function nuisSuccessP(){ return clamp(0.40+0.10*S.hid.luck+0.10*nuisAbil()-Math.min(0.20,antiV()*0.03),0.20,0.60); } // 基本40〜60%（運と能力）。アンチで最大-20%
 function nuisUnbanP(){ return clamp(0.30+0.20*S.hid.luck,0.30,0.50); }                       // 永BAN明けの解除率30〜50%（運しだい）
 function nuisanceEvent(){
   S.nuis=(S.nuis||0)+1; S.nuisLast=S.t;
   const it=[{title:'悪い誘惑'},
+    ...(antiV()>=2?[{w:'chat',t:pick(['どうせまた炎上商法でしょ','前の件、まだ忘れてないからな','アンチ多いの自覚してる？'])}]:[]),
     {w:'sys',t:'★ 数字が伸びない夜。ふと「一線を越えた迷惑行為をすれば、一発で話題になれるかも」という悪い考えが頭をよぎった…。'},
     {w:'me',t:'（……やるのか？ やらないのか？）',choices:[
       {label:'やる（一発逆転を狙う）',sub:'うまくいけば同接が爆増。失敗すれば取り返しがつかない',run:()=>nuisanceDo()},
@@ -1049,6 +1065,8 @@ function nuisanceEvent(){
 }
 function nuisanceDo(){
   const ok=Math.random()<nuisSuccessP();
+  // どちらの結果でも好感度が下がり、アンチが増える
+  const dl=ok?rnd(12,20):rnd(25,35); addLike(-dl); S.anti=antiV()+dl*(ok?0.12:0.1);
   if(!ok) return nuisanceFail();
   // 成功：同接が爆増（運・能力でばらつく）。フォロワーも連動し、その後は少しずつ落ち着く。
   const v0=Math.max(1,simStream(3,'普通に',{frame:'iezatsu',raid:false}).v);
@@ -1059,7 +1077,7 @@ function nuisanceDo(){
   const extra=Math.round(r.v*rnd(1.5,3)); S.fol+=extra; S.fade=(S.fade||0)+Math.round((g+extra)*0.35);
   S.mood=(S.mood||0)+rnd(0.8,1.4); S.nuisOk=(S.nuisOk||0)+1;
   const a=[{w:'sys',t:'……配信が一気に拡散された。見たことのない勢いで同接が増えていく――！'},
-    {w:'chat',t:'なんだこの配信'},{w:'chat',t:'人多すぎ'},
+    {w:'chat',t:'なんだこの配信'},{w:'chat',t:'人多すぎ'},...(antiV()>=2?[{w:'chat',t:pick(['通報しといた','これで人気者気取りか','アンチ湧きすぎで草'])}]:[]),
     {w:'sys',html:resultHtml(r,'爆増した配信')},
     {w:'sys',t:`【同接 ${fmt(v0)}→${fmt(r.v)}　フォロワー +${fmt(g+extra)}　話題性UP🔥】（盛り上がりは少しずつ落ち着いていく）`}];
   if(S.gun===5){ // 未加入ならキッカーズ3軍へスカウト
