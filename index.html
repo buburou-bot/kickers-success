@@ -671,6 +671,7 @@ function startTurn(){
   if(!S['ev'+S.t]){ S['ev'+S.t]=1;
     if(S.t===0) return story('オープニング',opening(),()=>render());
     if(mj && !inKickers() && SOLO_MAJOR[mj]){ return story(SOLO_MAJOR[mj].title,evItems(SOLO_MAJOR[mj]),()=>render()); }
+    if(S.t>=6 && (S.nuis||0)<2 && S.t-(S.nuisLast==null?-99:S.nuisLast)>=16 && !S.sick && Math.random()<0.02) return nuisanceEvent(); // レアイベント（1プレイ0〜2回程度）
     if(!inKickers() && S.t>=2 && Math.random()<0.22) return baimeiEvent();
     const pool=(inKickers()?RANDOM_EVENTS:SOLO_EVENTS).filter(e=>!e.cond||e.cond(S));
     const rate=inKickers()?0.2:0.35;
@@ -1026,6 +1027,89 @@ function mjMeeting(){ // 昇降格 → キッカーズ会議（半年に一度�
   else { const need=S.gun>1&&S.gun<4?PROMO[S.gun]:null; it.push({w:'midori',t:need?`${GUN_NAME[S.gun]}残留。${GUN_NAME[S.gun-1]}に上がりたきゃ平均${fmt(need)}人出せ。`:`${GUN_NAME[S.gun]}残留だ。気を抜くなよ。`}); }
   it.push(()=>{ if(ng!==S.gun){S.gunLog.push({t:S.t,gun:ng,why});S.gun=ng;S.maxGun=Math.min(S.maxGun,ng);} S.period=[];S.outs=0; return []; });
   return it;
+}
+// ===================== レアイベント「迷惑配信」（ハイリスク・ハイリターン） =====================
+// 具体的な手口は描写しない。実行するのは主人公のみ。実在メンバーは当事者・加担者として登場しない。
+const NUIS_BAN_WEEKS=12; // 永BANの期間（約3ヶ月）
+function nuisAbil(){ return clamp(((S.kikaku+S.talk+S.stamina)/3-20)/80,0,1); }
+function nuisSuccessP(){ return clamp(0.40+0.10*S.hid.luck+0.10*nuisAbil(),0.40,0.60); } // 成功率40〜60%（運と能力で変動）
+function nuisUnbanP(){ return clamp(0.30+0.20*S.hid.luck,0.30,0.50); }                       // 永BAN明けの解除率30〜50%（運しだい）
+function nuisanceEvent(){
+  S.nuis=(S.nuis||0)+1; S.nuisLast=S.t;
+  const it=[{title:'悪い誘惑'},
+    {w:'sys',t:'★ 数字が伸びない夜。ふと「一線を越えた迷惑行為をすれば、一発で話題になれるかも」という悪い考えが頭をよぎった…。'},
+    {w:'me',t:'（……やるのか？ やらないのか？）',choices:[
+      {label:'やる（一発逆転を狙う）',sub:'うまくいけば同接が爆増。失敗すれば取り返しがつかない',run:()=>nuisanceDo()},
+      {label:'やらない',sub:'踏みとどまる',run:()=>[{w:'me',t:'……やめよう。ちゃんと実力で勝負しよう。'},...effItem({talk:1,ft:-5})]}
+    ]}];
+  story('悪い誘惑',it,()=>{
+    if(S.banPending){ S.banPending=false; if(S.banOver||S.t>=TURNS) return banEnding(); rollToday(); return startTurn(); }
+    render();
+  });
+}
+function nuisanceDo(){
+  const ok=Math.random()<nuisSuccessP();
+  if(!ok) return nuisanceFail();
+  // 成功：同接が爆増（運・能力でばらつく）。フォロワーも連動し、その後は少しずつ落ち着く。
+  const v0=Math.max(1,simStream(3,'普通に',{frame:'iezatsu',raid:false}).v);
+  const sf=clamp(0.7+0.6*(0.5*S.hid.luck+0.5*nuisAbil())+rnd(-0.15,0.3),0.6,1.5);
+  const target=(v0*rnd(5,16)+rnd(60,220))*sf;
+  const r=simStream(3,'普通に',{frame:'iezatsu',raid:false,mul:Math.max(2,target/v0)});
+  const g=streamAfter(r,3,'普通に');
+  const extra=Math.round(r.v*rnd(1.5,3)); S.fol+=extra; S.fade=(S.fade||0)+Math.round((g+extra)*0.35);
+  S.mood=(S.mood||0)+rnd(0.8,1.4); S.nuisOk=(S.nuisOk||0)+1;
+  const a=[{w:'sys',t:'……配信が一気に拡散された。見たことのない勢いで同接が増えていく――！'},
+    {w:'chat',t:'なんだこの配信'},{w:'chat',t:'人多すぎ'},
+    {w:'sys',html:resultHtml(r,'爆増した配信')},
+    {w:'sys',t:`【同接 ${fmt(v0)}→${fmt(r.v)}　フォロワー +${fmt(g+extra)}　話題性UP🔥】（盛り上がりは少しずつ落ち着いていく）`}];
+  if(S.gun===5){ // 未加入ならキッカーズ3軍へスカウト
+    a.push({w:'sys',t:'……横山緑から連絡が来た。'},
+      {w:'midori',t:'お前の配信、数字だけは見たよ。'},
+      {w:'midori',t:'やり方は感心しない。あんなのを褒める気はないし、二度とやるな。'},
+      {w:'midori',t:'ただ、あれだけの人を最後まで引き留めた「数字」は本物だ。キッカーズは数字が全てだからな。'},
+      {w:'midori',t:'3軍からだ。来るか？',choices:[
+        {label:'お願いします！',run:()=>{S.gun=3;S.joinedAt=S.t;S.maxGun=Math.min(S.maxGun,3);S.gunLog.push({t:S.t,gun:3,why:'横山緑のスカウト'});S.period=[];S.outs=0;S.cond=clamp(S.cond+1,0,5);
+          return [{w:'midori',t:'……いいだろう。ここから、数字で証明してみせろ。'},{w:'jingis',t:'3軍へようこそ！ここからが本番だぞ！'},{w:'sys',t:'🎉 キッカーズ3軍に加入した！（フォロワーの伸び・レイドが増えるようになった）'}];}},
+        {label:'今回は遠慮します',run:()=>[{w:'midori',t:'そうか。気が変わったらまた連絡しろ。'}]}]});
+  }
+  return a;
+}
+function nuisanceFail(){
+  const a=[{w:'sys',t:'……その配信は一線を越えた行為として通報され、取り返しのつかない事態になった。'},
+    {w:'sys',t:'間もなく警察が自宅を訪れ、そのまま連行された。'},
+    {w:'chat',t:'え、これ大丈夫なやつ？'},
+    {w:'sys',t:'🚨 逮捕。KICKからアカウントを永久BANされた…。'},
+    {w:'sys',t:`これから約3ヶ月（${NUIS_BAN_WEEKS}週）は、配信ができない。`},
+    ()=>{ // 3ヶ月間（配信不可）を一気に経過
+      S.sick=null; S.ft=0; S.cond=3; S.raidBan=0; S.streak=0; S.lastType=null; S.fade=0;
+      const f0=S.fol;
+      for(let i=0;i<NUIS_BAN_WEEKS&&S.t<TURNS;i++){ S.fol=Math.max(0,Math.round(S.fol*0.96)); S.folLog.push(S.fol); S.t++; }
+      S.mood=0; S.folDelta=Math.round(S.fol)-Math.round(f0);
+      return [{w:'sys',t:'1ヶ月目：配信はできず、家で反省の日々が続く。'},{w:'sys',t:'2ヶ月目：待ってくれていたリスナーも、少しずつ離れていった。'},{w:'sys',t:'3ヶ月目：Kickへの異議申し立ての結果を、祈るように待つ。'},()=>nuisanceUnban()];
+    }];
+  S.banPending=true;
+  return a;
+}
+function nuisanceUnban(){
+  if(S.t>=TURNS-1){ S.banOver=true; return [{w:'sys',t:'……結果が出る前に、時間切れになった。BANは解除されなかった。'}]; }
+  if(Math.random()<nuisUnbanP()){
+    S.banOver=false; S.mood=rnd(0.3,0.6); const back=Math.max(ri(2,6),Math.round(S.fol*rnd(0.06,0.12))); S.fol+=back; S.nuisUnbanned=(S.nuisUnbanned||0)+1;
+    const a=[{w:'sys',t:'……Kickから通知が届いた。'},{w:'sys',t:'✅ 異議申し立てが認められ、アカウントのBANが解除された！'},
+      {w:'chat',t:'おかえり！！'},{w:'chat',t:'待ってたぞ'},
+      {w:'sys',t:`【フォロワー +${fmt(back)}　復帰で少し話題に📈】`}];
+    if(S.gun<3){ S.gun=3; S.maxGun=Math.max(S.maxGun,3); S.gunLog.push({t:S.t,gun:3,why:'活動停止明け'}); S.period=[]; S.outs=0; a.push({w:'sys',t:'活動停止明けのため、キッカーズでの立場は3軍からのやり直しになった。'}); }
+    return a;
+  }
+  S.banOver=true;
+  return [{w:'sys',t:'……Kickからの通知は、BAN解除を認めないというものだった。'},{w:'sys',t:'もう、あのチャンネルで配信することはできない。'}];
+}
+function banEnding(){
+  const best=Math.max(0,...Object.values(S.bests).map(b=>b.v));
+  const score=Math.round(S.fol*0.3+best*4);
+  const run={name:S.name,tier:'X',title:'KICK永久BAN',gun:S.gun,fol:S.fol,best,score,date:new Date().toLocaleDateString('ja-JP'),persona:S.persona,mode:S.mode};
+  REC.runs.unshift(run); REC.runs=REC.runs.slice(0,30); REC.bestScore=Math.max(REC.bestScore,score); REC.endings.X=(REC.endings.X||0)+1; lsSet(LS_REC,REC);
+  S.done=run; save();
+  story('ゲームオーバー',[{w:'sys',t:'配信者としての道は、ここで閉ざされた――'},{w:'me',t:'あの夜、「やらない」を選んでいれば……。'},{w:'sys',t:'GAME OVER'}],()=>renderEnding());
 }
 // ===================== 閲覧ランキング（公式サイトの公開データ） =====================
 // 出典: キッカーズ公式サイト https://kickers.tokyo のメンバーページが読み込む公開API（過去30日間の平均同接）
