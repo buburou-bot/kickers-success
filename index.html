@@ -72,8 +72,9 @@ th{color:var(--g);font-weight:700}
 /* ===== キッカーズ・サクセス 〜数字が全て〜  非公式ファンゲーム =====
    参考: 駅伝部ゲーム３(育成SWF)の仕組みを配信者向けに置換。登場人物の台詞・数値はゲーム用フィクション。 */
 const VER = 3;
-const TURNS = 120; // 上限（3年目の9月に「KICKバブル終了」で突然終了する。1年=48週）
-const BUBBLE_BASE = 116; // 3年目9月第1週
+const TURNS = 470; // 安全上限（10年目9月には必ずバブル終了）。1年=48週。
+const BUBBLE_END_P = 0.30; // 3年目9月以降、半年ごと(9月・4月)にこの確率で「KICKバブル終了」
+const BUBBLE_FORCE_IDX = 14; // 10年目9月の判定は必ず終了
 const MONTHS = [4,5,6,7,8,9,10,11,12,1,2,3];
 const STATS = {kikaku:'企画力', stamina:'スタミナ', talk:'トーク力'};
 const STAT_DESC = {kikaku:'同接(視聴者数)が増えやすくなる', stamina:'長時間の配信を続けられる', talk:'同接が減りにくくなる'};
@@ -690,6 +691,7 @@ function npcBase(m){ if(m._v!=null) return m._v; const r=(typeof RANK_DATA!=='un
 function randn(){ let u=0,v=0; while(!u)u=Math.random(); while(!v)v=Math.random(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
 function npcForm(m){ if(!S.npcF) S.npcF={}; const y=Math.floor(S.t/48), k=m.id+'@'+y; if(S.npcF[k]==null){ const prev=y>0&&S.npcF[m.id+'@'+(y-1)]||1; S.npcF[k]=clamp(Math.exp(randn()*0.22)*(0.5+0.5*prev),0.55,1.9); } return S.npcF[k]; }
 function npcLuck(){ const r=Math.random(); if(r<0.015) return rnd(4,12); if(r<0.095) return rnd(1.5,2.8); if(r<0.155) return rnd(0.35,0.7); return clamp(Math.exp(randn()*0.18),0.65,1.5); }
+function shuf(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; } // 偏りのないシャッフル
 function extraMembers(n){ // ゲーム外の実メンバー（公式データに載っている3軍・4軍など）を杯の出場者に混ぜる
   const pool=RANK_DATA.filter(x=>!x.g&&x.v>=100&&x.d>=10).sort(()=>Math.random()-0.5).slice(0,n);
   return pool.map(x=>({id:'x_'+x.s,name:x.n,irl:3,game:3,_v:x.v}));
@@ -715,12 +717,16 @@ const isTag=id=>S.friend[id]>=60;
 // ===================== 週の進行 =====================
 function startTurn(){
   ensureMoney();
-  if(S.t>=bubbleT()||S.t>=TURNS){ return ending(); } // 3年目の9月、前触れなく「KICKバブル終了」
+  if(S.t>=bubbleT()||S.t>=TURNS){ // 3年目9月以降、半年ごとに30%で突然「KICKバブル終了」（前触れなし）。70%は継続
+    const cont=S.t>=TURNS?null:bubbleCheck();
+    if(!cont) return ending();
+    return story('KICKバブル',cont,()=>startTurn());
+  }
   if(S.banLeft>0) return render(); // 永久BAN中は大会・イベントなし（休養のみ）
   const mj=majorOf(S.t);
   if(mj && (mj==='challenge' || inKickers())){ return runMajor(mj); }
   const d=dateOf(S.t);
-  const fxKey=`${d.y}-${d.m}-${d.w}`;
+  const fxKey=`${d.y%2}-${d.m}-${d.w}`; // 年次イベントは1年目・2年目の内容を3年目以降も繰り返す
   const fx=inKickers()?FIXED_EVENTS[fxKey]:SOLO_FIXED[fxKey];
   if(fx&&!evRetired(fx)&&!S['fx'+S.t]){ S['fx'+S.t]=1; return story(fx.title,evItems(fx),()=>render()); }
   if(!S['ev'+S.t]){ S['ev'+S.t]=1;
@@ -995,8 +1001,8 @@ function mjChallenge(){ // 記録会 → 四半期 同接チャレンジ
   return it;
 }
 function mjGP(){ // GP → 遠征IRL GP
-  const gi=gpIndex(S.t), city=GP_CITY[gi];
-  const npcs=['hossy','kanata','hashimoto','zokkun','ottan','shimi','temaki'].filter(id=>!retiredIds().includes(id)).map(id=>MEM[id]);
+  const gi=gpIndex(S.t), city=GP_CITY[gi%GP_CITY.length];
+  const npcs=shuf(LIVE()).slice(0,7); // 引退者を除く全メンバーから毎戦ランダム7人（緑も出る回と出ない回がある）
   if(gi%3===0){S.gpPts=0;S.gpLog=[];}
   return [{w:'kanata',t:`遠征IRL GP ${dateOf(S.t).y+1}年目 第${gi%3+1}戦＠${city}！ IRL適性がものを言うよ。`},...instrChoice(ins=>{
     const aff=0.7+0.15*S.irl;
@@ -1017,7 +1023,7 @@ function mjGP(){ // GP → 遠征IRL GP
 function mjCup(){ // インカレ → キッカーズ杯
   return [{w:'midori',t:'キッカーズ杯だ。メンバー同士で同接を競う。数字が全てだからな。'},...frameChoice('どの種目（配信形式）にエントリーする？',(fr,ins)=>{
     const r=simStream(fr.h,ins,{frame:fr.id,mul:1.1}); const g=streamAfter(r,fr.h,ins); const nb=setBest(fr.id,r.v,dateStr(S.t)+' キッカーズ杯');
-    const live=LIVE().slice().sort(()=>Math.random()-0.5); const cap=live.find(m=>m.id==='midori');
+    const live=shuf(LIVE()); const cap=live.find(m=>m.id==='midori');
     const ids=[...(cap?[cap]:[]),...live.filter(m=>m!==cap).slice(0,5),...extraMembers(2)]; // 緑は毎回出場＋メンバー5人＋ゲーム外の実メンバー2人
     const rows=ids.map(m=>({name:m.name,v:Math.round(npcScore(m,1)),me:false,mid:m.id==='midori'})); rows.push({name:S.name,v:r.v,me:true}); rows.sort((a,b)=>b.v-a.v);
     const rk=rows.findIndex(x=>x.me); const mr=rows.findIndex(x=>x.mid); S.cupLog.push({y:dateOf(S.t).y,frame:fr.name,rank:rk+1,v:r.v,win:rows[0].me?'me':rows[0].name,midRank:mr<0?0:mr+1,midNpc:mr<0?0:rows.slice(0,mr).filter(x=>!x.me).length+1,midV:mr<0?0:rows[mr].v,top:rows.slice(0,3).map(x=>x.name+':'+x.v).join(',')});
@@ -1222,7 +1228,20 @@ function retireEvent(){
     ()=>{ S.retired=(S.retired||[]).concat([id]); S.retiredT=S.t; if(S.friend) { /* 引退後は交流・イベントから外れる */ } return [{w:'sys',t:`${m.name}さんは、これ以降ゲームに登場しなくなる。`}]; }];
   story('速報',it,()=>render());
 }
-function bubbleT(){ if(S.bubbleT==null) S.bubbleT=BUBBLE_BASE+ri(0,2); return S.bubbleT; } // 3年目9月の第1〜3週のどこかで突然終了
+// KICKバブル判定：3年目9月(116週)→4年目4月→4年目9月→5年目4月… と半年ごと。各月の第1〜3週のどこかで抽選。
+function bbBase(i){ return i%2===0?48*(2+i/2)+20:48*(3+(i-1)/2); }
+function bubbleT(){ if(S.bbIdx==null) S.bbIdx=0; if(S.bubbleT==null) S.bubbleT=bbBase(S.bbIdx)+ri(0,2); return S.bubbleT; }
+function bubbleCheck(){ // 判定週に1回だけ呼ぶ。終了ならtrue。継続なら次の判定週を決めて演出を返す
+  const forced=(S.bbIdx||0)>=BUBBLE_FORCE_IDX;
+  if(forced||Math.random()<BUBBLE_END_P) return null;
+  S.bbIdx=(S.bbIdx||0)+1; S.bubbleT=bbBase(S.bbIdx)+ri(0,2); S.bbCont=(S.bbCont||0)+1;
+  const lines=[
+    [{w:'sys',t:'📈 ……KICKバブルはまだ続いているようだ。'},{w:'chat',t:'まだ祭りは終わらない！'}],
+    [{w:'sys',t:'配信界の熱気は衰えない。バブルはまだ続く…'},{w:'midori',t:'数字が出てる間は、やるだけだ。'}],
+    [{w:'sys',t:'「そろそろバブルも終わりか」という声もあるが、同接はまだ好調だ。'},{w:'chat',t:'まだ行ける行ける'}],
+  ];
+  return pick(lines);
+}
 // ===================== 収益・ショップ・引っ越し・税金 =====================
 // 収益の基本は「同接1人＝10円」。配信した週ごとに 週の同接×10円。好感度(隠し)でサブスク/KICKSが増減。
 const YEN_PER_VIEWER=10;
@@ -1477,7 +1496,7 @@ function render(){
   if(!S) return titleScreen();
   if(S.done) return renderEnding();
   const mj=majorOf(S.t); const d=dateOf(S.t);
-  const nextMj=(()=>{for(let t=S.t;t<TURNS;t++){const m=majorOf(t);if(m)return `${dateStr(t)}：${MAJOR_NAME[m]}`;}return 'なし';})();
+  const nextMj=(()=>{for(let t=S.t;t<Math.min(TURNS,S.t+60);t++){const m=majorOf(t);if(m)return `${dateStr(t)}：${MAJOR_NAME[m]}`;}return 'なし';})();
   const ftCol=S.ft>=80?'var(--r)':S.ft>=60?'var(--y)':'var(--g)';
   const sick=S.sick;
   const memBadge=id=>memIcon(MEM[id],isTag(id)?'tagm':'');
@@ -1536,7 +1555,7 @@ function memberScreen(){
    <div class="small">${esc(m.bio)}</div>${lock?'':`<div class="small">イベント進行：${'★'.repeat(S.chain[m.id])}${'☆'.repeat(3-S.chain[m.id])}${S.chain[m.id]>=3?' → 特殊能力「'+SKILLS[{midori:'ankoku',toro:'natsu',katsuki:'seijitsu',zokkun:'bento',hashimoto:'onsen',mao:'hirameki',ottan:'engine',jingis:'taikyu',temaki:'mura',hossy:'riatotsu',neji:'comment',shimi:'hokuriku',mike:'kaigai',kanata:'tabi'}[m.id]].name+'」':''}</div>`}</div>`).join('')}${back()}`;
 }
 function scheduleScreen(){
-  const rows=[]; for(let t=S.t;t<TURNS;t++){const m=majorOf(t);const d=dateOf(t);const key=`${d.y}-${d.m}-${d.w}`;
+  const rows=[]; for(let t=S.t;t<Math.min(TURNS,S.t+60);t++){const m=majorOf(t);const d=dateOf(t);const key=`${d.y%2}-${d.m}-${d.w}`;
     const fx0=inKickers()?FIXED_EVENTS[key]:SOLO_FIXED[key]; const fx=fx0&&!evRetired(fx0)?fx0:null;
     let label=m?MAJOR_NAME[m]:'';
     if(m && m!=='challenge' && !inKickers()) label+= '（加入後に参加）';
