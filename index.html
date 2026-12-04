@@ -29,7 +29,7 @@ h1,h2,h3{margin:.3em 0}
 .bar>i{display:block;height:100%;background:var(--g)}
 .stat{display:grid;grid-template-columns:5.5em 2.2em 1fr 3em;gap:6px;align-items:center;margin:4px 0}
 .rank{font-weight:900;text-align:center;border-radius:6px;padding:1px 0}
-.rS{background:#ff2bd6;color:#fff}.rA{background:#ff5252;color:#fff}.rB{background:#ff9800;color:#111}.rC{background:#ffd54f;color:#111}.rD{background:#53fc18;color:#111}.rE{background:#4fc3f7;color:#111}.rF{background:#7e8b91;color:#111}.rG{background:#4a5357;color:#ddd}
+.rSSS{background:linear-gradient(90deg,#ffd54f,#ff2bd6,#4fc3f7);color:#111;font-weight:900}.rSS{background:#b300ff;color:#fff}.rS{background:#ff2bd6;color:#fff}.rA{background:#ff5252;color:#fff}.rB{background:#ff9800;color:#111}.rC{background:#ffd54f;color:#111}.rD{background:#53fc18;color:#111}.rE{background:#4fc3f7;color:#111}.rF{background:#7e8b91;color:#111}.rG{background:#4a5357;color:#ddd}
 .cmd{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .cmdbox{background:var(--p2);border:1px solid #2e383c;border-radius:12px;padding:8px}
 .cmdbox h4{margin:0 0 4px;font-size:15px}
@@ -461,7 +461,7 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const fmt=n=>Math.round(n).toLocaleString('ja-JP');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function rankOf(v){return v>=80?'S':v>=70?'A':v>=60?'B':v>=50?'C':v>=40?'D':v>=30?'E':v>=20?'F':'G';}
+function rankOf(v){return v>=105?'SSS':v>=92?'SS':v>=80?'S':v>=70?'A':v>=60?'B':v>=50?'C':v>=40?'D':v>=30?'E':v>=20?'F':'G';}
 function rankApt(v){return v>=4.5?'S':v>=4?'A':v>=3.5?'B':v>=3?'C':v>=2.5?'D':v>=2?'E':v>=1.5?'F':'G';}
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',1600);}
 
@@ -523,7 +523,7 @@ function rmSkill(k){S.skills=S.skills.filter(x=>x!==k);}
 function applyEff(e){
   if(!e) return '';
   const out=[];
-  for(const k of ['kikaku','stamina','talk']) if(e[k]){const b=S[k];S[k]=clamp(S[k]+e[k]*(S.mode==='easy'&&e[k]>0?1.2:1),0,120);out.push(`${STATS[k]}${e[k]>0?'+':''}${Math.round((S[k]-b)*10)/10}`);}
+  for(const k of ['kikaku','stamina','talk']) if(e[k]){const b=S[k];S[k]=clamp(S[k]+e[k]*(S.mode==='easy'&&e[k]>0?1.2:1)*(e[k]>0?Math.max(0.15,statDim(S[k])):1),0,120);out.push(`${STATS[k]}${e[k]>0?'+':''}${Math.round((S[k]-b)*10)/10}`);}
   if(e.irl){S.irl=clamp(S.irl+e.irl,1,5);out.push(`IRL適性${e.irl>0?'+':''}${e.irl}`);}
   if(e.game){S.game=clamp(S.game+e.game,1,5);out.push(`ゲーム適性${e.game>0?'+':''}${e.game}`);}
   if(e.ft){S.ft=clamp(S.ft+e.ft,0,100);out.push(`疲労${e.ft>0?'+':''}${e.ft}`);}
@@ -592,6 +592,9 @@ function raidersFor(inChallenge){ // キッカーズルールに沿ったレイ�
 // 世間の流れ（話題性）: 正=バズ・注目、負=炎上・低調。毎週薄れていく。
 function moodMul(){ return clamp(1+(S.mood||0),0.45,2.4); }
 function moodTag(){ const m=S.mood||0; return m>=0.6?['🔥','話題沸騰中','g']:m>=0.2?['📈','注目され気味','g']:m<=-0.45?['🌧','逆風が強い','r']:m<=-0.15?['📉','やや低調','y']:null; }
+// 能力が高いほど伸びにくい（40超から逓減。50で0.72倍・60で0.44倍・70で0.17倍・76以上は0.07倍）。序盤(3軍入り前後)には影響しない
+function statDim(v){ return v<=40?1:clamp(1-(v-40)/36,0.07,1); }
+const REF_RATE=0.026; // 既存フォロワーからの紹介率（軍による倍率は無し）
 function simStream(h,instr,o={}){
   const ins=Object.assign({},INSTR[instr||'普通に']);
   if(instr==='攻める'&&has('engine')) ins.s=0.95;
@@ -602,6 +605,7 @@ function simStream(h,instr,o={}){
   // 目安: 同接 ≈ フォロワーの15%（フォロワー200で同接30、700で同接100）。企画力で来訪率が少し上下する。
   const conv=(0.138 + S.kikaku/1600)*(1+fam*0.03)*(0.97+(S.hid.charisma-1)*0.15);
   let peak=(floor + S.fol*conv)*COND_MUL[S.cond]*(S.sick&&S.sick.g==='M'?0.7:1)*ins.p*rnd(0.82,1.2)*(o.mul||1)*moodMul();
+  { const q=Math.random(); if(q<0.05) peak*=rnd(1.25,1.8); else if(q<0.09) peak*=rnd(0.6,0.85); } // たまにバズり／不発（平均はほぼ1.0）
   if(o.monthly) peak*=rnd(0.86,1.16); // チャレンジ当日の運（裏被り・配信タイミング）
   if(o.frame==='iezatsu') peak*=0.88+S.talk/400;
   if(o.frame==='kikaku') peak*=0.88+S.kikaku/400;
@@ -651,8 +655,18 @@ function setBest(fid,v,where){
 }
 // イベント(杯戦・GP・リレー)のメンバー同接：公式サイトの実データ(30日平均同接, RANK_DATA)を基準にする。
 // 換算なし（×1.0）。年次成長は0.92→1.0倍（約±8%）と揺らぎ±15%のみ。主人公側の同接計算・昇格基準(3軍100/2軍300/1軍1000)は変更なし。
-function npcBase(m){ const r=(typeof RANK_DATA!=='undefined')&&RANK_DATA.find(x=>x.g===m.id); return r?r.v:m.pw*0.7; }
-function npcScore(m,aff){return npcBase(m)*(0.92+0.08*Math.min(1,S.t/95))*aff*rnd(0.85,1.15);}
+function npcBase(m){ if(m._v!=null) return m._v; const r=(typeof RANK_DATA!=='undefined')&&RANK_DATA.find(x=>x.g===m.id); return r?r.v:m.pw*0.7; }
+// 育成シミュレーションらしい乱数：
+//  ・プレイごとの「調子」(npcForm)：メンバーごとに年度ごとの好調/不調がランダムに決まる（平均は実データ近辺、対数正規σ0.22）
+//  ・イベントごとの当たり外れ：通常は±18%、8%で「バズり」(1.5〜2.8倍)、1.5%で「大バズり」(4〜12倍)、6%で「不発」(0.35〜0.7倍)
+function randn(){ let u=0,v=0; while(!u)u=Math.random(); while(!v)v=Math.random(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+function npcForm(m){ if(!S.npcF) S.npcF={}; const y=Math.floor(S.t/48), k=m.id+'@'+y; if(S.npcF[k]==null){ const prev=y>0&&S.npcF[m.id+'@'+(y-1)]||1; S.npcF[k]=clamp(Math.exp(randn()*0.22)*(0.5+0.5*prev),0.55,1.9); } return S.npcF[k]; }
+function npcLuck(){ const r=Math.random(); if(r<0.015) return rnd(4,12); if(r<0.095) return rnd(1.5,2.8); if(r<0.155) return rnd(0.35,0.7); return clamp(Math.exp(randn()*0.18),0.65,1.5); }
+function extraMembers(n){ // ゲーム外の実メンバー（公式データに載っている3軍・4軍など）を杯の出場者に混ぜる
+  const pool=RANK_DATA.filter(x=>!x.g&&x.v>=100&&x.d>=10).sort(()=>Math.random()-0.5).slice(0,n);
+  return pool.map(x=>({id:'x_'+x.s,name:x.n,irl:3,game:3,_v:x.v}));
+}
+function npcScore(m,aff){return npcBase(m)*(0.92+0.08*Math.min(1,S.t/95))*npcForm(m)*aff*npcLuck();}
 function frameChoice(title,cb,only){ // 種目(配信形式)選び → 指示選び
   return [{w:'me',t:title,choices:FRAMES.filter(f=>!only||only.includes(f.id)).map(f=>({label:`${f.name}（${f.h}時間）`,sub:`${f.desc}／自己ベスト ${S.bests[f.id]?fmt(S.bests[f.id].v)+'人':'---'}`,run:()=>instrChoice(i=>cb(f,i))}))}];
 }
@@ -772,7 +786,7 @@ function doCommand(type,lv,memId){
   const items=[]; let typeMul=1;
   if(type==='rest'||type==='free'||type==='rehab'){ S.streak=0; S.lastType=type; }
   if(type==='rest'){
-    const rec=40+(has('onsen')?15:0)+restBonus(); S.ft=clamp(S.ft-rec,0,100); S.cond=clamp(S.cond+1,0,5); S.restCnt++;
+    const rec=20+(has('onsen')?15:0)+restBonus(); S.ft=clamp(S.ft-rec,0,100); S.cond=clamp(S.cond+1,0,5); S.restCnt++;
     if(S.sick){S.sick.w--;}
     typeMul=0.3;
     items.push({w:'me',t:pick(['今日は配信を休んでしっかり寝よう。','たまには何もしない日も大事だ。','ゆっくりお風呂に入って休んだ。'])},{w:'sys',t:`【疲労-${rec}　調子 ${COND[S.cond]}${restBonus()?'　'+houseOf().name+'でぐっすり休めた':''}】`});
@@ -795,7 +809,7 @@ function doCommand(type,lv,memId){
     if(type==='talk'&&has('seijitsu')) g*=1.2; if(type==='kikaku'&&has('hirameki')) g*=1.2; if(type==='stamina'&&has('taikyu')) g*=1.2;
     g*=1+0.15*tags.length; const combo=tags.length>=2; if(combo) g*=1.5;
     if(S.ft>70) g*=0.75;
-    g*=(1-S[type]/170)*rnd(0.85,1.15); g=Math.max(0.3,g);
+    g*=(1-S[type]/170)*statDim(S[type])*rnd(0.85,1.15); g=Math.max(0.1,g);
     S[type]=clamp(S[type]+g,0,120);
     const ftAdd=practiceFatigue(type,L); S.ft=clamp(S.ft+ftAdd,0,100);
     here.forEach(id=>S.friend[id]=clamp(S.friend[id]+7+(combo&&isTag(id)?3:0),0,100));
@@ -825,10 +839,10 @@ function weeklyFollowers(typeMul){
   let gain=0, raid=0;
   if(kind==='stream'||kind==='rehab'){
     const P=S.kikaku+S.talk*0.8+S.stamina*0.5;
-    const gunMul={5:1,4:1,3:1.15,2:1.4,1:1.8}[S.gun];
+    const gunMul=1; // 所属軍による倍率は撤廃（軍は昇格基準があるだけ）
     const tm=kind==='stream'?1:0.5;
     // 基礎の新規フォロワー + 既存フォロワーからの紹介（フォロワーが増えるほど伸びやすい）
-    gain=((4.0 + P/3.9)*COND_MUL[S.cond]*S.hid.charisma*gunMul*rnd(0.8,1.2) + S.fol*0.022*COND_MUL[S.cond]*gunMul)*tm*1.25;
+    gain=((4.0 + P/3.9)*COND_MUL[S.cond]*S.hid.charisma*gunMul*rnd(0.8,1.2) + S.fol*REF_RATE*COND_MUL[S.cond]*gunMul)*tm*1.25;
     gain*=clamp(1+mood*0.4,0.6,1.5);
     if(has('mura'))gain*=1.1; if(has('kaigai'))gain*=1.1;
     if(S.ft>=80) gain*=0.7; // 疲れて配信の質が落ちる
@@ -975,9 +989,10 @@ function mjGP(){ // GP → 遠征IRL GP
 function mjCup(){ // インカレ → キッカーズ杯
   return [{w:'midori',t:'キッカーズ杯だ。メンバー同士で同接を競う。数字が全てだからな。'},...frameChoice('どの種目（配信形式）にエントリーする？',(fr,ins)=>{
     const r=simStream(fr.h,ins,{frame:fr.id,mul:1.1}); const g=streamAfter(r,fr.h,ins); const nb=setBest(fr.id,r.v,dateStr(S.t)+' キッカーズ杯');
-    const ids=LIVE().slice().sort(()=>Math.random()-0.5).slice(0,7);
-    const rows=ids.map(m=>({name:m.name,v:Math.round(npcScore(m,1)),me:false})); rows.push({name:S.name,v:r.v,me:true}); rows.sort((a,b)=>b.v-a.v);
-    const rk=rows.findIndex(x=>x.me); S.cupLog.push({y:dateOf(S.t).y,frame:fr.name,rank:rk+1,v:r.v});
+    const live=LIVE().slice().sort(()=>Math.random()-0.5); const cap=live.find(m=>m.id==='midori');
+    const ids=[...(cap?[cap]:[]),...live.filter(m=>m!==cap).slice(0,5),...extraMembers(2)]; // 緑は毎回出場＋メンバー5人＋ゲーム外の実メンバー2人
+    const rows=ids.map(m=>({name:m.name,v:Math.round(npcScore(m,1)),me:false,mid:m.id==='midori'})); rows.push({name:S.name,v:r.v,me:true}); rows.sort((a,b)=>b.v-a.v);
+    const rk=rows.findIndex(x=>x.me); const mr=rows.findIndex(x=>x.mid); S.cupLog.push({y:dateOf(S.t).y,frame:fr.name,rank:rk+1,v:r.v,win:rows[0].me?'me':rows[0].name,midRank:mr<0?0:mr+1,midNpc:mr<0?0:rows.slice(0,mr).filter(x=>!x.me).length+1,midV:mr<0?0:rows[mr].v,top:rows.slice(0,3).map(x=>x.name+':'+x.v).join(',')});
     S.hist.push({t:S.t,kind:'キッカーズ杯',frame:fr.name,v:r.v,gun:S.gun,rank:rk+1});
     const a=[{w:'sys',html:resultHtml(r,`キッカーズ杯 ${fr.name}`)},{w:'sys',html:`<table><tr><th>順位</th><th>配信者</th><th>同接</th></tr>${rows.map((x,i)=>`<tr style="${x.me?'color:var(--g);font-weight:900':''}"><td>${i+1}</td><td>${esc(x.name)}</td><td>${fmt(x.v)}</td></tr>`).join('')}</table><div class="note">※この大会のメンバーの数値は、公式の実データ（30日平均同接）を基準に、日ごとの揺らぎと種目の得意不得意を加えた架空の結果で、実際の同接ではありません（実際の数値は「閲覧ランキング」を参照）</div>`}];
     if(nb) a.push({w:'sys',t:`★ ${fr.name}の自己ベスト更新！`});
@@ -1324,7 +1339,7 @@ function ending(){
   ensureMoney();
   const best=Math.max(0,...Object.values(S.bests).map(b=>b.v));
   let tier, title, lines;
-  if(S.gun===1&&best>=3000){tier='S';title='キッカーズの顔、最後の1軍';lines=[['midori','お前の数字は、最後まで本物だった。……数字が全てだと言ってきたが、お前の数字には負けたよ。']];}
+  if(S.gun===1&&best>=6000){tier='S';title='キッカーズの顔、最後の1軍';lines=[['midori','お前の数字は、最後まで本物だった。……数字が全てだと言ってきたが、お前の数字には負けたよ。']];}
   else if(S.gun===1){tier='A';title='1軍の配信者';lines=[['midori','1軍で最後まで戦い抜いたな。お前と配信できて良かったよ。']];}
   else if(S.gun===2){tier='B';title='2軍の有望株';lines=[['hashimoto','2軍監督として言う。お前はどこへ行ってもやっていける。']];}
   else if(S.gun===3){tier='C';title='3軍の一員';lines=[['jingis','3軍でよく頑張った！お前の根性は本物だ！']];}
