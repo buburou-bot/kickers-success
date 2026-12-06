@@ -2466,6 +2466,8 @@ function pwRaidBlock(inChallenge){
   if(S.gun===1&&inChallenge) return {k:'chal',why:'第26条：500人チャレンジ中'};
   return null;
 }
+// 画面に出すのは「キッカーズ所属(3軍/2軍/1軍)で禁止中」の場合だけ。未所属(第8条)・ユキッカーズ所属中は、禁止でも表示しない。判定そのもの(pwRaidBlock/raidersFor)は変えない。
+function pwRaidBadge(inChallenge){ const b=pwRaidBlock(inChallenge); return b&&inKickers()&&!inYuki()?b:null; }
 function raidersFor(inChallenge){ // キッカーズルールに沿ったレイド
   if(pwRaidBlock(inChallenge)) return []; // 禁止条件は pwRaidBlock に集約（週画面の「🚫レイド禁止中」バッジと同じ判定）
   let c=LIVE().filter(m=>S.friend[m.id]>=50);
@@ -2892,7 +2894,7 @@ function pwWeek(){
      <span class="lvb">練習レベル${L}<em>${pwLvDots(L)}</em>${L<B?'<u>疲労ぎみ↓</u>':''}</span></button>`; }).join('');
   const abil=keys.map(k=>`<div class="ab"><span class="nm">${STATS[k]}</span><span class="rk rank r${rankOf(S[k])}">${rankOf(S[k])}</span><div class="bar"><i style="width:${Math.min(100,S[k]/1.2)}%"></i></div><b>${Math.floor(S[k])}</b><span class="lvl">練習Lv${pwAutoLv(k)}</span></div>`).join('');
   const mtxt=s=>`<div class="pw2-row"><span>${s[0]}</span><b>${s[1]}</b></div>`;
-  const rblk=pwRaidBlock(majorOf(S.t)==='challenge'); // 1軍の500人チャレンジは同接チャレンジの週
+  const rblk=pwRaidBadge(majorOf(S.t)==='challenge'); // 1軍の500人チャレンジは同接チャレンジの週
   const rk=pwRoomKey(); const roomNew=!!(PW.roomSnap&&PW.roomSnap.slot===S.slot&&PW.roomSnap.key!==rk); PW.roomSnap={slot:S.slot,key:rk};
   $('#app').innerHTML=`
   <div class="pw2">
