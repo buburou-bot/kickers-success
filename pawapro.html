@@ -247,6 +247,13 @@ html:has(.pw2),body:has(.pw2){background:#0c1f4a fixed}
 #pwRev .sm{font-size:12px;margin:2px 0}
 #pwRev .rvpre{background:#fff4d6;border:2px solid #f0b429;border-radius:10px;padding:5px 8px;font-size:12px;font-weight:700;color:#7a4a00;margin:2px 0 6px}
 #pwRev .sm.pre{font-weight:800;color:#7a4a00}
+
+/* イベント中のメンバー胸像（主人公の代わりに出す）。リストのアイコンは .pw-face img 済み */
+.pw2-scene .hero{display:none}
+.pw2-scene .pw-bust{position:absolute;left:5%;bottom:2px;width:44%;max-width:210px;height:80%;z-index:2;pointer-events:none;
+  background:linear-gradient(#eef6ff,#d4e3f7);border:4px solid var(--navy);border-radius:20px;overflow:hidden;box-shadow:0 4px 0 rgba(10,26,64,.35)}
+.pw2-scene .pw-bust img{width:100%;height:100%;object-fit:cover;object-position:center 18%;display:block}
+@media(max-width:460px){.pw2-scene .pw-bust{width:46%;max-width:180px;height:76%}}
 </style>
 </head>
 <body>
@@ -2603,6 +2610,14 @@ function pwRivalOk(){ return !!(S&&inKickers()&&!inYuki()&&(S.chain.pwRival||0)<
 function pwRivalFire(){ if(!pwRivalOk()) return false; const ev=PW_RIVAL[S.chain.pwRival||0]; S.chain.pwRival=(S.chain.pwRival||0)+1; story(ev.title,evItems(ev),()=>render()); return true; }
 const _pwLeaderCheck=leaderCheck;
 leaderCheck=function(){ if(pwRivalOk()&&Math.random()<0.25) return pwRivalFire(); return _pwLeaderCheck(); };
+
+// メンバーイラスト（パワプロ版だけ。art/ は pawapro.html と同じ場所に置く。ホッシーと黒澤は入れない）
+const PW_ART={midori:'midori',toro:'toro',katsuki:'katsuki',zokkun:'zokkun',hashimoto:'hashimoto',mao:'mao',ottan:'ottan',jingis:'jingis',temaki:'temaki',kofunaba:'kofunaba',yamaoka:'yamaoka',y_yuki:'yuki',y_nemuko:'nemuko'};
+const PW_ART_DIR='art/';
+function pwArtIcon(id){ return PW_ART[id]?PW_ART_DIR+PW_ART[id]+'_icon.webp':''; }
+function pwArtBust(id){ return PW_ART[id]?PW_ART_DIR+PW_ART[id]+'_bust.webp':''; }
+function pwApplyArt(){ for(const id of Object.keys(PW_ART)){ if(MEM[id]) MEM[id].image=pwArtIcon(id); } }
+pwApplyArt();
 // ===================== 標準画面のUI部品（DOM描画。ロジックは engine.js 側） =====================
 // パワプロ風版は ui_pawa.js でここの UIR・render・titleScreen などを差し替える。
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',1600);}
@@ -2867,9 +2882,16 @@ function pwFace(m,cls){
   return `<span class="pw-face ${cls||''}" title="${esc(m.name)}" style="--c:${m.col}33;border-color:${m.col==='#53fc18'?'#14284b':m.col}">${inner}</span>`;
 }
 const pwMe=()=>({name:S?S.name:'あなた',emo:'🎮',col:'#53fc18',image:PLAYER_IMAGE});
+function memIcon(m,cls=''){ // パワプロ版：主人公のアバターは出さない。メンバーはイラストがあればそれを使う
+  if(!m) return '';
+  if(m.emo==='🎮') return '';
+  const inner=m.image?`<img src="${esc(m.image)}" alt="${esc(m.name)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:m.emo;
+  return `<span class="mem ${cls}" style="border-color:${m.col};background:${m.col}22" title="${esc(m.name)}">${inner}</span>`;
+}
+
 function pwWho(w){
   if(w==='sys'||!w) return '';
-  if(w==='me'){ const m=pwMe(); return `${pwFace(m)}<span class="pw-name">${esc(m.name)}</span>`; }
+  if(w==='me'){ return `<span class="pw-name">${esc(S?S.name:'あなた')}</span>`; } // 主人公の姿は出さない
   if(w==='chat') return `${pwFace({name:'コメント欄',emo:'💬',col:'#8aa0c0'})}<span class="pw-name">コメント欄</span>`;
   const m=MEM[w]; if(!m) return `<span class="pw-name">${esc(w)}</span>`;
   return `${pwFace(m)}<span class="pw-name" style="background:${m.col==='#53fc18'?'#14284b':m.col}">${esc(m.name)}</span>`;
@@ -2889,7 +2911,7 @@ function pwPopFrom(text){
 function pwAdvance(next,tok){ if(PW.tok!==tok) return; PW.tok++; next(); }
 Object.assign(UIR,{
   open(title){ $('#story').classList.add('on'); $('#stitle').textContent=title||''; },
-  close(){ $('#story').classList.remove('on'); PW.tok++; },
+  close(){ $('#story').classList.remove('on'); PW.tok++; if(typeof pwShowBust==='function') pwShowBust(null); },
   title(t){ $('#stitle').textContent=t||''; },
   choices(it,pick){
     PW.tok++; const win=document.querySelector('.pw-win'); win.onclick=null; win.style.cursor='default'; win.classList.toggle('nowho',!(it.w||'me'));
@@ -2897,11 +2919,13 @@ Object.assign(UIR,{
     const box=$('#stext');
     box.innerHTML=(it.t?esc(it.t)+'<br>':'')+it.choices.map((c,i)=>`<button class="btn choice ${c.dis?'dis':''}" data-c="${i}">${esc(c.label)}${c.sub?`<br><span class="small">${esc(c.sub)}</span>`:''}</button>`).join('');
     $('#swho').innerHTML=pwWho(it.w||'me');
+    if(typeof pwShowBust==='function') pwShowBust(it.w);
     box.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>pick(+b.dataset.c));
   },
   line(it,next){
     const win=document.querySelector('.pw-win'); const tok=++PW.tok;
     $('#swho').innerHTML=pwWho(it.w); win.classList.toggle('nowho',!pwWho(it.w));
+    if(typeof pwShowBust==='function') pwShowBust(it.w);
     $('#stext').innerHTML=it.html?it.html:`<span class="${it.w==='sys'?'sys':''}">${esc(it.t)}</span>`;
     if(it.t&&it.w==='sys') pwPopFrom(it.t);
     $('#snext').innerHTML=`<button class="btn pri" id="nextBtn" type="button">${it.html?'次へ ▶':'▼ 次へ'}</button>`;
@@ -2959,28 +2983,16 @@ function pwTrain(t){ // 練習：強度を自動で決めて実行。基本の�
 }
 
 // ---- 週画面（スマホ縦の「育成画面」風：上＝残り週・日付・体力、中央＝背景シーンと主人公・能力パネル、下＝大きな丸コマンド） ----
-function pwHero(){
-  const c=S.cond, sick=!!S.sick, skin=sick?'#e9d3c4':'#ffd9b3';
-  const mouth=c>=4?'M47 85 Q60 99 73 85 Z':c===3?'M50 87 L70 87':'M48 92 Q60 80 72 92';
-  const img=PLAYER_IMAGE?`<img src="${esc(PLAYER_IMAGE)}" alt="" style="width:100%;height:100%;object-fit:cover">`:null;
-  if(img) return `<div class="hero">${img}</div>`;
-  return `<svg class="hero" viewBox="0 0 120 172" aria-hidden="true">
-   <ellipse cx="60" cy="168" rx="38" ry="5" fill="rgba(0,0,0,.22)"/>
-   <path d="M20 172 C20 124 38 110 60 110 C82 110 100 124 100 172 Z" fill="#ff7a00" stroke="#14284b" stroke-width="4"/>
-   <path d="M48 112 Q60 128 72 112" fill="none" stroke="#14284b" stroke-width="4"/>
-   <rect x="49" y="98" width="22" height="16" rx="7" fill="${skin}" stroke="#14284b" stroke-width="3"/>
-   <circle cx="60" cy="66" r="36" fill="${skin}" stroke="#14284b" stroke-width="4"/>
-   <path d="M23 66 C18 28 52 18 63 21 C86 21 103 40 97 66 C91 50 78 43 60 45 C44 45 30 52 23 66Z" fill="#2b2f4a" stroke="#14284b" stroke-width="3"/>
-   <circle cx="46" cy="72" r="4.6" fill="#14284b"/><circle cx="74" cy="72" r="4.6" fill="#14284b"/>
-   <circle cx="42" cy="78" r="5" fill="#ff9aa8" opacity=".55"/><circle cx="78" cy="78" r="5" fill="#ff9aa8" opacity=".55"/>
-   <path d="${mouth}" fill="${c>=4?'#fff':'none'}" stroke="#14284b" stroke-width="3" stroke-linecap="round"/>
-   <path d="M21 68 C16 22 104 22 99 68" fill="none" stroke="#14284b" stroke-width="6" stroke-linecap="round"/>
-   <rect x="13" y="60" width="13" height="24" rx="6" fill="#ffe14d" stroke="#14284b" stroke-width="3"/>
-   <path d="M22 84 C26 100 40 100 50 96" fill="none" stroke="#14284b" stroke-width="3.5" stroke-linecap="round"/><circle cx="53" cy="96" r="4.5" fill="#14284b"/>
-   ${sick?'<path d="M92 42 q4 8 0 12 q-4 -4 0 -12z" fill="#7fc8ff"/>':''}
-  </svg>`;
+function pwShowBust(w){
+  const sc=document.querySelector('.pw2-scene'); if(!sc) return;
+  let el=document.getElementById('pwBust');
+  const src=(w&&typeof pwArtBust==='function')?pwArtBust(w):'';
+  if(!src){ if(el) el.remove(); return; }
+  const m=MEM[w];
+  if(!el){ el=document.createElement('div'); el.id='pwBust'; el.className='pw-bust'; sc.appendChild(el); }
+  el.innerHTML=`<img src="${esc(src)}" alt="${esc(m?m.name:'')}">`;
 }
-
+function pwHero(){ return ''; } // 主人公の姿は出さない
 function pwNextMajorWeeks(){ for(let t=S.t;t<Math.min(TURNS,S.t+60);t++){ const m=majorOf(t); if(m) return {n:t-S.t,name:MAJOR_NAME[m],ic:MAJOR_ICON[m]}; } return null; }
 function pwNextMajor(){ const x=pwNextMajorWeeks(); if(!x) return 'なし'; for(let t=S.t;t<S.t+60;t++){ const m=majorOf(t); if(m) return `${dateStr(t)}：${MAJOR_NAME[m]}`; } return 'なし'; }
 function pwStat(k,snap){ const v=S[k], r=rankOf(v); const dv=snap?Math.round((v-snap[k])*10)/10:0;
