@@ -2573,6 +2573,36 @@ function pwEnsureFriends(){
 }
 const _pwLIVE=LIVE;
 LIVE=function(){ pwEnsureFriends(); return _pwLIVE(); };
+
+// やまおか×みなみの魔王：配信上の因縁を扱った交流（キッカーズ所属中だけ）。実在の口論や非難は使わず、軽いライバル雑談と企画対決にとどめる。
+const PW_RIVAL=[
+ {title:'因縁のふたり',
+  lines:[['sys','キッカーズの控室で、やまおかさんとみなみの魔王さんが顔を合わせた。どうも、配信での因縁があるらしい。'],
+         ['yamaoka','おっと、みなみの魔王か。俺はお前の風下には立たないからな。'],
+         ['mao','なんだよ、またライバルぶって。面白い企画なら乗ってやるぜ！'],
+         ['sys','ふたりの間に、なんとなく火花が散っている。']],
+  eff:{f:{yamaoka:2,mao:2}}},
+ {title:'企画で決着？',
+  lines:[['mao','じゃあ配信で勝負だ。ネタで来いよ、やまおか！'],
+         ['yamaoka','雑談で充分だ。数字で話せばいい。'],
+         ['sys','ふたりから、ちょっと意見を求められた。']],
+  choices:[
+    {label:'やまおかさんの味方をする', lines:[['yamaoka','そうだろう。雑談で勝負すればいい。'],['mao','好きにしろって。まあ、見ててやるぜ。']], eff:{talk:2,f:{yamaoka:8,mao:1}}},
+    {label:'みなみの魔王さんの味方をする', lines:[['mao','だろう？面白いことを考えりゃいいんだよ。'],['yamaoka','…好きにしろよ。俺は雑談でやる。']], eff:{kikaku:2,f:{mao:8,yamaoka:1}}},
+    {label:'ふたりの間に入る', lines:[['me','対決するなら、ルールを決めて楽しみましょうよ。'],['mao','仲裁かよ…まあ、面白けりゃいいぜ。'],['yamaoka','…悪くないな。']], eff:{talk:2,f:{yamaoka:5,mao:5}}},
+    {label:'これ、企画にしたら面白そう', lines:[['me','因縁対決の配信、視聴者も喜びそうです！'],['mao','それ、面白いじゃねえか！'],['yamaoka','雑談でも、企画でも、数字は出るだろ。'],['sys','リスナーが盛り上がり始めた！']], eff:{kikaku:3,fol:25,f:{yamaoka:4,mao:4}}}
+  ]},
+ {title:'対決は配信で',
+  lines:[['sys','結局、決着は配信の企画でつけることになった。'],
+         ['mao','気ままに面白いこと、考えていくぜ！'],
+         ['yamaoka','雑談で待ってるよ。また見に来いよ。'],
+         ['sys','仲は相変わらずらしいが、リスナーは楽しそうだった。']],
+  eff:{talk:1,kikaku:1,f:{yamaoka:4,mao:4}}}
+];
+function pwRivalOk(){ return !!(S&&inKickers()&&!inYuki()&&(S.chain.pwRival||0)<3&&!retiredIds().includes('yamaoka')&&!retiredIds().includes('mao')); }
+function pwRivalFire(){ if(!pwRivalOk()) return false; const ev=PW_RIVAL[S.chain.pwRival||0]; S.chain.pwRival=(S.chain.pwRival||0)+1; story(ev.title,evItems(ev),()=>render()); return true; }
+const _pwLeaderCheck=leaderCheck;
+leaderCheck=function(){ if(pwRivalOk()&&Math.random()<0.25) return pwRivalFire(); return _pwLeaderCheck(); };
 // ===================== 標準画面のUI部品（DOM描画。ロジックは engine.js 側） =====================
 // パワプロ風版は ui_pawa.js でここの UIR・render・titleScreen などを差し替える。
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',1600);}
