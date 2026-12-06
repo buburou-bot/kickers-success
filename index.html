@@ -588,6 +588,10 @@ function applyEff(e){
   if(e.fol){const v=Math.round(e.fol*S.hid.charisma);S.fol=Math.max(0,S.fol+v);out.push(`フォロワー${v>0?'+':''}${fmt(v)}`);}
   if(e.folp){const v=Math.round(S.fol*e.folp);S.fol=Math.max(0,S.fol+v);out.push(`フォロワー${v>0?'+':''}${fmt(v)}`);}
   if(e.f && inCrew()) for(const id in e.f){const dv=addFriend(id,e.f[id]);out.push(`${MEM[id].name}の友好度${dv>0?'+':''}${dv}`);}
+  if(e.yen){ const t=evYen(e.yen); if(t) out.push(t); }
+  if(e.brk){ const t=evBreak(e.brk); if(t) out.push(t); }
+  if(e.anti){ S.anti=(S.anti||0)+e.anti; out.push('アンチが増えた'); }
+  if(e.subdb){ S.subDebuff=Math.max(S.subDebuff||0,e.subdb); out.push('サブスク・投げ銭が一時的に減少'); }
   if(e.like){ if(typeof addLike==='function') addLike(e.like); }
   if(e.mood){S.mood=(S.mood||0)+e.mood;out.push(e.mood>0?'話題性UP':'同接が伸びにくくなった');}
   if(e.raidBan){S.raidBan=Math.max(S.raidBan,e.raidBan);out.push(`${e.raidBan}週間レイド禁止`);}
@@ -631,6 +635,7 @@ function step(){
 function effItem(e){return [()=>{const s=applyEff(e);return s?[{w:'sys',t:'【'+s+'】'}]:[];}];}
 function toItems(lines,eff){const a=(lines||[]).map(([w,t])=>({w,t}));if(eff)a.push(...effItem(eff));return a;}
 function evItems(ev){ // イベント定義→アイテム列
+  ev=evResolve(ev);
   const a=[{title:ev.title}].concat((ev.lines||[]).map(([w,t])=>({w,t})));
   if(ev.choices) a.push({choices:ev.choices});
   if(ev.eff) a.push(...effItem(ev.eff));
@@ -910,7 +915,7 @@ function doCommand(type,lv,memId){
     const rec=Math.round((REST_BASE+(has('onsen')?15:0)+restBonus())*(S.diab?0.6:1)); S.ft=clamp(S.ft-rec,0,100); S.cond=clamp(S.cond+1,0,5); S.restCnt++;
     if(S.sick){S.sick.w--;}
     typeMul=0.3;
-    items.push({w:'me',t:pick(['今日は配信を休んでしっかり寝よう。','たまには何もしない日も大事だ。','ゆっくりお風呂に入って休んだ。'])},{w:'sys',t:`【疲労-${rec}　調子 ${COND[S.cond]}${restBonus()?'　'+houseOf().name+'でぐっすり休めた':''}】`});
+    items.push({w:'me',t:pick(['今日は配信を休んでしっかり寝よう。','たまには何もしない日も大事だ。','ゆっくりお風呂に入って休んだ。','昼まで寝て、好きなものを食べて過ごした。','スマホも触らず、のんびり読書した。','溜まっていた洗濯と掃除を片づけて、早めに寝た。','推しの配信を、いち視聴者として楽しんだ。'])},{w:'sys',t:`【疲労-${rec}　調子 ${COND[S.cond]}${restBonus()?'　'+houseOf().name+'でぐっすり休めた':''}】`});
     if(has('neochi')&&Math.random()<0.25){rmSkill('neochi');items.push({w:'sys',t:'生活リズムが整い「寝落ち癖」が治った！'});}
   } else if(type==='rehab'){
     S.ft=clamp(S.ft-20,0,100); if(S.sick)S.sick.w--; const g=0.8*S.hid.gt; S.talk=clamp(S.talk+g,0,120); typeMul=0.5;
@@ -920,7 +925,7 @@ function doCommand(type,lv,memId){
     if(memId){ const m=MEM[memId]; const fd=addFriend(memId,15);
       items.push({w:'me',t:`${m.name}さんと遊びに行った。`},{w:memId,t:memSay(m)},{w:'sys',t:`【${m.name}の友好度+${fd}　疲労-15　調子 ${COND[S.cond]}】`});
       const ch=chainFor(memId); if(ch&&Math.random()<0.65) items.push(...ch);
-    } else items.push({w:'me',t:'ひとりで街をぶらぶらした。'},{w:'sys',t:`【疲労-15　調子 ${COND[S.cond]}】`});
+    } else items.push({w:'me',t:pick(['ひとりで街をぶらぶらした。','ひとりで喫茶店に入って、ゆっくりコーヒーを飲んだ。','ひとりで本屋と家電量販店をはしごした。','ひとりで公園のベンチに座って、ぼーっと空を眺めた。','ひとりでゲームセンターに寄って、気分転換した。'])},{w:'sys',t:`【疲労-15　調子 ${COND[S.cond]}】`});
   } else { // 練習
     const tr=TRAIN[type]; const L=lv;
     S.streak=(S.lastType===type)?(S.streak||0)+1:1; S.lastType=type;
@@ -994,22 +999,22 @@ function worldEvents(kind){
   const hit=p=>{ if(r>=a&&r<a+p){a+=p;return true;} a+=p; return false; };
   if(hit(pBuzz)){
     const m=rnd(0.5,1.2); S.mood=(S.mood||0)+m; const v=Math.round(S.fol*rnd(0.06,0.14)+ri(1,3)); S.fol+=v; S.fade=(S.fade||0)+Math.round(v*0.35);
-    it.push({w:'sys',t:pick(['★ 切り抜きがSNSで拡散された！同接もフォロワーも一気に伸びている。','★ 配信の一場面が話題になり、新規さんが押し寄せている！'])},{w:'chat',t:pick(['切り抜きから来ました','話題になってたから見に来た','初見です'])},{w:'sys',t:`【フォロワー +${fmt(v)}　話題性UP🔥】（盛り上がりは少しずつ落ち着いていく）`});
+    it.push({w:'sys',t:pick(['★ 切り抜きがSNSで拡散された！同接もフォロワーも一気に伸びている。','★ 配信の一場面が話題になり、新規さんが押し寄せている！','★ 他の配信者が配信を紹介してくれた！ 見に来る人が急に増えている。','★ ネットの記事で取り上げられ、アクセスが急増している！','★ 何気ない一言がミーム化して、SNSで広まっている！'])},{w:'chat',t:pick(['切り抜きから来ました','話題になってたから見に来た','初見です','TLで流れてきて気になった','あの人の配信ってここ？'])},{w:'sys',t:`【フォロワー +${fmt(v)}　話題性UP🔥】（盛り上がりは少しずつ落ち着いていく）`});
   } else if(hit(pTrend)){
     const m=rnd(0.2,0.5); S.mood=(S.mood||0)+m; const v=Math.round(S.fol*rnd(0.02,0.04)+ri(0,2)); S.fol+=v;
-    it.push({w:'sys',t:'★ 配信しているジャンルが流行りだした。いつもより人が集まっている。'},{w:'sys',t:`【フォロワー +${fmt(v)}　話題性UP📈】`});
+    it.push({w:'sys',t:pick(['★ 配信しているジャンルが流行りだした。いつもより人が集まっている。','★ いまやっているゲームが急に話題になり、検索から人が流れてきている。','★ ちょうど配信内容が世間の流行とかみ合った。コメントの数がいつもより多い。','★ 有名配信者が同じゲームを始めた影響で、関連枠をのぞく人が増えている。'])},{w:'sys',t:`【フォロワー +${fmt(v)}　話題性UP📈】`});
   } else if(hit(pUra)){
     S.mood=(S.mood||0)-rnd(0.15,0.3);
-    it.push({w:'sys',t:'★ 同じ時間に人気配信者の大型配信が重なった…。今週は裏が強すぎて見に来る人が少ない。'},{w:'sys',t:'【今週は同接が伸びにくい📉】'});
+    it.push({w:'sys',t:pick(['★ 同じ時間に人気配信者の大型配信が重なった…。今週は裏が強すぎて見に来る人が少ない。','★ 大型の公式イベント配信とかぶってしまった…。みんなそっちを見ているようだ。','★ 人気の大会が同時開催されていた…。今週は視聴者がそちらに流れている。'])},{w:'sys',t:'【今週は同接が伸びにくい📉】'});
   } else if(hit(pAcc)){
     S.mood=(S.mood||0)-rnd(0.3,0.5); const v=Math.min(S.fol,Math.round(S.fol*rnd(0.01,0.03))); S.fol-=v;
-    it.push({w:'sys',t:pick(['★ 配信事故！音声が出ないまま30分気づかなかった…。','★ 配信事故！ゲーム画面の映り込みでコメント欄がざわついた…。'])},{w:'sys',t:`【フォロワー -${fmt(v)}　同接ダウン📉】`});
+    it.push({w:'sys',t:pick(['★ 配信事故！音声が出ないまま30分気づかなかった…。','★ 配信事故！ゲーム画面の映り込みでコメント欄がざわついた…。','★ 配信事故！ゲーム音が大きすぎて、BGMが割れてしまった…。','★ 配信事故！カメラの映り込みで、部屋の中が少し見えてしまった…。','★ 配信事故！ソフトの設定ミスで、画面が真っ黒なまま十数分配信していた…。'])},{w:'sys',t:`【フォロワー -${fmt(v)}　同接ダウン📉】`});
   } else if(hit(pFlame)){
     S.mood=(S.mood||0)-rnd(0.55,0.85); const v=Math.min(S.fol,Math.round(S.fol*rnd(0.04,0.09))); S.fol-=v;
-    it.push({w:'sys',t:'★ 発言の一部が切り取られて炎上気味に…。コメント欄が荒れている。'},{w:'chat',t:'ちょっと言い方どうなの'},{w:'sys',t:`【フォロワー -${fmt(v)}　同接ダウン🌧】（しばらく様子を見て、休むと落ち着きやすい）`});
+    it.push({w:'sys',t:pick(['★ 発言の一部が切り取られて炎上気味に…。コメント欄が荒れている。','★ 他の配信者に対する発言が誤解され、批判的なコメントが増えている…。','★ 過去の発言が掘り返されて、SNSで叩かれ始めている…。','★ 何気ない冗談が不謹慎だと受け取られ、炎上気味になっている…。'])},{w:'chat',t:pick(['ちょっと言い方どうなの','それはどうかと思う','切り抜きだけ見たら印象悪い','ファンやめるかも'])},{w:'sys',t:`【フォロワー -${fmt(v)}　同接ダウン🌧】（しばらく様子を見て、休むと落ち着きやすい）`});
   } else if(hit(pManneri)){
     S.mood=(S.mood||0)-rnd(0.15,0.3); const v=Math.min(S.fol,Math.round(S.fol*rnd(0.01,0.025)+ri(0,2))); S.fol-=v;
-    it.push({w:'sys',t:'★ 同じ練習ばかりでマンネリ気味。リスナーが少し飽きてきたようだ…。'},{w:'sys',t:`【フォロワー -${fmt(v)}　新しいことをやると戻りやすい】`});
+    it.push({w:'sys',t:pick(['★ 同じ練習ばかりでマンネリ気味。リスナーが少し飽きてきたようだ…。','★ 配信の流れがいつも同じになってきた。「またこれか」というコメントが増えた…。','★ 新鮮味がなくなってきたのか、常連の反応が薄くなってきた…。'])},{w:'sys',t:`【フォロワー -${fmt(v)}　新しいことをやると戻りやすい】`});
     S.streak=0;
   }
   return it;
@@ -1318,9 +1323,10 @@ function retiredIds(){ return (S&&S.retired)||[]; }
 function LIVE(){ const r=retiredIds(); return (S&&S.team==='yuki'?YMEMBERS.filter(m=>YCREW.includes(m.id)&&(m.id!=='y_shinji'||S.shinjiMoved)):MEMBERS).filter(m=>!r.includes(m.id)); }
 function evMemberIds(ev){ const ids=new Set(); if(!ev) return ids;
   if(ev.who&&MEM[ev.who]) ids.add(ev.who);
-  const scan=(lines)=>(lines||[]).forEach(l=>{ if(l&&MEM[l[0]]) ids.add(l[0]); });
-  scan(ev.lines); (ev.choices||[]).forEach(c=>{ scan(c.lines); if(c.eff&&c.eff.f) Object.keys(c.eff.f).forEach(k=>MEM[k]&&ids.add(k)); });
-  if(ev.eff&&ev.eff.f) Object.keys(ev.eff.f).forEach(k=>MEM[k]&&ids.add(k));
+  const scan=(lines)=>(Array.isArray(lines)?lines:[]).forEach(l=>{ if(l&&MEM[l[0]]) ids.add(l[0]); });
+  const one=o=>{ scan(o.lines); (o.choices||[]).forEach(c=>{ scan(c.lines); if(c.eff&&c.eff.f) Object.keys(c.eff.f).forEach(k=>MEM[k]&&ids.add(k)); });
+    if(o.eff&&o.eff.f) Object.keys(o.eff.f).forEach(k=>MEM[k]&&ids.add(k)); };
+  one(ev); (ev.vars||[]).forEach(one);
   return ids; }
 function evRetired(ev){ const r=retiredIds(); if(!r.length) return false; for(const id of evMemberIds(ev)) if(r.includes(id)) return true; return false; }
 function retireEvent(){
@@ -1503,6 +1509,333 @@ function shopScreen(){
   $('#app').querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const e=EQUIP.find(x=>x.id===b.dataset.buy);const nx=e.lv[equipLv(e.id)];if(!nx)return;if(S.money<nx.p)return toast('お金が足りません');S.money-=nx.p;S.equip[e.id]++;save();toast(`${nx.n}を買った！`);shopScreen();});
   $('#app').querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>{const h=HOUSES[+b.dataset.move];if(h.id!==0&&S.money<h.move)return toast('お金が足りません');if(h.id!==0)S.money-=h.move;S.house=h.id;S.rentMiss=0;save();toast(`${h.name}に${h.id===0?'戻った':'引っ越した'}！`);shopScreen();});
 }
+// ===================== イベントの文章・結果のバリエーション =====================
+// 各イベントに複数の「文章＋結果」パターンを持たせる。ev.vars=[{title,lines,choices,eff,cond,need}] のうち1つを発生時に抽選。
+// 結果に使う追加の効果キー（applyEff）: yen=出費/臨時収入（関数可）, brk=機材破損（pc/mic/cam/net）, anti=アンチ増加, subdb=サブスク・投げ銭の減少週数
+const _c=t=>['chat',t], _s=t=>['sys',t], _m=t=>['me',t];
+
+// 出費しても残しておくお金（直近の家賃2週分＋税金が近ければその見込み額）。納税や家賃が払えず破綻しないようにする
+function spendReserve(){ ensureMoney(); let r=Math.round((houseOf().rent||0)/4)*2;
+  for(let k=0;k<=6;k++){ if(isTaxWeek(S.t+k)){ r+=taxEstimate(); break; } }
+  return r; }
+function spendYen(amt){ ensureMoney(); amt=Math.max(0,Math.round(amt)); const free=Math.max(0,S.money-spendReserve()); const paid=Math.min(amt,free); S.money-=paid; return {paid,short:amt-paid}; }
+function evYen(v){ const n=Math.round(typeof v==='function'?v():v); if(!n) return '';
+  ensureMoney();
+  if(n>0){ S.money+=n; S.yearRev+=n; return `臨時収入 +${fmt(n)}円`; }
+  const r=spendYen(-n);
+  if(r.short<=0) return `出費 -${fmt(-n)}円`;
+  if(r.paid>0) return `出費 -${fmt(r.paid)}円（手元が足りず、残り${fmt(r.short)}円は分割・後払いにしてもらった）`;
+  return `出費 ${fmt(-n)}円（今は払えないので、後回し・分割にしてもらった）`; }
+// 機材が壊れた：買い直せるなら買い直し（レベル維持）。買い直せなければ予備の古い機材で凌ぐ（レベル-1）
+function evBreak(id){ ensureMoney();
+  if(id==='any'){ const own=EQUIP.filter(e=>e.id!=='net'&&equipLv(e.id)>0); id=own.length?pick(own).id:'pc'; }
+  const e=EQUIP.find(x=>x.id===id); if(!e) return ''; const L=equipLv(id);
+  const cost=L>0?Math.max(3000,Math.round(e.lv[L-1].p*0.5/1000)*1000):3000;
+  const free=Math.max(0,S.money-spendReserve());
+  if(free>=cost){ S.money-=cost; return `${e.emo}${e.name}を買い直し -${fmt(cost)}円（${L>0?e.lv[L-1].n+'を中古で買い直し。機材レベルは維持':'とりあえず安いものを新調'}）`; }
+  if(L>0){ S.equip[id]=L-1; return `${e.emo}${e.name}を買い直せず、予備の古い機材で凌ぐことに…（Lv${L}→Lv${L-1}）`; }
+  const r=spendYen(cost); return `${e.emo}${e.name}の新調費 ${fmt(cost)}円${r.paid>0?`のうち${fmt(r.paid)}円を支払い、残りは後払いに`:'は今は払えず、後回しに'}`; }
+function carMul(){ return [1,1.6,3,6,15][Math.max(0,Math.min(4,(S.car||1)-1))]; }
+function carName(){ const c=CARS[(S.car||0)-1]; return c?c.name:'車'; }
+const k1000=n=>Math.round(n/1000)*1000;
+// 発生時にバリエーションを1つ選ぶ（vars がなければそのまま）
+function evResolve(ev){ if(!ev||!ev.vars) return ev;
+  let ok=ev.vars.filter(v=>(!v.cond||v.cond(S))&&(!v.need||(ensureMoney(),S.money-spendReserve()>=v.need)));
+  if(!ok.length) ok=[ev.vars[0]];
+  const r=Object.assign({},ev,{title:undefined,lines:undefined,choices:undefined,eff:undefined},pick(ok));
+  if(typeof r.lines==='function') r.lines=r.lines();
+  if(r.choices){ const cs=r.choices.filter(c=>!c.need||S.money-spendReserve()>=c.need); r.choices=cs.length?cs:r.choices; }
+  return r; }
+function addVars(id, arrs, extra){ for(const arr of arrs){ const ev=arr.find(e=>e.id===id); if(!ev||ev.vars) continue;
+  ev.vars=[{title:ev.title,lines:ev.lines,choices:ev.choices,eff:ev.eff}].concat(extra); } }
+const BOTH=[RANDOM_EVENTS,SOLO_EVENTS], KICK=[RANDOM_EVENTS], SOLO=[SOLO_EVENTS];
+
+// ---------- 疲労イベント：キレる／メンタル／無気力 ----------
+addVars('kire',[FATIGUE_EVENTS],[
+ {title:'台パンでPCが…', lines:[_c('それ前も聞いた'),_c('配信つまんなくなったね'),_m('……うるせえな！いい加減にしろよ！'),_s('疲れが限界で、思わず机を思いきり叩いてしまった。ガシャン、と嫌な音がした。'),_s('PCの画面が真っ暗になった……。台パンでPCが壊れてしまった。'),_c('え、今の音大丈夫？'),_c('配信切れたんだけどｗ'),_s('買い直すしかない……。')], eff:{folp:-0.06,cond:-2,mood:-0.3,like:-4,brk:'pc'}},
+ {title:'ヘッドセットを投げて…', lines:[_c('声小さい'),_c('もっとちゃんとやれよ'),_m('だあああ！！もう知らん！'),_s('かっとなってヘッドセットを床に叩きつけてしまった。'),_s('ミシッと割れる音。マイクが壊れてしまった……。'),_c('いまの音すごｗ')], eff:{folp:-0.05,cond:-2,mood:-0.3,like:-4,brk:'mic'}},
+ {title:'モニターを割ってしまった', lines:[_c('同接少なくない？'),_c('今日つまんな'),_m('あーもう！！うるせえよ！！'),_s('怒りにまかせて叩いた拳が、モニターに当たった。画面にヒビが入ってしまった。'),_s('新しいモニターを買うしかない……。')], eff:{folp:-0.05,cond:-2,mood:-0.3,like:-4,yen:-20000}},
+ {title:'壁を殴って穴が…', cond:s=>(s.house||0)>0, lines:[_c('また同じ話してる'),_c('飽きた'),_m('……ふざけんなよ！！'),_s('配信を切ったあと、イライラして壁を殴ってしまった。壁に大きな穴が空いた……。'),_s('管理会社に連絡して、修繕費を請求された。')], eff:{folp:-0.03,cond:-2,ft:4,like:-2,yen:()=>-Math.min(300000,k1000((houseOf().rent||0)*0.5))}},
+ {title:'キレたら親に怒られた', cond:s=>!(s.house>0), lines:[_c('声でかいｗ'),_c('近所迷惑'),_m('うるせえな！！ほっといてくれよ！！'),_s('思わず大声を出したら、階下から「うるさい！」と親の怒鳴り声が飛んできた。'),_s('配信は気まずい空気のまま終わった……。')], eff:{folp:-0.04,cond:-2,ft:6,mood:-0.2,like:-3}},
+ {title:'暴言が切り抜かれて炎上', lines:[_c('それ前も聞いた'),_c('つまんな'),_m('……クソつまんねえなら見んなよ！'),_s('疲れで口が悪くなり、リスナーに暴言を吐いてしまった。'),_c('切り抜かれてるぞｗ'),_s('暴言の切り抜きがSNSで拡散され、炎上してしまった……。')], eff:{folp:-0.12,cond:-2,mood:-0.5,like:-9,anti:2.5,subdb:3}},
+ {title:'キレたあとの謝罪配信', lines:[_c('こわ…'),_c('さっきの言い方はないでしょ'),_m('……ごめんなさい。疲れてて、言い過ぎました。'),_s('すぐに頭を下げて、リスナーに謝った。'),_c('まあ人間だし…仕方ない'),_s('ひどく炎上することはなかったが、空気は少し冷えた。')], eff:{folp:-0.04,cond:-1,mood:-0.2,like:-2,talk:1}},
+]);
+addVars('mental',[FATIGUE_EVENTS],[
+ {title:'眠れない夜が続く', lines:[_m('（夜になっても目が冴えて眠れない…）'),_m('（朝も起き上がれない…）'),_s('心配になって病院に行くと「しばらく休んだほうがいい」と言われた。診察代と薬代がかかった。')], eff:{mental:1,cond:-2,yen:-6000}},
+ {title:'通知を見るのが怖い', lines:[_m('（スマホの通知が鳴るたびに、胸がぎゅっとなる…）'),_m('（また何か言われてるかも…）'),_s('エゴサもできなくなり、配信が怖くなってしまった。しばらく休養が必要だ。')], eff:{mental:1,cond:-2}},
+ {title:'食事も風呂も面倒になる', lines:[_m('（ごはんも作る気が起きない…お風呂も面倒だ…）'),_s('カップ麺とエナジードリンクだけの日々。ふと鏡を見ると、ひどい顔をしていた。'),_s('生活が崩れて、心が限界を迎えた。')], eff:{mental:1,cond:-2,ft:5,yen:-2500}},
+]);
+addVars('mukiryoku',[FATIGUE_EVENTS],[
+ {title:'配信中にぼんやり', lines:[_m('……あ、ごめん、聞いてなかった……'),_c('ずっと無言だったよｗ'),_s('疲れで頭が回らず、沈黙の多い配信になってしまった。')], eff:{cond:-1,folp:-0.02,mood:-0.15}},
+ {title:'コンビニ弁当ばかりの日々', lines:[_m('……今日もコンビニでいいか……'),_s('忙しさと疲れで自炊する気力がなく、コンビニ弁当ばかりになってしまった。'),_c('顔色悪くない？')], eff:{cond:-1,ft:3,mood:-0.1,yen:-3000}},
+ {title:'セッティングを忘れて遅刻配信', lines:[_m('あっ、カメラ映ってない！ マイクも入ってない！？'),_c('音ないよー'),_s('疲れて準備を忘れ、配信開始が30分も遅れてしまった。')], eff:{cond:-1,folp:-0.015,mood:-0.1,like:-1}},
+]);
+
+// ---------- リスナー・コメント系 ----------
+addVars('listener',BOTH,[
+ {title:'受験生からの一言', lines:[_c('受験勉強の息抜きに、毎日ここに来てます'),_m('（コメントが目に留まった）')], choices:[
+   {label:'「応援してます」と声をかける', lines:[_m('ここで少し休んで、また頑張ってください！応援してます！'),_c('がんばる！'),_s('配信が誰かの支えになっていると実感した。')], eff:{talk:2,like:5}},
+   {label:'軽く流して配信を進める', lines:[_s('何事もなく配信は進んだ。')], eff:{like:-1}}]},
+ {title:'初コメントの古参ファン', lines:[_c('初コメです。ずっとアーカイブ見てました'),_m('（嬉しい…！）')], choices:[
+   {label:'しっかりお礼を伝える', lines:[_m('見ててくれてありがとうございます！これからもよろしくお願いします！'),_s('新しい常連が増えた。')], eff:{talk:1,fol:15,like:4}},
+   {label:'さらっと流す', lines:[_s('コメントはそのまま流れていった。')], eff:{like:-1}}]},
+ {title:'スパチャのお気持ち', lines:[_c('いつも楽しいのでスパチャ送ります！'),_s('コメントとともに、投げ銭が届いた。')], choices:[
+   {label:'気持ちだけ受け取り「無理しないでね」と伝える', lines:[_m('ありがとう！でも生活が第一だから、無理しないでくださいね。'),_c('優しい…'),_s('リスナーの信頼が深まった。')], eff:{like:6,talk:1}},
+   {label:'ありがたく受け取ってお礼を言う', lines:[_m('ありがとうございます！ありがたく使わせてもらいます！'),_s('お礼の言葉に、コメント欄があたたかくなった。')], eff:{like:1,yen:3000}}]},
+ {title:'失恋したリスナーの相談', lines:[_c('彼女にフラれました…'),_c('今日は配信に居させてください')], choices:[
+   {label:'配信を止めて話を聞く', lines:[_m('話してくれてありがとう。ゆっくりでいいですよ。'),_c('泣ける…'),_s('リスナーとの距離が縮まった。')], eff:{talk:3,like:6,ft:3}},
+   {label:'「それ、ネタにしていい？」と冗談で返す', lines:[_c('ひどいｗ'),_c('でも笑った'),_s('空気は和らいだが、少し軽率だったかもしれない。')], eff:{kikaku:1,like:-3}}]},
+]);
+addVars('buzz',KICK,[
+ {title:'ネットニュースに載った', lines:[_s('昨日の配信が、ネットニュースの記事になっていた！'),_c('ニュースから来ました')], eff:{folp:0.07,cond:1,mood:0.4}},
+ {title:'海外のファンが切り抜きを翻訳', lines:[_s('海外のファンが切り抜きに字幕をつけて投稿してくれた！'),_c('Hello from abroad!')], eff:{folp:0.06,mood:0.5,like:2}},
+ {title:'ミームになってしまった', lines:[_s('配信中の何気ない一言が、ミームとしてSNSで流行り始めた！'),_c('それ言いたいだけのやつだｗ'),_s('コメント返しで寝る間もなかった。')], eff:{folp:0.10,cond:1,mood:0.6,ft:5}},
+ {title:'他の配信者がリポストしてくれた', lines:[_s('フォロワーの多い配信者が、昨日の配信をリポストしてくれた！'),_c('リポストから来ました')], eff:{fol:60,talk:1,like:2}},
+]);
+addVars('sashiire',KICK,[
+ {title:'お菓子の詰め合わせが届いた', lines:[_c('お菓子送りました！休憩のときにどうぞ'),_s('お菓子の詰め合わせが届いた。配信しながらつまんでしまった。')], eff:{ft:-8,like:3}},
+ {title:'手書きのファンレター', lines:[_s('ファンレターが届いた。丁寧な手書きの文字が並んでいる。'),_m('……ありがとう。もっと頑張らなきゃ。')], eff:{cond:1,like:4,ft:-4}},
+ {title:'ほしい物リストから贈り物', lines:[_c('ほしい物リストから送りました！'),_s('新しいヘッドセットが届いた。つけ心地がすごくいい！')], eff:{talk:2,like:4}},
+ {title:'ご当地グルメの差し入れ', lines:[_c('実家の名産を送りました！'),_s('配信で食べてみたら、大好評だった。')], eff:{kikaku:1,ft:-6,like:2}},
+]);
+addVars('arashi',BOTH,[
+ {title:'荒らしの連投', lines:[_c('つまんな'),_c('つまんな'),_c('つまんな'),_m('（同じコメントが連投されてる…）')], choices:[
+   {label:'さっとブロックして淡々と続ける', lines:[_s('荒らしを排除して、配信を落ち着かせた。')], eff:{stamina:1,like:1}},
+   {label:'冷静に注意してから進める', lines:[_m('他の人も見てるので、やめてくださいね。'),_c('ナイス対応'),_s('場がうまく収まった。')], eff:{talk:2,like:2}}]},
+ {title:'常連同士の口論', lines:[_c('その言い方はないだろ'),_c('お前こそ'),_m('（常連さん同士がケンカを始めてしまった…）')], choices:[
+   {label:'仲裁に入って話を聞く', lines:[_m('まあまあ、落ち着いて。楽しく見ましょう！'),_s('どうにか収まったが、ひどく疲れた。')], eff:{talk:3,ft:5,like:2}},
+   {label:'「ケンカはやめて！」と笑いに変える', lines:[_c('配信者が一番かわいいｗ'),_s('場の空気が和んだ。')], eff:{talk:2,like:1}}]},
+ {title:'他の配信者のファンが乱入', lines:[_c('○○さんの方が面白いよ'),_c('こっちの配信者の真似しないで'),_m('（他の配信者のファンが来て荒れている…）')], choices:[
+   {label:'丁寧に対応して、相手も褒める', lines:[_m('○○さんも面白いですよね！僕も勉強してます。'),_c('いい人だ…'),_s('大人の対応が好感を呼んだ。')], eff:{like:3,talk:2}},
+   {label:'無視して配信を続ける', lines:[_s('モヤモヤは残ったが、配信は続けられた。')], eff:{stamina:1,cond:-1}}]},
+ {title:'切り抜きを誤解された', lines:[_c('こいつ性格悪いな'),_m('（一部分だけ切り抜かれて誤解されている…）')], choices:[
+   {label:'配信で経緯を説明する', lines:[_m('実はこういう流れで…ちゃんと見てもらえれば分かるはずです。'),_c('なるほど、誤解だった'),_s('疲れたが、誤解は解けた。')], eff:{talk:2,like:3,ft:5}},
+   {label:'触れずに時間が経つのを待つ', lines:[_s('熱は冷めるまで待つしかなかった。')], eff:{cond:-1,folp:-0.01}}]},
+]);
+addVars('netagire',BOTH,[
+ {title:'ネタ帳が真っ白', lines:[_m('今日の配信、何しよう…'),_s('企画ノートを開いたが、白紙のままだ。')], choices:[
+   {label:'過去の人気配信を再演する', lines:[_c('あれまたやってほしかった！'),_s('定番ネタは安定して盛り上がった。')], eff:{talk:2,like:2}},
+   {label:'思いきって知らないゲームに挑戦', lines:[_c('初見プレイ見守るｗ'),_s('慣れないぶん疲れたが、新鮮だった。')], eff:{kikaku:2,ft:4}}]},
+ {title:'ネタ切れで散歩へ', lines:[_m('今日は何を話そう…外の空気を吸ってこようかな。')], choices:[
+   {label:'散歩しながらIRL雑談', lines:[_c('夜の街いいね'),_s('街の風景がネタになった。')], eff:{irl:0.2,talk:2,ft:-3}},
+   {label:'家でとりあえず飯テロ配信', lines:[_c('腹減ってきた'),_s('食べながら雑談するだけで、意外と盛り上がった。')], eff:{kikaku:1,ft:-4}}]},
+ {title:'ネタが出ないときの最終手段', lines:[_m('……今日はどうしよう。')], choices:[
+   {label:'リスナーに「やってほしいこと」を募集', lines:[_c('歌ってみた！'),_c('料理やって！'),_s('たくさんの案が集まった。')], eff:{talk:2,kikaku:2,like:3}},
+   {label:'他の配信者の枠を見て研究する', lines:[_s('構成の作り方やテンポを勉強できた。')], eff:{kikaku:3,ft:3}}]},
+]);
+addVars('collabinv',KICK,[
+ {title:'企画コラボのお誘い', lines:[_s('Kickで知り合った配信者から企画コラボのお誘い！'),_c('絶対おもしろいやつｗ')], eff:{fol:40,kikaku:2}},
+ {title:'通話コラボのお誘い', lines:[_s('Kickで知り合った配信者から通話コラボのお誘い！'),_m('緊張するけど、がんばります！')], eff:{fol:30,talk:3}},
+ {title:'遠方でオフコラボ', need:20000, lines:[_s('Kickで知り合った配信者から、遠方でのオフコラボに誘われた！'),_s('交通費と宿代はかかったが、現地での配信は大盛り上がりだった。')], eff:{fol:90,irl:0.3,talk:2,yen:-12000}},
+ {title:'ゲーム大会のお誘い', lines:[_s('Kickで知り合った配信者から、ゲーム大会へのお誘い！'),_c('負けるなよー！')], eff:{fol:35,game:0.2,ft:5}},
+]);
+addVars('neochi',KICK,[
+ {title:'つけっぱなしで朝になっていた', lines:[_s('配信中に寝落ちして、そのまま朝になってしまった……'),_c('同接1人で爆睡してる配信'),_s('（キッカーズルール第6条：寝配信は1ヶ月レイド禁止）')], eff:{raidBan:4,cond:-1,ft:-12,skill:'neochi'}},
+ {title:'椅子から転げ落ちた', lines:[_s('配信中にうとうとして、椅子から転げ落ちてしまった！'),_c('今の音なにｗ'),_s('（キッカーズルール第6条：寝配信は1ヶ月レイド禁止）')], eff:{raidBan:4,cond:-1,ft:-8,like:-2,skill:'neochi'}},
+ {title:'寝言が全部拾われた', lines:[_s('寝落ちしている間、寝言が全部配信に乗っていた。'),_c('寝言かわいいｗ'),_s('（キッカーズルール第6条：寝配信は1ヶ月レイド禁止）')], eff:{raidBan:4,cond:-1,ft:-10,fol:15,skill:'neochi'}},
+]);
+// ---------- キッカーズのメンバーが絡むもの（これまで通り、優しい口調で） ----------
+addVars('kaigi',KICK,[
+ {title:'定例会議：新企画の提出', who:'jingis', lines:[_s('キッカーズ定例会議が開かれた。'),['jingis','今月は新企画の提出期限だ。最低1本は考えてこいよ！'],_m('は、はい！')], eff:{kikaku:2}},
+ {title:'定例会議：事故の報告会', who:'jingis', lines:[_s('キッカーズ定例会議が開かれた。'),['jingis','配信事故の報告会だ。失敗は正直に話せ。笑い話にして次に活かすぞ！']], eff:{talk:2}},
+ {title:'定例会議：体調管理', who:'jingis', lines:[_s('キッカーズ定例会議が開かれた。'),['jingis','体調管理も仕事のうちだぞ。疲れてるやつは遠慮せず休め！']], eff:{ft:-6,kikaku:1}},
+]);
+addVars('health',KICK,[
+ {title:'マネージャーの食事チェック', who:'mike', lines:[['mike','お昼ごはん食べた？ 栄養ドリンクばっかりはダメだよ〜'],['mike','ちゃんとしたごはんも食べてね！']], eff:{ft:-6,f:{mike:2}}},
+ {title:'マネージャーのストレッチ指導', who:'mike', lines:[['mike','枠の合間にストレッチしてね！ 配信は体が資本だよ〜'],['mike','肩と首、ぐるぐる〜！']], eff:{ft:-4,cond:1,f:{mike:2}}},
+ {title:'マネージャーの優しい一言', who:'mike', lines:[['mike','無理して倒れたら、見てるみんなも悲しいからね。'],['mike','ちゃんと休もうね〜']], eff:{ft:-6,f:{mike:3}}},
+]);
+
+// ---------- 機材・トラブル ----------
+addVars('kaisen',KICK,[
+ {title:'配信事故：停電', lines:[_s('配信中に、突然部屋の電気が消えた！ 近所一帯が停電したようだ。')], choices:[
+   {label:'スマホのテザリングで声だけ続ける', lines:[_c('真っ暗なのに声だけ聞こえるｗ'),_s('ハプニングも含めて配信になった。')], eff:{talk:2,ft:4}},
+   {label:'今日は諦めて休む', lines:[_s('ろうそくの明かりで、早めに寝た。')], eff:{ft:-6}}]},
+ {title:'配信事故：ルーターが壊れた', lines:[_s('配信中に回線が落ちた！ ルーターのランプが消えている……。')], choices:[
+   {label:'新しいルーターを買いに走る', lines:[_s('急いで量販店へ。新しいルーターのおかげで安定した。')], eff:{kikaku:1,yen:-8000}},
+   {label:'古いルーターで騙し騙し続ける', lines:[_c('ラグいｗ'),_s('不安定なまま配信を続けた。')], eff:{cond:-1,folp:-0.01}}]},
+ {title:'配信事故：ソフトがクラッシュ', lines:[_s('配信ソフトが突然落ちた！ 画面が真っ暗になった。')], choices:[
+   {label:'再起動してすぐ謝る', lines:[_m('すみません、ソフトが落ちました！'),_c('おかえりｗ')], eff:{talk:1}},
+   {label:'原因を調べながら配信する', lines:[_c('配信者の勉強配信'),_s('直すまでの過程がネタになった。')], eff:{kikaku:2,ft:4}}]},
+ {title:'配信事故：データ容量が尽きた', lines:[_s('スマホ回線で配信していたら、データ容量を使い切ってしまった！')], choices:[
+   {label:'追加の容量を買って続ける', lines:[_s('追加料金は痛いが、配信は続行できた。')], eff:{talk:1,yen:-3000}},
+   {label:'画質を落として続ける', lines:[_c('画質ガビガビｗ'),_s('我慢して最後までやりきった。')], eff:{cond:-1,stamina:1}}]},
+ {title:'配信事故：落雷で回線機器が…', lines:[_s('配信中、窓の外で大きな雷が鳴った。次の瞬間、回線が落ちた！'),_s('落雷で通信機器が壊れてしまったらしい……。')], eff:{cond:-1,brk:'net'}},
+]);
+addVars('kizai',KICK,[
+ {title:'照明を買い足した', need:20000, lines:[_s('部屋が暗くて映りが悪いので、配信用の照明を買い足した。'),_c('顔が明るくなった！')], eff:{kikaku:3,yen:-15000}},
+ {title:'配信用チェアを新調', need:40000, lines:[_s('長時間配信で腰が限界なので、いい椅子を奮発した。'),_s('座り心地が段違いだ。')], eff:{stamina:1.5,cond:1,yen:-35000}},
+ {title:'ヘッドセットを新調', need:15000, lines:[_s('ヘッドセットの音が悪くなってきたので買い替えた。'),_c('声がクリアになった')], eff:{talk:3,yen:-12000}},
+ {title:'ついポチってしまった', need:12000, lines:[_s('深夜、気づけば機材のカートに色々入れて購入ボタンを押していた。'),_m('……まあ、配信のためだから！')], eff:{kikaku:1,cond:1,yen:-10000}},
+]);
+
+// ---------- IRL・生活・体調・耐久（新規パターン。ソロ・キッカーズ両方で発生） ----------
+const NEWEV=[
+ {id:'irl_car', title:'IRL配信中の車トラブル', cond:s=>(s.car||0)>0, vars:[
+  {title:'車が故障！ 高額な修理代', lines:()=>[_s('IRL配信に行こうとしたら、車からガリガリと嫌な音がする……。'),_s(`修理工場で${carName()}を見てもらうと、「修理に${Math.round(k1000(100000*carMul())/10000)}万円はかかります」と言われた。`)], eff:{cond:-1,ft:4,yen:()=>-k1000(100000*carMul())}},
+  {title:'バッテリーが上がった', lines:[_s('出発しようとしたが、エンジンがかからない。バッテリーが上がっていた。'),_m('ロードサービスを呼ぶしかないか……'),_c('これもIRLのうちｗ')], eff:{talk:1,ft:3,yen:()=>-k1000(20000*Math.sqrt(carMul()))}},
+  {title:'タイヤがパンク', lines:[_s('IRL配信の途中、タイヤがパンクしてしまった！'),_c('路肩でタイヤ交換する配信ｗ'),_s('ハプニングは盛り上がったが、タイヤ代はかさんだ。')], eff:{kikaku:1,ft:5,yen:()=>-k1000(40000*Math.sqrt(carMul()))}},
+  {title:'軽い接触事故', lines:[_s('駐車場でうっかりポールにぶつけてしまった……。'),_m('ああ、バンパーが……'),_s('幸いケガはなかったが、板金修理で大きな出費になった。')], eff:{cond:-2,ft:6,like:-2,yen:()=>-k1000(150000*carMul())}},
+  {title:'駐車違反の切符', lines:[_s('IRL配信に夢中で、駐車禁止の場所に車を停めたままにしてしまった。'),_s('戻ると、車に違反の切符が貼られていた……。'),_c('配信者あるあるｗ')], eff:{cond:-1,yen:-15000}},
+  {title:'車検の時期がきた', lines:[_s('車検の時期がきてしまった。整備工場で見積もりを見て、思わず固まった。'),_m('……車は維持費がかかるんだなあ。')], eff:{ft:3,yen:()=>-k1000(80000*Math.sqrt(carMul()))}},
+ ]},
+ {id:'irl_out', title:'お出かけ中のできごと', cond:s=>s.t>=3, vars:[
+  {title:'スマホを落として画面割れ', lines:[_s('IRL配信中にスマホを落としてしまった。画面が蜘蛛の巣のように割れている……。'),_c('画面バキバキで草')], eff:{cond:-1,yen:-15000}},
+  {title:'財布を落とした', lines:[_s('配信帰りに、財布を落としてしまったことに気づいた……。'),_s('交番に届けられていたが、現金は抜かれていた。')], eff:{cond:-1,ft:4,yen:-10000}},
+  {title:'ゲリラ豪雨でカメラが…', cond:s=>equipLv('cam')>0, lines:[_s('屋外でIRL配信をしていたら、突然のゲリラ豪雨に降られた！'),_s('カメラが水を被って壊れてしまった……。')], eff:{cond:-1,ft:4,brk:'cam'}},
+  {title:'街で声をかけられた', lines:[_s('IRL配信中、通りがかりの人に「いつも見てます！」と声をかけられた。'),_c('街で認知されてて草'),_s('一緒に写真を撮って、配信も盛り上がった。')], eff:{fol:35,irl:0.2,talk:1,like:2}},
+  {title:'猫に遭遇', lines:[_s('散歩配信の途中、人懐っこい猫に出会った。'),_c('猫！！！'),_c('かわいい'),_s('同接が一気に伸びた。')], eff:{fol:30,talk:1,cond:1}},
+  {title:'電車が遅延して遅刻配信', lines:[_s('お出かけの帰りに電車が止まってしまった。'),_m('すみません、配信の時間に間に合わなそうです……'),_c('待ってるよ〜')], eff:{ft:5,folp:-0.01,talk:1}},
+  {title:'自転車がパンク', lines:[_s('IRL配信に向かう途中、自転車がパンクしてしまった。'),_m('歩くか……押していくか……'),_c('頑張れｗ')], eff:{ft:4,irl:0.1,yen:-2500}},
+ ]},
+ {id:'life', title:'生活のハプニング', cond:s=>s.t>=3, vars:[
+  {title:'洗濯機が壊れた', lines:[_s('洗濯機が動かなくなった。コインランドリー通いはしんどい……。'),_s('結局、新しいものを買うことにした。')], eff:{ft:4,yen:-45000}},
+  {title:'エアコンが故障', cond:s=>(s.house||0)>0, lines:[_s('真夏の夜、エアコンが突然動かなくなった。'),_c('汗だくで配信してるｗ'),_s('修理業者を呼んで、出費がかさんだ。')], eff:{ft:6,cond:-1,yen:-30000}},
+  {title:'実家のエアコンが故障', cond:s=>!(s.house>0), lines:[_s('真夏の夜、エアコンが突然動かなくなった。'),_c('汗だくで配信してるｗ'),_s('親が修理を手配してくれた。少し肩身が狭い……。')], eff:{ft:5,cond:-1}},
+  {title:'光熱費の請求が跳ね上がった', lines:[_s('今月の電気代の請求書を見て、目を疑った。'),_m('配信とPCの稼働が、こんなに電気代に響くなんて……')], eff:{ft:2,yen:-8000}},
+  {title:'スマホ代の請求', lines:[_s('携帯の請求が、データ容量オーバーの追加料金で跳ね上がっていた。'),_m('IRL配信のせいだ……')], eff:{ft:2,yen:-6000}},
+  {title:'冷蔵庫の中身が全滅', lines:[_s('配信に集中しすぎて、冷蔵庫の食材を腐らせてしまった。'),_m('もったいない……買い直しだ。')], eff:{ft:3,yen:-4000}},
+ ]},
+ {id:'body', title:'体調のトラブル', cond:s=>s.t>=3, vars:[
+  {title:'風邪気味', lines:[_s('朝から喉が痛い。熱もありそうだ。'),_c('ガラガラ声だけど大丈夫？'),_s('市販薬を飲んで、無理せず配信した。')], eff:{ft:6,cond:-1,yen:-1500}},
+  {title:'歯が痛い', lines:[_s('配信中、奥歯がズキズキ痛み出した。'),_c('歯医者行って！'),_s('翌日、歯医者に行ったら虫歯の治療が必要だった。')], eff:{ft:4,cond:-1,yen:-9000}},
+  {title:'腰痛で動けない', lines:[_s('長時間の配信続きで、腰がピキッと悲鳴を上げた。'),_c('椅子選びは大事だぞ'),_s('整体に通うことになった。')], eff:{ft:3,cond:-1,yen:-6000}},
+  {title:'花粉症がつらい', lines:[_s('くしゃみと鼻水が止まらない。'),_c('ティッシュ配信ｗ'),_s('それでも楽しく配信できた。')], eff:{ft:4,talk:1}},
+  {title:'目の疲れがひどい', lines:[_s('長時間のモニター作業で、目がしょぼしょぼする。'),_s('目薬とホットアイマスクで、しっかり休んだ。')], eff:{ft:-3,cond:1,yen:-1200}},
+ ]},
+ {id:'taikyu', title:'耐久配信のできごと', cond:s=>s.t>=3, vars:[
+  {title:'耐久配信の途中で空腹', lines:[_s('耐久配信の途中で、お腹がぐうと鳴った。'),_c('マイクに音入ってたｗ'),_s('出前を頼んで、食べながら続けた。')], eff:{stamina:1,ft:5,yen:-1800}},
+  {title:'耐久配信のギブアップ寸前', lines:[_m('もう無理……目が……'),_c('がんばれ！'),_c('あと少し！'),_s('コメントの声援に支えられ、なんとかやり切った。')], eff:{stamina:2,ft:8,fol:20}},
+  {title:'朝まで見守ってくれた常連', lines:[_s('朝まで続いた耐久配信。最後まで残ってくれたのは、ひとりの常連だった。'),_c('おつかれさま。ずっと見てたよ'),_s('胸があたたかくなった。')], eff:{stamina:1,like:5,ft:6}},
+  {title:'耐久配信中にPCがフリーズ', lines:[_s('耐久配信も終盤というところで、PCがフリーズした！'),_c('うそでしょ…'),_s('再起動して謝りながら再開した。')], eff:{stamina:1,ft:6,cond:-1}},
+ ]},
+];
+// 新規イベントの能力の伸びを既存イベントの平均（約1.2）に揃える（イベントが増えても全体の成長バランスが変わらないように）
+for(const ev of NEWEV) ev.vars.forEach((v,i)=>{ const e=v.eff=Object.assign({},v.eff); const g=(e.kikaku||0)+(e.stamina||0)+(e.talk||0);
+  if(g<1.2){ const add=Math.round((1.2-g)*2)/2; if(add>0){ const k=ev.id==='taikyu'?'stamina':(i%2?'kikaku':'talk'); e[k]=(e[k]||0)+add; } } });
+for(const ev of NEWEV){ RANDOM_EVENTS.push(ev); SOLO_EVENTS.push(Object.assign({},ev)); }
+
+// ---------- ソロ配信者向けの日常イベントのバリエーション ----------
+addVars('hatsumi',SOLO,[
+ {title:'アーカイブから来た初見さん', lines:[_c('アーカイブから来ました。面白かったです'),_m('ありがとうございます！'),_s('新しいリスナーがついた。')], eff:{fol:25,talk:1}},
+ {title:'切り抜き経由の初見さん', lines:[_c('切り抜きから来ました！'),_s('少しずつ、人が増えている気がする。')], eff:{fol:30}},
+ {title:'他の配信者のリスナーが流れてきた', lines:[_c('○○さんの枠から流れてきました'),_m('ようこそ！ゆっくりしていってください！')], eff:{fol:25,talk:1,like:1}},
+]);
+addVars('thumb',SOLO,[
+ {title:'サムネの文字を大きくした', lines:[_m('文字が小さくて読めないかも…もっと大きくしよう。'),_s('一目で内容が伝わるサムネになった。')], eff:{kikaku:2}},
+ {title:'サムネ用の素材を購入', need:5000, lines:[_m('フォントとイラスト素材を、思いきって買ってみよう。'),_s('プロっぽいサムネが作れるようになった。')], eff:{kikaku:3,yen:-3000}},
+ {title:'友達がサムネを作ってくれた', lines:[_s('絵が得意な友達が、サムネを作ってくれた！'),_c('サムネ変わった？ いいね')], eff:{kikaku:2,like:1}},
+]);
+addVars('yonaka',SOLO,[
+ {title:'気づけば午前3時', lines:[_s('コメントが盛り上がって、気づけば午前3時。')], choices:[
+   {label:'朝まで続ける', lines:[_c('朝までおつかれ！'),_s('フォロワーは増えたが、翌日の体が心配だ。')], eff:{fol:35,ft:16,cond:-1}},
+   {label:'切り上げて寝る', lines:[_s('ちゃんと眠れた。')], eff:{ft:-8,cond:1}}]},
+ {title:'寝る前に1本のつもりが', lines:[_m('寝る前に1本だけ…のつもりが終わらない。')], choices:[
+   {label:'続ける', lines:[_s('結局、深夜まで盛り上がった。')], eff:{fol:20,ft:10}},
+   {label:'コンビニで夜食を買って気分転換', lines:[_c('夜食テロ'),_s('歩いたら頭がスッキリした。')], eff:{ft:3,talk:1,yen:-1200}}]},
+]);
+addVars('souon',SOLO,[
+ {title:'近所の犬が鳴き止まない', lines:[_s('近所の犬が、配信中ずっと吠えている……。')], choices:[
+   {label:'「犬のゲスト出演」としてネタにする', lines:[_c('わんわんおｗ'),_s('ハプニングが好評だった。')], eff:{kikaku:2,talk:1}},
+   {label:'窓を閉めて続ける', lines:[_s('蒸し暑くなったが、なんとか続けられた。')], eff:{ft:2}}]},
+ {title:'上の階の足音', lines:[_s('上の階の足音が、マイクに入ってきてしまう……。')], choices:[
+   {label:'気にせず続ける', lines:[_c('上の階の人も出演者ｗ'),_s('我慢しながら続けた。')], eff:{talk:1,cond:-1}},
+   {label:'防音マットを買う', need:6000, lines:[_s('静かな環境のおかげで、集中できるようになった。')], eff:{cond:1,ft:-3,yen:-4000}}]},
+ {title:'工事の人からのお菓子', lines:[_s('工事の人が挨拶に来て、お詫びのお菓子をもらった。'),_m('ご丁寧にありがとうございます！')], eff:{ft:-4,like:1}},
+]);
+addVars('sc',SOLO,[
+ {title:'初めてのスーパーチャット', lines:[_c('配信楽しい！少しだけど…'),_s('初めてスーパーチャットが飛んできた！ 嬉しい。')], eff:{fol:15,cond:1,like:2,yen:2000}},
+ {title:'初めてのメンバー登録', lines:[_c('メンバー登録しました！応援してます'),_s('初めてメンバー登録をしてくれた人が現れた。')], eff:{fol:15,cond:1,yen:1500}},
+ {title:'初めてのギフトサブ', lines:[_c('みんなにギフトサブ送ります！'),_s('ギフトサブをきっかけに、コメント欄が一気に盛り上がった。')], eff:{fol:20,yen:3000}},
+]);
+addVars('title',SOLO,[
+ {title:'配信タイトルで悩む：かっこよく？', lines:[_m('もっとかっこいいタイトルにしたいけど…')], choices:[
+   {label:'煽りの効いたタイトルにする', lines:[_c('詐欺タイトルｗ'),_s('クリックはされたが、一部には不評だった。')], eff:{kikaku:1,fol:10,like:-1}},
+   {label:'素直に「〇〇やる」にする', lines:[_s('分かりやすいタイトルは安定している。')], eff:{talk:1}}]},
+ {title:'配信タイトルで悩む：リスナーに聞く', lines:[_m('今日のタイトル、何にしよう…')], choices:[
+   {label:'リスナーにタイトル案を募集', lines:[_c('「ゆる雑談」でいいじゃん'),_s('一緒に考える時間が、ちょっとした交流になった。')], eff:{talk:2,like:2}},
+   {label:'絵文字だらけのタイトルにする', lines:[_c('見づらいｗ'),_s('目立ったけど、評価は割れた。')], eff:{fol:15,kikaku:1}}]},
+]);
+addVars('cable',SOLO,[
+ {title:'HDMIケーブルが断線', lines:[_s('配信直前に、HDMIケーブルが断線した！')], choices:[
+   {label:'家電量販店に走って買う', lines:[_s('開始は遅れたが、配信できた。')], eff:{ft:4,yen:-1800}},
+   {label:'手持ちの別ケーブルで代用する', lines:[_c('画面が揺れてる…'),_s('不安定ながら、なんとか配信できた。')], eff:{cond:-1,talk:1}}]},
+ {title:'マイクケーブルが断線', lines:[_s('配信直前に、マイクのケーブルが断線した！')], choices:[
+   {label:'すぐ新しいケーブルを買う', lines:[_s('音質が戻って、配信は安定した。')], eff:{talk:1,yen:-3500}},
+   {label:'スマホのマイクで代用する', lines:[_c('音がこもってる…'),_s('音質は落ちたが、なんとかやり切った。')], eff:{cond:-1,talk:1}}]},
+ {title:'延長コードが熱を持っている', lines:[_s('配信前、延長コードがやけに熱い。焦げ臭いにおいもする……！')], choices:[
+   {label:'電源タップを買い替える', lines:[_s('危なかった。安全第一だ。')], eff:{cond:1,yen:-2500}},
+   {label:'様子を見ながら配信する', lines:[_s('終始ヒヤヒヤして、疲れてしまった。')], eff:{ft:4,cond:-1}}]},
+]);
+addVars('trend',SOLO,[
+ {title:'ミームに乗ってみる', lines:[_m('このミーム、流行ってるな…自分もやってみよう。'),_c('それ知ってるｗ'),_s('流行りに乗ったおかげで、少し人が増えた。')], eff:{kikaku:2,fol:20}},
+ {title:'話題のチャレンジ企画', lines:[_m('話題のチャレンジ、やってみよう！'),_c('がんばれー'),_s('大盛り上がりしたが、少し疲れた。')], eff:{kikaku:1,fol:30,ft:4}},
+ {title:'流行に乗り遅れた', lines:[_m('今これが流行ってるのか…あれ、もう終わりかけ？'),_s('少し遅かったが、勉強にはなった。')], eff:{kikaku:1,talk:1}},
+]);
+addVars('asa',SOLO,[
+ {title:'朝活配信：早起きがつらい', lines:[_m('朝活配信、始めるぞ…眠い…'),_c('おはよう。眠そうｗ'),_s('早起きはつらいが、朝のリスナーと仲良くなれた。')], eff:{talk:1,ft:3,fol:10}},
+ {title:'朝のラジオ体操配信', lines:[_m('朝活は、まずラジオ体操から！'),_c('小学生以来だｗ'),_s('体を動かしたら、気持ちがスッキリした。')], eff:{fol:15,ft:-3,cond:1}},
+ {title:'朝のニュース雑談', lines:[_m('今日のニュースを見ながら話してみよう。'),_c('朝から勉強になる'),_s('落ち着いた雑談ができた。')], eff:{talk:2,fol:12}},
+]);
+addVars('danran',SOLO,[
+ {title:'コメントとの掛け合いが絶好調', lines:[_c('天才かｗ'),_c('もっとやってｗ'),_s('コメントとのテンポが気持ちよく合った。')], eff:{talk:3,fol:20,like:2}},
+ {title:'常連さんとの内輪ネタ', lines:[_c('いつもの'),_c('あのネタ来た！'),_s('常連との内輪ネタで盛り上がった。')], eff:{talk:2,fol:15,like:3}},
+ {title:'思わぬ名言が生まれた', lines:[_m('……あっ、今の言い方ちょっと面白かった？'),_c('名言でたｗ'),_s('配信中の一言が、リスナーのお気に入りになった。')], eff:{talk:3,kikaku:1,fol:20}},
+]);
+addVars('nayakami',SOLO,[
+ {title:'数字が伸び悩む：他人の研究', lines:[_m('数字が伸びない…なんでだろう。'),_s('焦らず、自分の配信を見つめ直した。')], choices:[
+   {label:'人気配信者のアーカイブを研究する', lines:[_s('構成と間の取り方の違いが見えてきた。')], eff:{kikaku:2}},
+   {label:'配信時間帯を変えてみる', lines:[_s('新しい時間帯のリスナーが来た。')], eff:{fol:15,talk:1}}]},
+ {title:'数字が伸び悩む：見直し', lines:[_m('フォロワーが増えない…'),_s('もう一度、基本から考え直してみた。')], choices:[
+   {label:'サムネとタイトルを一新する', lines:[_s('少し反応がよくなった気がする。')], eff:{kikaku:2,fol:10}},
+   {label:'リスナーに感想を聞く', lines:[_c('話し方がちょうどいい'),_c('ゲームの選び方が好き'),_s('自分では気づかない良さを教えてもらった。')], eff:{talk:2,like:2}}]},
+]);
+addVars('watch',SOLO,[
+ {title:'キッカーズの切り抜きが流れてきた', lines:[_s('SNSで、キッカーズの配信の切り抜きが流れてきた。'),_m('……すごいな。いつか、自分もあの中に入りたい。')], eff:{kikaku:1,talk:1}},
+ {title:'キッカーズの大会配信を見た', lines:[_s('キッカーズの大会配信を見ていた。同接の数字を見て、手が震える。'),_m('これが、上の世界か……。')], eff:{kikaku:2,ft:3}},
+]);
+addVars('kinen',SOLO,[
+ {title:'同接の自己ベスト更新', lines:[_s('今日の配信で、同接の自己ベストを更新した！'),_c('おめでとう！')], eff:{cond:1,talk:1,fol:10}},
+ {title:'配信を始めて数ヶ月', lines:[_s('ふと見ると、配信を始めてからもう数ヶ月が経っていた。'),_m('続けてこれたのは、みんなのおかげだ。')], eff:{cond:1,talk:1}},
+]);
+addVars('ame',SOLO,[
+ {title:'雷が怖い夜', lines:[_s('外で雷が鳴り響いている。'),_c('雷怖いねｗ'),_s('コメントと怖がりながら雑談した。')], eff:{talk:1,ft:-2}},
+ {title:'雨の日の散歩IRL配信', lines:[_s('雨上がりの街を、傘をさしながらIRL配信した。'),_c('雨の匂いが伝わってくる'),_s('いつもと違う雰囲気が、好評だった。')], eff:{irl:0.2,talk:2,ft:3}},
+]);
+addVars('ryouri',SOLO,[
+ {title:'料理配信：大失敗', lines:[_m('あっ、焦げた…！ 塩と砂糖を間違えた…！'),_c('ここまで見事な失敗は初めて見たｗ'),_s('料理は失敗したが、ネタとしては大成功だった。')], eff:{kikaku:1,ft:-2,like:1}},
+ {title:'料理配信：奮発した食材', need:6000, lines:[_m('今日は、ちょっといい肉を買ってみた。'),_c('飯テロやめろｗ'),_s('贅沢な料理で、気分も上がった。')], eff:{kikaku:2,ft:-6,cond:1,yen:-3000}},
+]);
+addVars('zero',SOLO,[
+ {title:'コメントがない：ゲーム音だけ', lines:[_m('……誰かいるかな。'),_s('コメント欄は静まり返っている。')], choices:[
+   {label:'ゲーム音を流しながら続ける', lines:[_s('ひとりでプレイし続けた。')], eff:{talk:1,stamina:1}},
+   {label:'他の配信者の枠を回ってみる', lines:[_c('初見です、枠回りありがとう'),_s('交流が少しだけ生まれた。')], eff:{fol:10,talk:1}}]},
+ {title:'コメントがない：作業配信に', lines:[_m('……今日は誰もいないな。'),_s('無人のコメント欄を前に、少し寂しくなった。')], choices:[
+   {label:'BGMを流して作業配信にする', lines:[_c('作業用BGMとして来た'),_s('静かな配信にも、意外と需要があった。')], eff:{kikaku:1,ft:-2}},
+   {label:'今日は切り上げる', lines:[_s('ゆっくり休んだ。')], eff:{ft:-8}}]},
+]);
+addVars('clip',SOLO,[
+ {title:'切り抜き動画を編集', lines:[_m('このシーン、テロップを入れて編集してみよう。'),_s('地味に時間がかかったが、いい出来になった。')], eff:{kikaku:2,fol:15,ft:3}},
+ {title:'自分の切り抜きが予想外にウケた', lines:[_m('なんとなく投稿した切り抜きが…伸びてる！？'),_c('これ面白いｗ'),_s('予想外の反応にびっくりした。')], eff:{kikaku:2,fol:35}},
+]);
+addVars('gamebuy',SOLO,[
+ {title:'買ったゲームが合わなかった', need:8000, lines:[_s('話題のゲームを買ってみたが、思っていたものと違った。'),_c('これはつまらんなｗ'),_s('それでも、ネタにはなった。')], eff:{kikaku:1,yen:-6000}},
+ {title:'セールで積みゲーを購入', need:5000, lines:[_s('セールで、気になっていたゲームを何本か買ってしまった。'),_m('配信のネタになるから、必要経費だ！')], eff:{kikaku:1,game:0.1,yen:-3000}},
+ {title:'新作を予約購入', need:10000, lines:[_s('楽しみにしていた新作ゲームを予約して購入した。'),_c('初見プレイ楽しみ！')], eff:{kikaku:1,game:0.2,yen:-8000}},
+]);
+addVars('suimin',SOLO,[
+ {title:'睡眠不足：コーヒーで乗り切る？', lines:[_m('寝不足だ…でも配信したい。')], choices:[
+   {label:'コーヒーで気合を入れて配信', lines:[_c('目が死んでるｗ'),_s('なんとかやりきったが、反動が心配だ。')], eff:{ft:6,talk:1}},
+   {label:'昼寝してから配信する', lines:[_s('頭がスッキリした。')], eff:{ft:-8,cond:1}}]},
+ {title:'睡眠不足：短時間で早寝', lines:[_m('今日は無理せずいこう。')], choices:[
+   {label:'短時間配信して早く寝る', lines:[_s('早めに切り上げて、ぐっすり眠れた。')], eff:{ft:-2,talk:1}},
+   {label:'今日は完全オフにする', lines:[_s('一日中ゴロゴロして、体力を取り戻した。')], eff:{ft:-12,cond:1}}]},
+]);
+addVars('nakama',SOLO,[
+ {title:'同業の配信者から枠回り', lines:[_c('枠回りで来ました。応援してます'),_m('ありがとうございます！今度そちらにも行きますね。')], eff:{fol:15,talk:1}},
+ {title:'配信者仲間のオフ会のお誘い', lines:[_c('今度、小規模なオフ会をやるんですが来ませんか？'),_m('ぜひ行きたいです！'),_s('同じ目標を持つ仲間に会えて、刺激を受けた。')], eff:{fol:20,talk:2,ft:3}},
+ {title:'配信者からの相談', lines:[_c('配信のコツを教えてほしいです'),_m('私でよければ…一緒に勉強しましょう！'),_s('教えることで、自分の理解も深まった。')], eff:{talk:2,fol:10,like:1}},
+]);
 // ===================== 閲覧ランキング（公式サイトの公開データ） =====================
 // 出典: キッカーズ公式サイト https://kickers.tokyo のメンバーページが読み込む公開API（過去30日間の平均同接）
 // 取得日 2026-12-04（集計期間 2026-11-04〜2026-12-03）。d=その期間に配信データがあった日数、g=ゲーム内メンバーID
