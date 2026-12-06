@@ -2354,6 +2354,10 @@ function pwAbilW(frame){ const w=PW_FRAME_W[frame]||[1/3,1/3,1/3]; return S.kika
 function pwExpFol(a){ return a<=45?600*Math.exp(0.12*(a-30)):a<=62?3630*Math.exp(0.1032*(a-45)):21000*Math.exp(0.06*(a-62)); } // その能力の人が普通に持っているフォロワー数の目安（能力30で600、45で約3600、62で約2.1万、80で約6万）
 function pwFolMul(a){ return clamp(Math.pow(Math.max(S.fol,1)/pwExpFol(a),0.2),0.72,1.3); }
 const PW_RAID_P=0.4; // レイド対象のメンバー1人が実際にレイドしてくれる確率（配信の同接・週のフォロワーとも。標準版は75%/15%）
+// 序盤のフォロワー補助（t113）：能力が低いうちだけ「フォロワーの一部」が同接に上乗せされる。能力が上がるほど減り、能力45以上では0（＝終盤は能力だけで決まる）。
+// 上乗せに使うフォロワーは「その能力で普通に持つ数の1.5倍」まで（序盤にフォロワーだけ異常に多くても青天井にならない）。
+const PW_FOLA_R=0.15; // 能力15のとき、フォロワーの15%が同接に上乗せ（フォロワー200人→約+30人）
+function pwFolAdd(a){ const w=Math.max(0,1-(a-15)/30); return Math.min(Math.max(S.fol,0),1.5*pwExpFol(a))*PW_FOLA_R*w*w; }
 const PW_CCV_K=1; // 能力の土台→同接の換算
 const PW_WEEK_YEN_K=2.8;
 function pwYenK(ccv){ return PW_WEEK_YEN_K*clamp(4*Math.pow(ccv/250,-0.33),1.5,4)*Math.min(1,ccv/150); } // 同接が低いほど手厚く（能力基準の同接が従来より低くなった分の収入を補う） // 週の配信収益の補正（週の同接が能力基準になり、フォロワー任せで青天井だった分を補う）
@@ -2366,7 +2370,8 @@ function simStream(h,instr,o={}){
   const floor=1.2 + S.hid.charisma*1.0 + (S.hid.luck-0.5)*1.5; // 隠し素質でも初期は概ね1〜4人
   const aw=pwAbilW(o.frame), fm=pwFolMul(aw); // 能力の加重平均（土台）と、フォロワーによる補正
   const base=capT(aw)*PW_CCV_K*fm*(1+fam*0.03)*(0.97+(S.hid.charisma-1)*0.15);
-  let peak=(floor + base)*COND_MUL[S.cond]*(S.sick&&S.sick.g==='M'?0.7:1)*ins.p*(instr==='抑える'?rnd(0.9,1.12):rnd(0.82,1.2))*(o.mul||1)*moodMul();
+  const fa=pwFolAdd(aw);
+  let peak=(floor + base + fa)*COND_MUL[S.cond]*(S.sick&&S.sick.g==='M'?0.7:1)*ins.p*(instr==='抑える'?rnd(0.9,1.12):rnd(0.82,1.2))*(o.mul||1)*moodMul();
   { const q=Math.random(); if(q<0.05) peak*=rnd(1.25,1.8); else if(q<(instr==='抑える'?0.065:0.09)) peak*=(instr==='抑える'?rnd(0.8,0.95):rnd(0.6,0.85)); } // たまにバズり／不発（平均はほぼ1.0）
   if(o.monthly) peak*=rnd(0.86,1.16); // チャレンジ当日の運（裏被り・配信タイミング）
   // 配信形式による同接の伸びやすさ：企画 > 家雑 > 耐久（逆に配信時間は 耐久 > 家雑 > 企画）。コラボは相手しだい。
@@ -2393,7 +2398,7 @@ function simStream(h,instr,o={}){
   let arr=mk(peak,ins.s,ins.d*(S.persona==='reisei'?1:1)/(S.persona==='reisei'?0.92:1)*(S.persona==='reisei'?0.92:1));
   if(!o.noCap){ // 能力帯による同接の上限（大会・イベントのみ）。AAAで「普通に」≈6000・「攻める」≈9000（緑の実データ相当）、BBBはそれより明確に低く、SSSは大きく上
     const vAct=avgOf(arr), vNorm=instr==='攻める'||instr==='抑える'?avgOf(mk(peak/ins.p,1,(S.persona==='reisei'?0.92:1))):vAct, rN=vAct/Math.max(1e-9,vNorm);
-    const Tn=capT(aw)*fm*(FRAME_R[o.frame]||1)*(o.mul||1);
+    const Tn=(capT(aw)*fm+fa)*(FRAME_R[o.frame]||1)*(o.mul||1);
     const x=vNorm/Tn, sm=clamp((x-0.6)/0.4,0,1), sm2=sm*sm*(3-2*sm);
     if(sm>0){
       let vn2=x>1?Tn*Math.pow(x,0.08):vNorm;
