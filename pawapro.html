@@ -2325,14 +2325,17 @@ function memSay(m){ // 本来の持ち味の台詞を主体に、学年・友好
 // パワプロ風版だけの同接計算（t103/t105）。標準版(index.html)には入らない。build.sh が共通ロジックの直後にだけ連結し、
 // 同名の function 宣言（後勝ち）で simStream / weekIncome / capT を差し替える。セーブ形式は共通で、新しいセーブ項目はない。
 // 同接の土台は「能力」(配信形式ごとの重み付き平均)で決まる。フォロワーは、その能力で普通に期待されるフォロワー数との比で ×0.72〜1.3 の補正だけ。
-const PW_CAP_PTS=[[10,1.2],[20,5],[25,18]].concat(CAP_PTS); // 低い側を延長（能力20で同接5前後＝序盤は一桁）
+// 同接の目安カーブ（能力の加重平均 → 「普通に」の同接）。プレイヤー全体の最終同接が、偏差値50≒1200・55≒2000・60≒3250・70≒緑(約6000)に並ぶ・73≒1万超 になるよう、
+// 最終能力の分布（random15%/mid45%/good25%/天才+上手い15%）から逆算した。能力が80台に入ると急に伸びる。低い側（〜40）は序盤の一桁〜3軍入り(100人)の時期を保つ形。
+const PW_CAP_PTS=[[10,1.2],[20,5],[25,18],[30,55],[35,95],[40,140],[45,190],[50,250],[55,340],[60.4,533],[61.7,640],[64.5,980],[68,1320],[72.1,2030],[75.7,3330],[78.3,4000],[81.5,4800],[85,6300],[87.6,13200],[93,17700],[97,22000],[120,26000]];
 function capT(a){ const P=PW_CAP_PTS; if(a<=P[0][0]) return CAPK*P[0][1]; for(let i=1;i<P.length;i++){ if(a<=P[i][0]){ const [x0,y0]=P[i-1],[x1,y1]=P[i]; return CAPK*Math.exp(Math.log(y0)+(Math.log(y1)-Math.log(y0))*(a-x0)/(x1-x0)); } } return CAPK*P[P.length-1][1]; }
 const PW_FRAME_W={kikaku:[0.45,0.275,0.275],iezatsu:[0.275,0.275,0.45],taikyu:[0.275,0.45,0.275]}; // 配信形式ごとの能力の重み [企画力, スタミナ, トーク力]（形式なしは3能力の平均）
 function pwAbilW(frame){ const w=PW_FRAME_W[frame]||[1/3,1/3,1/3]; return S.kikaku*w[0]+S.stamina*w[1]+S.talk*w[2]; }
-function pwExpFol(a){ return a<=60?600*Math.exp(0.12*(a-30)):22000*Math.exp(0.07*(a-60)); } // その能力の人が普通に持っているフォロワー数の目安（能力30で600、60で約2万、80で約9万）
+function pwExpFol(a){ return a<=45?600*Math.exp(0.12*(a-30)):a<=62?3630*Math.exp(0.1032*(a-45)):21000*Math.exp(0.06*(a-62)); } // その能力の人が普通に持っているフォロワー数の目安（能力30で600、45で約3600、62で約2.1万、80で約6万）
 function pwFolMul(a){ return clamp(Math.pow(Math.max(S.fol,1)/pwExpFol(a),0.2),0.72,1.3); }
-const PW_CCV_K=1.1; // 能力の土台→同接の換算
-const PW_WEEK_YEN_K=2.8; // 週の配信収益の補正（週の同接が能力基準になり、フォロワー任せで青天井だった分を補う）
+const PW_CCV_K=1; // 能力の土台→同接の換算
+const PW_WEEK_YEN_K=2.8;
+function pwYenK(ccv){ return PW_WEEK_YEN_K*clamp(4*Math.pow(ccv/250,-0.33),1.5,4)*Math.min(1,ccv/150); } // 同接が低いほど手厚く（能力基準の同接が従来より低くなった分の収入を補う） // 週の配信収益の補正（週の同接が能力基準になり、フォロワー任せで青天井だった分を補う）
 function simStream(h,instr,o={}){
   const ins=Object.assign({},INSTR[instr||'普通に']);
   if(instr==='攻める'&&has('engine')) ins.s=0.95;
@@ -2389,7 +2392,7 @@ function weekIncome(kind){
   const wf=WK_FRAME[kind==='rehab'?'talk':(S.wkType||'talk')]||WK_FRAME.talk;
   const h=Math.max(1,Math.round((DAY_HOURS[S.wkLv]||3)*wf.hm*(0.7+S.stamina/170))), days=kind==='stream'?STREAM_DAYS:kind==='rehab'?STREAM_DAYS/2:STREAM_DAYS;
   const ccv=Math.max(1,simStream(h,'普通に',{frame:wf.id,raid:false,noCap:true}).v);
-  const hourly=ccv*YEN_PER_VIEWER*PW_WEEK_YEN_K, base=hourly*h*days; const m=likeMoneyMul(); // base=その週に配信した場合の配信収益
+  const hourly=ccv*YEN_PER_VIEWER*pwYenK(ccv), base=hourly*h*days; const m=likeMoneyMul(); // base=その週に配信した場合の配信収益
   let stream=0,sub,kicks=0;
   const SK=SUBK_MUL; // サブスク・KICKSは従来の約1/3（配信の時給収益は変更なし）
   if(kind==='stream'){ stream=base; sub=base*0.20*SK*m; kicks=base*0.15*SK*m*rnd(0.5,1.6); }
@@ -2398,7 +2401,7 @@ function weekIncome(kind){
   let irl=0, irlH=0;
   if(kind==='free'&&carH()>0){ // 車でおでかけ → IRL配信（2日間）
     irlH=carH(); const aff=(0.7+0.15*S.irl)/1.15; const c2=Math.max(1,simStream(irlH,'普通に',{mul:aff,raid:false,noCap:true}).v);
-    irl=c2*YEN_PER_VIEWER*PW_WEEK_YEN_K*irlH*2; sub+=irl*0.20*SK*m; kicks+=irl*0.15*SK*m*rnd(0.5,1.6); stream+=irl; }
+    irl=c2*YEN_PER_VIEWER*pwYenK(c2)*irlH*2; sub+=irl*0.20*SK*m; kicks+=irl*0.15*SK*m*rnd(0.5,1.6); stream+=irl; }
   stream=Math.round(stream); sub=Math.round(sub); kicks=Math.round(kicks);
   return {stream,sub,kicks,tot:stream+sub+kicks,ccv,h,fr:wf.name,days:(kind==='stream'||kind==='rehab')?days:0,hourly,irlH};
 }
