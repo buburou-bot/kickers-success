@@ -2322,6 +2322,86 @@ function memSay(m){ // 本来の持ち味の台詞を主体に、学年・友好
   if(own&&Math.random()<MEMSAY_P) return own[memSayYear()][memSayBand(m.id)];
   return (m.say&&m.say.length)?pick(m.say):(own?own[memSayYear()][memSayBand(m.id)]:'');
 }
+// パワプロ風版だけの同接計算（t103/t105）。標準版(index.html)には入らない。build.sh が共通ロジックの直後にだけ連結し、
+// 同名の function 宣言（後勝ち）で simStream / weekIncome / capT を差し替える。セーブ形式は共通で、新しいセーブ項目はない。
+// 同接の土台は「能力」(配信形式ごとの重み付き平均)で決まる。フォロワーは、その能力で普通に期待されるフォロワー数との比で ×0.72〜1.3 の補正だけ。
+const PW_CAP_PTS=[[10,1.2],[20,5],[25,18]].concat(CAP_PTS); // 低い側を延長（能力20で同接5前後＝序盤は一桁）
+function capT(a){ const P=PW_CAP_PTS; if(a<=P[0][0]) return CAPK*P[0][1]; for(let i=1;i<P.length;i++){ if(a<=P[i][0]){ const [x0,y0]=P[i-1],[x1,y1]=P[i]; return CAPK*Math.exp(Math.log(y0)+(Math.log(y1)-Math.log(y0))*(a-x0)/(x1-x0)); } } return CAPK*P[P.length-1][1]; }
+const PW_FRAME_W={kikaku:[0.45,0.275,0.275],iezatsu:[0.275,0.275,0.45],taikyu:[0.275,0.45,0.275]}; // 配信形式ごとの能力の重み [企画力, スタミナ, トーク力]（形式なしは3能力の平均）
+function pwAbilW(frame){ const w=PW_FRAME_W[frame]||[1/3,1/3,1/3]; return S.kikaku*w[0]+S.stamina*w[1]+S.talk*w[2]; }
+function pwExpFol(a){ return a<=60?600*Math.exp(0.12*(a-30)):22000*Math.exp(0.07*(a-60)); } // その能力の人が普通に持っているフォロワー数の目安（能力30で600、60で約2万、80で約9万）
+function pwFolMul(a){ return clamp(Math.pow(Math.max(S.fol,1)/pwExpFol(a),0.2),0.72,1.3); }
+const PW_CCV_K=1.1; // 能力の土台→同接の換算
+const PW_WEEK_YEN_K=2.8; // 週の配信収益の補正（週の同接が能力基準になり、フォロワー任せで青天井だった分を補う）
+function simStream(h,instr,o={}){
+  const ins=Object.assign({},INSTR[instr||'普通に']);
+  if(instr==='攻める'&&has('engine')) ins.s=0.95;
+  if(instr==='攻める'&&S.persona==='nekketsu') ins.p*=1.05;
+  // 同接 = たまたま来た数人 + フォロワーのうち見に来る人。序盤はほぼ床だけの一桁。
+  const fam=Math.min(8,S.hid.fame||0), lis=Math.min(8,S.hid.lis||0);
+  const floor=1.2 + S.hid.charisma*1.0 + (S.hid.luck-0.5)*1.5; // 隠し素質でも初期は概ね1〜4人
+  const aw=pwAbilW(o.frame), fm=pwFolMul(aw); // 能力の加重平均（土台）と、フォロワーによる補正
+  const base=capT(aw)*PW_CCV_K*fm*(1+fam*0.03)*(0.97+(S.hid.charisma-1)*0.15);
+  let peak=(floor + base)*COND_MUL[S.cond]*(S.sick&&S.sick.g==='M'?0.7:1)*ins.p*(instr==='抑える'?rnd(0.9,1.12):rnd(0.82,1.2))*(o.mul||1)*moodMul();
+  { const q=Math.random(); if(q<0.05) peak*=rnd(1.25,1.8); else if(q<(instr==='抑える'?0.065:0.09)) peak*=(instr==='抑える'?rnd(0.8,0.95):rnd(0.6,0.85)); } // たまにバズり／不発（平均はほぼ1.0）
+  if(o.monthly) peak*=rnd(0.86,1.16); // チャレンジ当日の運（裏被り・配信タイミング）
+  // 配信形式による同接の伸びやすさ：企画 > 家雑 > 耐久（逆に配信時間は 耐久 > 家雑 > 企画）。コラボは相手しだい。
+  if(o.frame==='kikaku') peak*=1.10+S.kikaku/400;
+  if(o.frame==='iezatsu') peak*=0.97+S.talk/400;
+  if(o.frame==='collab') peak*=({kikaku:1.04,talk:0.97,stamina:0.90}[(collabPartner()||{}).fav]||0.95);
+  if(o.frame==='taikyu') peak*=(0.80+S.stamina/500)*(has('natsu')?1.1:1); // 耐久はスタミナが効く
+  if(o.monthly&&has('ankoku')) peak*=1.15;
+  if(S.persona==='reisei') ins.d*=0.92;
+  const sh=(1+S.stamina/8)*ins.s*(has('taikyu')?1.25:1)*(S.ft>70?0.8:1);
+  let d=Math.max(0.015,0.14-S.talk/800)*ins.d*(has('comment')?0.8:1);
+  d*=1+lis*0.05+Math.min(0.3,(S.anti||0)*0.02); // アンチが多いと離脱されやすい
+  let raid=0,raiders=[];
+  if(o.raid!==false){ for(const m of raidersFor(!!o.monthly)){ if(Math.random()<0.75){const v=m.pw*0.22*rnd(0.7,1.3)*(has('raid')?1.3:1);raid+=v;raiders.push(m);} } }
+  if(o.frame==='collab'){ // コラボ相手(友好度が一番高いメンバー)
+    const best=collabPartner();
+    if(best){ peak+=best.pw*0.12*S.friend[best.id]/100; o.partner=best; }
+  }
+  const mk=(pk,sMul,dMul)=>{ // 時間ごとの同接の推移
+    const sh2=(1+S.stamina/8)*sMul*(has('taikyu')?1.25:1)*(S.ft>70?0.8:1);
+    let d2=Math.max(0.015,0.14-S.talk/800)*dMul*(has('comment')?0.8:1); d2*=1+lis*0.05+Math.min(0.3,(S.anti||0)*0.02);
+    const a=[]; for(let i=1;i<=h;i++){ let v=pk*Math.min(1,0.7+0.15*i)*Math.pow(1-d2,i-1); if(i>sh2) v*=Math.pow(0.78,i-sh2); v+=raid*Math.pow(0.55,i-1); a.push(Math.max(1,v)); } return a; };
+  const avgOf=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  let arr=mk(peak,ins.s,ins.d*(S.persona==='reisei'?1:1)/(S.persona==='reisei'?0.92:1)*(S.persona==='reisei'?0.92:1));
+  if(!o.noCap){ // 能力帯による同接の上限（大会・イベントのみ）。AAAで「普通に」≈6000・「攻める」≈9000（緑の実データ相当）、BBBはそれより明確に低く、SSSは大きく上
+    const vAct=avgOf(arr), vNorm=instr==='攻める'||instr==='抑える'?avgOf(mk(peak/ins.p,1,(S.persona==='reisei'?0.92:1))):vAct, rN=vAct/Math.max(1e-9,vNorm);
+    const Tn=capT(aw)*fm*(FRAME_R[o.frame]||1)*(o.mul||1);
+    const x=vNorm/Tn, sm=clamp((x-0.6)/0.4,0,1), sm2=sm*sm*(3-2*sm);
+    if(sm>0){
+      let vn2=x>1?Tn*Math.pow(x,0.08):vNorm;
+      if(x>1){ let nz=clamp(Math.exp(0.12*randn()),0.78,1.3); if(Math.random()<0.04) nz*=rnd(1.2,1.4); vn2*=Math.pow(nz,Math.min(1,(x-1)*2)); } // 上限に届いたあとの乱数の振れ幅（極端な外れ値は抑える）
+      const rEff=rN+((instr==='攻める'?1.42:rN)-rN)*sm2;
+      const k=(vn2*rEff)/Math.max(1e-9,vAct); arr=arr.map(v=>Math.max(1,v*k));
+    }
+  }
+  let fail=false, failP=0;
+  if(instr==='攻める'&&!o.noCap&&!o.noFail){ failP=attackRisk(); if(Math.random()<failP){ fail=true; const k=rnd(0.42,0.68); arr=arr.map((v,i)=>Math.max(1,v*k*Math.pow(0.94,i))); } } // 攻めすぎて失速：同接が大きく落ち込む
+  const avg=avgOf(arr);
+  return {v:Math.round(avg), max:Math.round(Math.max(...arr)), arr, raiders, partner:o.partner, watch:arr.reduce((a,b)=>a+b,0), fail, failP};
+}
+function weekIncome(kind){
+  ensureMoney();
+  if(S.banLeft>0) return {stream:0,sub:0,kicks:0,tot:0};
+  const wf=WK_FRAME[kind==='rehab'?'talk':(S.wkType||'talk')]||WK_FRAME.talk;
+  const h=Math.max(1,Math.round((DAY_HOURS[S.wkLv]||3)*wf.hm*(0.7+S.stamina/170))), days=kind==='stream'?STREAM_DAYS:kind==='rehab'?STREAM_DAYS/2:STREAM_DAYS;
+  const ccv=Math.max(1,simStream(h,'普通に',{frame:wf.id,raid:false,noCap:true}).v);
+  const hourly=ccv*YEN_PER_VIEWER*PW_WEEK_YEN_K, base=hourly*h*days; const m=likeMoneyMul(); // base=その週に配信した場合の配信収益
+  let stream=0,sub,kicks=0;
+  const SK=SUBK_MUL; // サブスク・KICKSは従来の約1/3（配信の時給収益は変更なし）
+  if(kind==='stream'){ stream=base; sub=base*0.20*SK*m; kicks=base*0.15*SK*m*rnd(0.5,1.6); }
+  else if(kind==='rehab'){ stream=base*0.5; sub=base*0.10*SK*m; kicks=base*0.07*SK*m*rnd(0.5,1.6); }
+  else { sub=base*0.08*SK*m; } // 配信しない週もサブスクは少し入る
+  let irl=0, irlH=0;
+  if(kind==='free'&&carH()>0){ // 車でおでかけ → IRL配信（2日間）
+    irlH=carH(); const aff=(0.7+0.15*S.irl)/1.15; const c2=Math.max(1,simStream(irlH,'普通に',{mul:aff,raid:false,noCap:true}).v);
+    irl=c2*YEN_PER_VIEWER*PW_WEEK_YEN_K*irlH*2; sub+=irl*0.20*SK*m; kicks+=irl*0.15*SK*m*rnd(0.5,1.6); stream+=irl; }
+  stream=Math.round(stream); sub=Math.round(sub); kicks=Math.round(kicks);
+  return {stream,sub,kicks,tot:stream+sub+kicks,ccv,h,fr:wf.name,days:(kind==='stream'||kind==='rehab')?days:0,hourly,irlH};
+}
 // ===================== 標準画面のUI部品（DOM描画。ロジックは engine.js 側） =====================
 // パワプロ風版は ui_pawa.js でここの UIR・render・titleScreen などを差し替える。
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',1600);}
