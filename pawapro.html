@@ -169,6 +169,11 @@ html:has(.pw2),body:has(.pw2){background:#0c1f4a fixed}
 .pw2-mi span{font-size:18px}
 @media(max-width:460px){.pw2{max-height:none;box-shadow:none;border-radius:0}.pw2-scene .say{right:46%}}
 @media(max-height:700px){.pw2-cmd{padding-top:10px;gap:8px}.pw2-cmd .r1 .rest,.pw2-cmd .r1 .abil,.pw2-cmd .r2 .pw2-cb{width:70px;height:70px}.pw2-cb .ic{font-size:25px}.pw2-cb.prac{height:88px}.pw2-hd .badge{width:52px;height:52px}.pw2-hd .badge b{font-size:21px}}
+/* --- 部屋が新しくなった演出 --- */
+.pw2-scene .newroom{position:absolute;left:10px;top:64px;z-index:3;background:linear-gradient(#ffe27a,#ffb700);color:var(--navy);border:3px solid var(--navy);border-radius:999px;padding:3px 12px;font-size:12px;font-weight:900;box-shadow:0 3px 0 var(--navy);animation:pwnew 2.6s ease-out forwards;pointer-events:none}
+.pw2-scene.flash::after{content:"";position:absolute;inset:0;background:#fff;animation:pwflash .9s ease-out forwards;pointer-events:none}
+@keyframes pwnew{0%{transform:translateY(8px) scale(.6);opacity:0}12%{transform:none;opacity:1}78%{opacity:1}100%{opacity:0}}
+@keyframes pwflash{0%{opacity:.8}100%{opacity:0}}
 /* --- イベント会話：画面下のメッセージウィンドウ --- */
 #story{background:linear-gradient(rgba(20,40,75,0) 30%,rgba(20,40,75,.45))}
 #sbox{max-width:440px;margin:0 8px 8px;width:calc(100% - 16px);background:transparent;border:0;box-shadow:none;padding:0;min-height:0;max-height:84vh;overflow:visible;border-radius:0}
@@ -2420,6 +2425,149 @@ function rankScreen(fromGame){
     }catch(e){ btn.textContent='最新データを取得'; toast('取得できませんでした。保存済みのデータを表示しています'); }
   };
 }
+// ===================== パワプロ風：配信部屋の背景（自作SVG） =====================
+// 住まい(S.house 0-4)・機材(mic/cam/pc/net の Lv0-5)・車(S.car)に合わせて描き分ける。ロジックは参照のみ（S は変更しない）。
+// 配置のルール：左上＝吹き出し／右上(x>=236,y<125)＝能力パネル／左下＝主人公(x<175) が重なるので、そこには大事なものを置かない。
+const R_DEFS=`<defs>
+ <linearGradient id="rkDay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6cc6ff"/><stop offset="1" stop-color="#d6f1ff"/></linearGradient>
+ <linearGradient id="rkDusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a6fd8"/><stop offset=".55" stop-color="#ff9a6c"/><stop offset="1" stop-color="#ffd9a0"/></linearGradient>
+ <linearGradient id="rkNight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050a2a"/><stop offset=".6" stop-color="#1c2a6e"/><stop offset="1" stop-color="#5b3a9a"/></linearGradient>
+ <linearGradient id="rkRgb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00e5ff"/><stop offset=".5" stop-color="#b44dff"/><stop offset="1" stop-color="#ff3b8a"/></linearGradient>
+ <linearGradient id="rkScr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a3cff"/><stop offset=".6" stop-color="#ff6a9a"/><stop offset="1" stop-color="#ffd23d"/></linearGradient>
+ <radialGradient id="rkBulb"><stop offset="0" stop-color="#fff6a8" stop-opacity=".95"/><stop offset="1" stop-color="#fff6a8" stop-opacity="0"/></radialGradient>
+ <radialGradient id="rkGlow"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+</defs>`;
+const R_NAVY='#14284b';
+const rRect=(x,y,w,h,f,s,sw,rx)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"${s?` stroke="${s}" stroke-width="${sw||2}"`:''}${rx?` rx="${rx}"`:''}/>`;
+// ---- 車（窓の外・小さく）：Lv1軽・2コンパクト・3ミニバン・4SUV・5スーパーカー ----
+function rCar(x,y,lv,k){ k=k||1;
+  const C={1:['#f4f4f0',26,11],2:['#3d7bd8',30,11],3:['#c9ced6',34,15],4:['#23262e',34,14],5:['#e5304a',36,9]}[lv]; if(!C) return '';
+  const [col,w,h]=C; const g=`<g transform="translate(${x} ${y}) scale(${k})">`;
+  const body=lv===5?`<path d="M0 ${-h+2} L8 ${-h-1} L22 ${-h-1} L${w-2} ${-h+3} L${w} 0 L0 0Z" fill="${col}" stroke="${R_NAVY}" stroke-width="1.2"/><path d="M9 ${-h} L21 ${-h} L26 ${-h+4} L7 ${-h+4}Z" fill="#9fdcff"/><rect x="${w-8}" y="${-h-3}" width="7" height="1.6" fill="${R_NAVY}"/>`
+   :lv===3?`<path d="M0 -3 L0 ${-h+3} Q0 ${-h} 4 ${-h} L${w-8} ${-h} L${w} -6 L${w} 0 L0 0Z" fill="${col}" stroke="${R_NAVY}" stroke-width="1.2"/><path d="M4 ${-h+2} L${w-10} ${-h+2} L${w-7} -7 L4 -7Z" fill="#9fdcff"/>`
+   :`<path d="M0 -3 Q0 -5 3 -5 L7 ${-h} L${w-9} ${-h} L${w-3} -5 Q${w} -5 ${w} -3 L${w} 0 L0 0Z" fill="${col}" stroke="${R_NAVY}" stroke-width="1.2"/><path d="M8 ${-h+1.5} L${w-10} ${-h+1.5} L${w-6} -5 L5 -5Z" fill="#9fdcff"/>`;
+  return `${g}${body}<circle cx="7" cy="0" r="3" fill="${R_NAVY}"/><circle cx="${w-7}" cy="0" r="3" fill="${R_NAVY}"/><circle cx="7" cy="0" r="1.1" fill="#ddd"/><circle cx="${w-7}" cy="0" r="1.1" fill="#ddd"/></g>`; }
+// ---- 住まい ----
+function rWindowCity(x,y,w,h,mode,car){ // 街の景色（mode: day/dusk/night）
+  const sky={day:'rkDay',dusk:'rkDusk',night:'rkNight'}[mode]; let s=rRect(x,y,w,h,`url(#rk${mode==='day'?'Day':mode==='dusk'?'Dusk':'Night'})`);
+  const cols=mode==='night'?['#0d1540','#121c52','#1a2468']:mode==='dusk'?['#6a4d86','#7d5a8f','#5b4378']:['#8fa8d8','#a3b6e0','#7d97cc'];
+  let bl='',win=''; let bx=x; let i=0;
+  while(bx<x+w){ const bw=14+((i*7)%13), bh=22+((i*11)%(Math.round(h*(mode==='night'?.62:.42)))); const by=y+h-bh-(mode==='night'?14:8);
+    bl+=`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="${cols[i%3]}"/>`;
+    if(mode!=='day') for(let wy=by+4;wy<by+bh-4;wy+=7) for(let wx=bx+3;wx<bx+bw-3;wx+=5) if(((wx*13+wy*7+i)%5)<2) win+=`<rect x="${wx}" y="${wy}" width="2.4" height="3.2" fill="${mode==='night'?'#ffe27a':'#ffd36a'}"/>`;
+    bx+=bw+1; i++; }
+  const road=`<rect x="${x}" y="${y+h-8}" width="${w}" height="8" fill="${mode==='night'?'#0b0e24':'#6b7280'}"/>`;
+  let extra=''; if(mode==='dusk') extra=`<circle cx="${x+w*0.72}" cy="${y+h*0.62}" r="13" fill="#fff0b0" opacity=".9"/>`; if(mode==='night') for(let k=0;k<26;k++) extra+=`<circle cx="${x+((k*53)%w)}" cy="${y+((k*29)%Math.round(h*.5))+3}" r="${k%4?0.8:1.3}" fill="#fff" opacity=".85"/>`;
+  if(mode==='night') extra+=`<circle cx="${x+w*0.84}" cy="${y+22}" r="11" fill="#fff6c8"/><circle cx="${x+w*0.84+5}" cy="${y+19}" r="9.5" fill="#1c2a6e"/><rect x="${x+w*0.3}" y="${y+h-24}" width="2" height="8" fill="#ff3b3b"/>`;
+  return s+extra+bl+win+road+(car>0?(mode==='night'?`<g opacity=".95">${rRect(x+w*0.55,y+h-6,20,2.6,'#ff9a9a')}${rRect(x+w*0.55+24,y+h-6,14,2.6,'#fff6c8')}</g>`+rCar(x+w*0.28,y+h-1,car,0.7):rCar(x+w*0.3,y+h-1,car,0.8)):'');
+}
+function rRoom0(car){ // 実家：和室・住宅街
+  let s=rRect(0,0,400,200,'#f6e3c0'); for(let i=0;i<26;i++) s+=`<rect x="${i*16+4}" y="0" width="3" height="196" fill="#ecd3a6" opacity=".7"/>`;
+  s+=rRect(0,176,400,22,'#d9b887')+rRect(0,196,400,64,'#c4c46e'); for(const x of [100,200,300]) s+=`<rect x="${x-1}" y="196" width="3" height="64" fill="#6f7f30"/>`; s+=`<rect x="0" y="226" width="400" height="3" fill="#6f7f30"/><rect x="0" y="196" width="400" height="4" fill="#8a6a3a"/>`;
+  const wx=30,wy=26,ww=160,wh=108;
+  s+=rRect(wx,wy,ww,wh,'url(#rkDay)','#a9743f',6);
+  s+=`<ellipse cx="${wx+40}" cy="${wy+34}" rx="22" ry="8" fill="#fff"/><ellipse cx="${wx+60}" cy="${wy+30}" rx="14" ry="7" fill="#fff"/><path d="M${wx} ${wy+70} Q${wx+50} ${wy+40} ${wx+110} ${wy+70} T${wx+ww} ${wy+60} V${wy+wh} H${wx}Z" fill="#7fc46a"/>`;
+  [[wx+16,wy+62,'#ff9a7a'],[wx+60,wy+66,'#7ab0ff'],[wx+104,wy+60,'#ffd37a'],[wx+132,wy+68,'#ff9a7a']].forEach(([x,y,c],i)=>{ s+=`<rect x="${x}" y="${y}" width="24" height="${i%2?20:24}" fill="#fffaf0" stroke="${R_NAVY}" stroke-width="1.5"/><path d="M${x-3} ${y} L${x+12} ${y-12} L${x+27} ${y}Z" fill="${c}" stroke="${R_NAVY}" stroke-width="1.5"/><rect x="${x+8}" y="${y+9}" width="7" height="8" fill="#9fdcff"/>`; });
+  s+=`<rect x="${wx}" y="${wy+wh-12}" width="${ww}" height="12" fill="#8f9096"/>`+(car>0?rCar(wx+70,wy+wh-2,car,0.85):'');
+  s+=`<rect x="${wx+ww/2-2}" y="${wy}" width="4" height="${wh}" fill="#a9743f"/>`;
+  s+=`<path d="M${wx} ${wy} h26 q-6 54 0 ${wh} h-26Z" fill="#ff9aa8" opacity=".92"/><path d="M${wx+ww} ${wy} h-26 q6 54 0 ${wh} h26Z" fill="#ff9aa8" opacity=".92"/>`;
+  s+=`<g><rect x="198" y="98" width="26" height="30" fill="#fff" stroke="${R_NAVY}" stroke-width="2"/><rect x="198" y="98" width="26" height="8" fill="#e5304a"/><text x="211" y="122" font-size="12" font-weight="900" text-anchor="middle" fill="${R_NAVY}" font-family="sans-serif">4</text></g>`;
+  s+=`<ellipse cx="366" cy="244" rx="26" ry="9" fill="#8e5bb5" stroke="${R_NAVY}" stroke-width="2"/><ellipse cx="366" cy="226" rx="25" ry="8" fill="#b57a3f" stroke="${R_NAVY}" stroke-width="2"/><rect x="341" y="226" width="50" height="14" fill="#b57a3f"/><ellipse cx="366" cy="240" rx="25" ry="7" fill="#9a6532"/><circle cx="360" cy="222" r="5" fill="#ff9a2e" stroke="${R_NAVY}" stroke-width="1.5"/><circle cx="371" cy="223" r="5" fill="#ff9a2e" stroke="${R_NAVY}" stroke-width="1.5"/>`;
+  return s; }
+function rRoom1(car){ // ボロアパート：隣の壁・裸電球・汚れた壁と床
+  let s=rRect(0,0,400,200,'#c9b894'); s+=`<ellipse cx="280" cy="40" rx="70" ry="30" fill="#8a7a55" opacity=".18"/><ellipse cx="60" cy="170" rx="60" ry="20" fill="#6f6a40" opacity=".2"/><path d="M300 0 q8 30 -4 60 q10 20 2 50" fill="none" stroke="#7a6a4a" stroke-width="2"/><path d="M360 120 l12 20 -8 6 14 24" fill="none" stroke="#7a6a4a" stroke-width="1.6"/>`;
+  s+=`<path d="M196 30 q16 6 12 24 q-6 -10 -20 -14Z" fill="#a89874"/><path d="M380 150 q-14 4 -10 20 q8 -8 18 -6Z" fill="#a89874"/>`;
+  s+=rRect(0,196,400,64,'#8a6a4a'); for(let y=200;y<260;y+=12) s+=`<rect x="0" y="${y}" width="400" height="1.6" fill="#5e4630"/>`; for(let i=0;i<10;i++) s+=`<rect x="${(i*53)%380}" y="${196+((i*23)%56)}" width="2" height="12" fill="#5e4630"/>`; s+=`<ellipse cx="250" cy="238" rx="40" ry="8" fill="#3b2a1a" opacity=".25"/>`;
+  s+=rRect(0,190,400,8,'#6f5a3a');
+  const wx=40,wy=44,ww=84,wh=72; s+=rRect(wx,wy,ww,wh,'#9fd0ee','#8a8f96',5); s+=`<rect x="${wx}" y="${wy+10}" width="${ww}" height="${wh-10}" fill="#aaa59c"/>`; for(let y=wy+14;y<wy+wh;y+=10) s+=`<rect x="${wx}" y="${y}" width="${ww}" height="1.4" fill="#8b867d"/>`; s+=`<rect x="${wx+60}" y="${wy+10}" width="7" height="${wh-10}" fill="#7d8088"/><circle cx="${wx+20}" cy="${wy+38}" r="9" fill="#9a958b" opacity=".6"/><rect x="${wx+ww/2-1.5}" y="${wy}" width="3" height="${wh}" fill="#8a8f96"/>`;
+  s+=`<path d="M${wx} ${wy} h30 l-6 20 6 14 -8 18 h-22Z" fill="#e8d9a0" opacity=".9"/><path d="M${wx+ww} ${wy} h-22 l4 18 -6 16 h24Z" fill="#e8d9a0" opacity=".85"/>`;
+  s+=`<line x1="215" y1="0" x2="215" y2="30" stroke="#333" stroke-width="2"/><circle cx="215" cy="34" r="30" fill="url(#rkBulb)"/><circle cx="215" cy="34" r="6" fill="#fff3a0" stroke="#333" stroke-width="1.5"/>`;
+  s+=`<g transform="translate(318 222)"><rect x="0" y="6" width="78" height="22" rx="8" fill="#e8e0d0" stroke="${R_NAVY}" stroke-width="2"/><rect x="2" y="2" width="28" height="12" rx="6" fill="#fff" stroke="${R_NAVY}" stroke-width="2"/><path d="M34 8 q14 -6 28 4 l12 6 v8 H34Z" fill="#9aa8c8" stroke="${R_NAVY}" stroke-width="2"/><rect x="-14" y="12" width="12" height="14" fill="#ffd23d" stroke="${R_NAVY}" stroke-width="1.5"/><rect x="-12" y="8" width="8" height="4" fill="#e5304a"/></g>`;
+  return s; }
+function rRoom2(car){ // ワンルームマンション：白い壁・ブラインド・ベッド
+  let s=rRect(0,0,400,200,'#f1f3f6')+rRect(0,190,400,8,'#d5dae2')+rRect(0,198,400,62,'#c7d0dc'); for(let x=0;x<400;x+=40) s+=`<rect x="${x}" y="198" width="1.5" height="62" fill="#b2bccb"/>`;
+  const wx=30,wy=34,ww=160,wh=102; s+=rRect(wx,wy,ww,wh,'#fff','#e8ecf2',6)+rWindowCity(wx+3,wy+3,ww-6,wh-6,'day',car);
+  s+=`<rect x="${wx+ww/2-1.5}" y="${wy}" width="3" height="${wh}" fill="#e8ecf2"/>`;
+  s+=`<rect x="${wx+3}" y="${wy+3}" width="${ww-6}" height="34" fill="#f5f7fb" opacity=".95"/>`; for(let y=wy+8;y<wy+37;y+=6) s+=`<rect x="${wx+3}" y="${y}" width="${ww-6}" height="1.6" fill="#c3cbd8"/>`; s+=`<rect x="${wx+ww/2-12}" y="${wy+37}" width="24" height="3" fill="#aab4c4"/>`;
+  s+=`<g><rect x="196" y="14" width="38" height="20" rx="4" fill="#fff" stroke="#c3cbd8" stroke-width="2"/><rect x="200" y="26" width="30" height="3" fill="#aab4c4"/><circle cx="206" cy="20" r="1.8" fill="#53fc18"/></g>`;
+  s+=`<ellipse cx="270" cy="236" rx="80" ry="12" fill="#9fb4d6" opacity=".55"/>`;
+  s+=`<g transform="translate(296 203)"><rect x="0" y="22" width="102" height="8" fill="#8b6a4a" stroke="${R_NAVY}" stroke-width="2"/><rect x="0" y="8" width="102" height="16" rx="6" fill="#e9f1ff" stroke="${R_NAVY}" stroke-width="2"/><path d="M26 8 H102 V24 H26Z" fill="#4f8cff" stroke="${R_NAVY}" stroke-width="2"/><rect x="2" y="2" width="26" height="12" rx="6" fill="#fff" stroke="${R_NAVY}" stroke-width="2"/><rect x="-2" y="-10" width="6" height="40" fill="#8b6a4a" stroke="${R_NAVY}" stroke-width="2"/></g>`;
+  return s; }
+function rRoom3(car){ // 1LDK：大きな窓・夕景・フローリング・ソファと観葉植物
+  let s=rRect(0,0,400,200,'#e8dccb')+rRect(190,0,210,198,'#d8c6ac')+rRect(0,190,400,8,'#a98255')+rRect(0,198,400,62,'#b98b5c'); for(let y=204;y<260;y+=13) s+=`<rect x="0" y="${y}" width="400" height="1.4" fill="#9a6f43"/>`; s+=`<path d="M0 200 L120 260 H60 L0 230Z" fill="#fff" opacity=".12"/><path d="M200 198 L330 260 H280 L170 198Z" fill="#fff" opacity=".1"/>`;
+  const wx=14,wy=20,ww=190,wh=134; s+=rRect(wx,wy,ww,wh,'#fff','#f3ede2',6)+rWindowCity(wx+3,wy+3,ww-6,wh-6,'dusk',car);
+  s+=`<rect x="${wx+62}" y="${wy}" width="3" height="${wh}" fill="#f3ede2"/><rect x="${wx+126}" y="${wy}" width="3" height="${wh}" fill="#f3ede2"/>`;
+  s+=`<path d="M${wx} ${wy-4} h30 q-8 70 0 ${wh+4} h-30Z" fill="#cdb48f" opacity=".95"/><path d="M${wx+ww} ${wy-4} h-30 q8 70 0 ${wh+4} h30Z" fill="#cdb48f" opacity=".95"/>`;
+  s+=`<g><rect x="205" y="100" width="28" height="22" fill="#fff" stroke="#6b5a45" stroke-width="3"/><path d="M208 118 l8 -9 6 6 6 -8 4 11Z" fill="#ff9a6c"/></g>`;
+  s+=`<ellipse cx="338" cy="236" rx="62" ry="14" fill="#6b8bb8" opacity=".6"/>`;
+  s+=`<g transform="translate(290 204)"><rect x="0" y="10" width="96" height="34" rx="8" fill="#8794a8" stroke="${R_NAVY}" stroke-width="2"/><rect x="4" y="0" width="88" height="20" rx="8" fill="#9aa8bc" stroke="${R_NAVY}" stroke-width="2"/><rect x="-6" y="14" width="14" height="28" rx="6" fill="#7a8698" stroke="${R_NAVY}" stroke-width="2"/><rect x="88" y="14" width="14" height="28" rx="6" fill="#7a8698" stroke="${R_NAVY}" stroke-width="2"/><rect x="14" y="4" width="22" height="14" rx="4" fill="#ffd23d"/></g>`;
+  s+=`<g transform="translate(376 168)"><rect x="-8" y="26" width="16" height="12" rx="3" fill="#d9774c" stroke="${R_NAVY}" stroke-width="2"/><path d="M0 28 Q-18 10 -10 -4 Q-2 6 0 28 Q4 6 14 -2 Q18 14 0 28 Q-20 22 -22 8 Q-8 8 0 28Z" fill="#3fa65a" stroke="${R_NAVY}" stroke-width="1.5"/></g>`;
+  return s; }
+function rRoom4(car){ // タワーマンション：夜景・LED・黒いフロア・高級家具
+  let s=rRect(0,0,400,200,'#141a38')+rRect(232,132,4,62,'#b44dff')+rRect(0,194,400,6,'#0d1128')+rRect(0,200,400,60,'#1b1f33');
+  s+=`<path d="M0 210 L150 260 H90 L0 236Z" fill="#fff" opacity=".07"/><path d="M180 200 L330 260 H270 L150 200Z" fill="#fff" opacity=".07"/>`;
+  const wx=0,wy=7,ww=232,wh=170; s+=rRect(wx,wy,ww,wh,'#05081f','#2a3566',5)+rWindowCity(wx+3,wy+3,ww-6,wh-6,'night',car);
+  for(const x of [58,116,174]) s+=`<rect x="${x}" y="${wy}" width="3" height="${wh}" fill="#2a3566"/>`; s+=`<rect x="0" y="${wy+wh-10}" width="${ww}" height="5" fill="#2a3566"/>`;
+  s+=`<rect x="236" y="134" width="164" height="3" fill="#00e5ff" opacity=".6"/>`;
+  s+=`<g transform="translate(300 206)"><rect x="0" y="12" width="98" height="32" rx="9" fill="#10131f" stroke="#5a6aa8" stroke-width="2"/><rect x="4" y="0" width="90" height="20" rx="9" fill="#1a1e30" stroke="#5a6aa8" stroke-width="2"/><rect x="14" y="5" width="20" height="3" fill="#b44dff"/></g>`;
+  s+=`<g transform="translate(386 130)"><rect x="-1.5" y="12" width="3" height="76" fill="#c9a24d"/><path d="M-12 12 L12 12 L6 -4 L-6 -4Z" fill="#ffe9a8" stroke="#c9a24d" stroke-width="1.5"/><path d="M-12 12 L-26 70 H26 L12 12Z" fill="#ffe9a8" opacity=".12"/><ellipse cx="0" cy="88" rx="12" ry="3" fill="#c9a24d"/></g>`;
+  return s; }
+const R_ROOMS=[rRoom0,rRoom1,rRoom2,rRoom3,rRoom4];
+// ---- 机（住まいごとに素材が変わる）----
+function rDesk(h){
+  const C=[['#b57a3f','#8a5a2a'],['#9aa0a6','#6f757c'],['#f7f7f7','#b9bec7'],['#c8975a','#8a6430'],['#262c4a','#00e5ff']][h]||['#b57a3f','#8a5a2a'];
+  let s=`<rect x="190" y="176" width="160" height="9" rx="2" fill="${C[0]}" stroke="${R_NAVY}" stroke-width="2.5"/><rect x="196" y="185" width="5" height="28" fill="${C[1]}" stroke="${R_NAVY}" stroke-width="1.5"/><rect x="338" y="185" width="5" height="28" fill="${C[1]}" stroke="${R_NAVY}" stroke-width="1.5"/>`;
+  if(h===1) s+=`<path d="M198 212 l16 -26 M341 212 l-16 -26" stroke="${C[1]}" stroke-width="2"/>`;
+  if(h===4) s+=`<rect x="194" y="185" width="152" height="2.5" fill="#00e5ff"/><rect x="194" y="187" width="152" height="9" fill="#00e5ff" opacity=".18"/>`;
+  if(h===3) s+=`<rect x="204" y="185" width="40" height="14" rx="2" fill="${C[1]}" opacity=".7"/>`;
+  return s; }
+// ---- 機材 ----
+function rMon(x,y,w,h,scr,frame){ frame=frame||'#2a3c66'; return `<rect x="${x+w/2-3}" y="${y+h}" width="6" height="${176-(y+h)}" fill="#5a6a88"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${frame}" stroke="${R_NAVY}" stroke-width="2"/><rect x="${x+3}" y="${y+3}" width="${w-6}" height="${h-6}" fill="${scr}"/>`; }
+function rPc(L){
+  if(L<=0) return `<path d="M232 176 L238 168 H284 L290 176Z" fill="#c4c9d2" stroke="${R_NAVY}" stroke-width="2"/><rect x="240" y="144" width="42" height="26" rx="2" fill="#b9bec7" stroke="${R_NAVY}" stroke-width="2"/><rect x="243" y="147" width="36" height="20" fill="#bfe8ff"/>`;
+  const tower=(c,glow,w,h)=>`<rect x="${338-w}" y="${213-h}" width="${w}" height="${h}" rx="3" fill="${c}" stroke="${R_NAVY}" stroke-width="2"/>${glow?`<rect x="${338-w+3}" y="${213-h+4}" width="${w-6}" height="${h-8}" rx="2" fill="url(#rkRgb)" opacity=".85"/><circle cx="${338-w/2}" cy="${213-h/2}" r="${Math.min(w,h)/4}" fill="#fff" opacity=".7"/>`:`<rect x="${338-w+4}" y="${213-h+5}" width="${w-8}" height="3" fill="#8f8a78"/>`}`;
+  const kb=(c)=>`<rect x="236" y="171" width="60" height="5" rx="1.5" fill="${c||'#e8e8e8'}" stroke="${R_NAVY}" stroke-width="1.4"/>`;
+  if(L===1) return tower('#d9d4c4',0,26,34)+rMon(238,134,60,34,'#9ad8f0','#d9d4c4')+kb('#e8e4d4');
+  if(L===2) return tower('#1d2238',1,26,38)+rMon(230,128,76,40,'url(#rkScr)','#20263f')+kb('#2a3050');
+  if(L===3) return tower('#1d2238',1,28,42)+rMon(206,130,60,38,'url(#rkScr)','#20263f')+rMon(270,130,60,38,'#4fd2ff','#20263f')+`<rect x="236" y="171" width="64" height="5" rx="1.5" fill="url(#rkRgb)"/>`;
+  if(L===4) return tower('#1d2238',1,30,46)+rMon(206,128,44,42,'#4fd2ff','#20263f')+rMon(252,120,46,50,'url(#rkScr)','#20263f')+rMon(300,128,44,42,'#7a3cff','#20263f')+`<rect x="240" y="171" width="70" height="5" rx="1.5" fill="url(#rkRgb)"/><circle cx="323" cy="190" r="10" fill="url(#rkGlow)" opacity=".5"/>`;
+  return tower('#1d2238',1,30,46)+rMon(206,128,44,42,'#4fd2ff','#20263f')+rMon(252,120,46,50,'url(#rkScr)','#20263f')+rMon(300,128,44,42,'#ff3b8a','#20263f')+`<rect x="240" y="171" width="70" height="5" rx="1.5" fill="url(#rkRgb)"/><rect x="190" y="124" width="160" height="3" fill="url(#rkRgb)" opacity=".9"/><g transform="translate(350 162)"><rect x="0" y="0" width="30" height="52" rx="3" fill="#10131f" stroke="#5a6aa8" stroke-width="2"/>${[0,1,2,3].map(i=>`<rect x="3" y="${4+i*12}" width="24" height="9" rx="1" fill="#1d2238"/><circle cx="8" cy="${8.5+i*12}" r="1.8" fill="#53fc18"/><circle cx="14" cy="${8.5+i*12}" r="1.8" fill="${i%2?'#53fc18':'#ffd23d'}"/>`).join('')}</g>`; }
+function rMic(L){
+  if(L<=0) return `<path d="M214 175 q6 -5 10 0 M222 175 q8 -2 14 2" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="214" cy="175" r="2.2" fill="#fff" stroke="${R_NAVY}" stroke-width="1"/><circle cx="224" cy="175" r="2.2" fill="#fff" stroke="${R_NAVY}" stroke-width="1"/>`;
+  if(L===1) return `<rect x="200" y="158" width="9" height="18" rx="4" fill="#8f98a8" stroke="${R_NAVY}" stroke-width="1.8"/><rect x="202" y="162" width="5" height="1.5" fill="#fff"/><rect x="202" y="166" width="5" height="1.5" fill="#fff"/><rect x="197" y="173" width="15" height="3" rx="1.5" fill="#5a6a88"/>`;
+  const arm=`<path d="M195 176 L198 142 Q200 134 212 138 L224 148" fill="none" stroke="#3a4560" stroke-width="3.2" stroke-linecap="round"/><circle cx="198" cy="142" r="2.4" fill="#8f98a8"/>`;
+  if(L===2) return `<rect x="196" y="174" width="16" height="3" rx="1.5" fill="#5a6a88"/><rect x="203" y="158" width="2.6" height="17" fill="#5a6a88"/><ellipse cx="204.5" cy="150" rx="6" ry="10" fill="#c9ced6" stroke="${R_NAVY}" stroke-width="2"/><rect x="199" y="147" width="11" height="1.5" fill="#fff" opacity=".8"/><circle cx="212" cy="152" r="9" fill="#14284b" opacity=".35" stroke="${R_NAVY}" stroke-width="1.4"/>`;
+  const mixer=`<rect x="212" y="166" width="30" height="10" rx="2" fill="#2a3050" stroke="${R_NAVY}" stroke-width="1.6"/>${[0,1,2,3,4].map(i=>`<circle cx="${217+i*5.5}" cy="170" r="1.6" fill="${i%2?'#ffd23d':'#ff7a00'}"/>`).join('')}<rect x="216" y="173" width="22" height="1.4" fill="#53fc18"/>`;
+  if(L===3) return arm+`<rect x="221" y="145" width="6" height="14" rx="3" transform="rotate(-30 224 150)" fill="#2d3347" stroke="${R_NAVY}" stroke-width="1.6"/>`+mixer;
+  if(L===4) return arm+`<g transform="rotate(-30 224 150)"><rect x="218" y="143" width="12" height="20" rx="6" fill="#d9b04a" stroke="${R_NAVY}" stroke-width="1.8"/><rect x="215" y="146" width="18" height="14" rx="6" fill="none" stroke="#3a4560" stroke-width="1.6"/></g><circle cx="231" cy="156" r="9" fill="#14284b" opacity=".3" stroke="${R_NAVY}" stroke-width="1.4"/>`+mixer;
+  let foam='';for(let yy=94;yy<126;yy+=8) for(let xx=194;xx<234;xx+=8) foam+=`<rect x="${xx}" y="${yy}" width="7.4" height="7.4" fill="${((xx+yy)/8)%2?'#2d3040':'#3b4054'}"/>`;
+  return `<rect x="193" y="92" width="42" height="36" rx="2" fill="#1a1c28" stroke="${R_NAVY}" stroke-width="2"/>${foam}<circle cx="214" cy="84" r="5" fill="#e5304a" stroke="${R_NAVY}" stroke-width="1.6"/>`+arm+`<g transform="rotate(-30 224 150)"><rect x="217" y="141" width="14" height="24" rx="7" fill="#ffd23d" stroke="${R_NAVY}" stroke-width="1.8"/><rect x="220" y="146" width="8" height="1.5" fill="#fff"/><rect x="214" y="144" width="20" height="16" rx="7" fill="none" stroke="#3a4560" stroke-width="1.8"/></g><circle cx="232" cy="154" r="10" fill="#14284b" opacity=".3" stroke="${R_NAVY}" stroke-width="1.4"/>`+mixer; }
+function rCam(L,pcL){
+  if(L<=0) return '';
+  const top=pcL<=0?144:pcL===1?134:pcL===2?128:pcL===3?130:120; const cx=pcL<=0?261:pcL===1?268:pcL===2?268:pcL===3?236:275; // モニター上端の中央付近
+  if(L===1) return `<rect x="${cx-5}" y="${top-5}" width="10" height="5" rx="2" fill="#23262e" stroke="${R_NAVY}" stroke-width="1.2"/><circle cx="${cx}" cy="${top-2.5}" r="1.5" fill="#7fe0ff"/>`;
+  if(L===2) return `<circle cx="${cx}" cy="${top-6}" r="7" fill="none" stroke="#fff" stroke-width="2.4"/><circle cx="${cx}" cy="${top-6}" r="7" fill="none" stroke="${R_NAVY}" stroke-width=".8"/><rect x="${cx-4}" y="${top-3}" width="8" height="4" rx="1.5" fill="#23262e"/><circle cx="${cx}" cy="${top-6}" r="2.6" fill="#23262e"/>`;
+  const tri=(x,yb,hh)=>`<path d="M${x} ${yb-hh} L${x-9} ${yb} M${x} ${yb-hh} L${x+9} ${yb} M${x} ${yb-hh} V${yb}" stroke="#3a4560" stroke-width="2.4" fill="none"/>`;
+  if(L===3) return tri(366,206,52)+`<rect x="356" y="140" width="20" height="13" rx="2" fill="#23262e" stroke="${R_NAVY}" stroke-width="1.8"/><circle cx="366" cy="146.5" r="5.4" fill="#4a5578" stroke="${R_NAVY}" stroke-width="1.4"/><circle cx="366" cy="146.5" r="2.2" fill="#9fdcff"/><g transform="translate(386 156)"><rect x="-1.2" y="8" width="2.4" height="42" fill="#3a4560"/><circle cx="0" cy="0" r="11" fill="url(#rkGlow)" opacity=".7"/><circle cx="0" cy="0" r="9" fill="none" stroke="#fff" stroke-width="3.4"/><circle cx="0" cy="0" r="9" fill="none" stroke="${R_NAVY}" stroke-width=".9"/></g>`;
+  const rig=tri(364,206,64)+`<rect x="350" y="130" width="28" height="18" rx="2" fill="#23262e" stroke="${R_NAVY}" stroke-width="1.8"/><rect x="344" y="132" width="9" height="14" fill="#14284b"/><circle cx="347" cy="139" r="5" fill="#4a5578" stroke="${R_NAVY}" stroke-width="1.4"/><circle cx="347" cy="139" r="2.2" fill="#9fdcff"/><rect x="368" y="126" width="6" height="5" fill="#e5304a"/>`;
+  const soft=(x)=>`<g transform="translate(${x} 128)"><rect x="-1.4" y="28" width="2.8" height="50" fill="#3a4560"/><rect x="-11" y="0" width="22" height="30" rx="2" fill="#fff6c8" stroke="${R_NAVY}" stroke-width="2"/><rect x="-8" y="3" width="16" height="24" fill="#fffbe4"/><path d="M-11 30 L-30 80 H30 L11 30Z" fill="#fff6c8" opacity=".14"/></g>`;
+  if(L===4) return rig+soft(388);
+  return rig+soft(388)+soft(334).replace('translate(334 128)','translate(334 140) scale(.8)'); }
+function rNet(L){
+  if(L<=0) return '';
+  const lamp=(x,y,c)=>`<circle cx="${x}" cy="${y}" r="1.7" fill="${c||'#53fc18'}"/>`;
+  if(L===1) return `<rect x="234" y="200" width="26" height="9" rx="2" fill="#f4f4f0" stroke="${R_NAVY}" stroke-width="1.6"/>${lamp(240,204.5)}`;
+  if(L===2) return `<path d="M240 200 l-3 -12 M254 200 l3 -12" stroke="${R_NAVY}" stroke-width="2"/><rect x="232" y="200" width="30" height="10" rx="2" fill="#f4f4f0" stroke="${R_NAVY}" stroke-width="1.6"/>${lamp(238,205)}${lamp(244,205)}${lamp(250,205,'#ffd23d')}`;
+  if(L===3) return `<path d="M236 200 l-5 -14 M244 200 l-1 -16 M252 200 l3 -16 M260 200 l6 -13" stroke="#3a4560" stroke-width="2.2"/><rect x="230" y="200" width="38" height="10" rx="2" fill="#23262e" stroke="${R_NAVY}" stroke-width="1.6"/>${lamp(236,205)}${lamp(242,205)}${lamp(248,205)}${lamp(254,205,'#ffd23d')}<path d="M268 206 H300 V196" stroke="#4fb4ff" stroke-width="2" fill="none"/>`;
+  if(L===4) return `<rect x="228" y="190" width="42" height="20" rx="2" fill="#10131f" stroke="#5a6aa8" stroke-width="2"/>${[0,1,2,3,4,5].map(i=>lamp(234+i*6,196)).join('')}${[0,1,2,3,4,5].map(i=>lamp(234+i*6,203,i%3?'#53fc18':'#ffd23d')).join('')}<path d="M270 202 q12 4 22 -6" stroke="#ff9a2e" stroke-width="2" fill="none"/>`;
+  return `<circle cx="248" cy="196" r="22" fill="#53fc18" opacity=".13"/><rect x="226" y="176" width="46" height="34" rx="2" fill="#10131f" stroke="#5a6aa8" stroke-width="2"/>${[0,1,2].map(r=>`<rect x="229" y="${179+r*10.5}" width="40" height="8" rx="1" fill="#1d2238"/>`+[0,1,2,3,4,5,6].map(i=>lamp(233+i*5.4,183+r*10.5,(i+r)%4?'#53fc18':'#ffd23d')).join('')).join('')}<path d="M272 200 q14 6 24 -10 M272 192 q12 2 20 -12" stroke="#ff9a2e" stroke-width="1.8" fill="none"/>`; }
+function pwRoomSvg(){
+  const h=clamp(S.house||0,0,4), car=clamp(S.car||0,0,5);
+  const e={mic:equipLv('mic'),cam:equipLv('cam'),pc:equipLv('pc'),net:equipLv('net')};
+  return `<svg class="bg" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${R_DEFS}${R_ROOMS[h](car)}<g transform="translate(17.2 35.2) scale(.8)">${rDesk(h)}${rNet(e.net)}${rPc(e.pc)}${rCam(e.cam,e.pc)}${rMic(e.mic)}</g></svg>`;
+}
+// 部屋の「見た目の状態」（引っ越し・機材・車が変わったら週画面で一言出す）
+function pwRoomKey(){ return [S.house||0,equipLv('mic'),equipLv('cam'),equipLv('pc'),equipLv('net'),S.car||0].join('-'); }
 // ===================== パワプロ風画面（週画面・イベント会話の見せ方だけを差し替える） =====================
 // ロジック（S・applyEff・doCommand など）は標準版と共通。ここでは UIX.title / UIX.week と UIR（会話ウィンドウ）を上書きする。
 // その他の画面（ショップ・ランキング・記録・エンディング等）は標準画面の部品を、pawa.css の配色で表示する。
@@ -2524,22 +2672,7 @@ function pwHero(){
    ${sick?'<path d="M92 42 q4 8 0 12 q-4 -4 0 -12z" fill="#7fc8ff"/>':''}
   </svg>`;
 }
-const PW_SCENE=`<svg class="bg" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
- <defs><linearGradient id="pwsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6cc6ff"/><stop offset="1" stop-color="#d6f1ff"/></linearGradient>
- <linearGradient id="pwwall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9c7"/><stop offset="1" stop-color="#ffd39b"/></linearGradient></defs>
- <rect width="400" height="260" fill="url(#pwwall)"/>
- <rect x="40" y="26" width="190" height="112" rx="10" fill="url(#pwsky)" stroke="#14284b" stroke-width="5"/>
- <circle cx="196" cy="56" r="14" fill="#fff3a0"/>
- <ellipse cx="90" cy="60" rx="26" ry="9" fill="#fff"/><ellipse cx="112" cy="54" rx="18" ry="8" fill="#fff"/>
- <g fill="#5a78b8" stroke="#14284b" stroke-width="2"><rect x="46" y="96" width="30" height="38"/><rect x="80" y="82" width="26" height="52"/><rect x="110" y="102" width="34" height="32"/><rect x="148" y="88" width="28" height="46"/><rect x="180" y="104" width="46" height="30"/></g>
- <g fill="#ffe14d"><rect x="52" y="104" width="6" height="6"/><rect x="62" y="116" width="6" height="6"/><rect x="86" y="92" width="6" height="6"/><rect x="94" y="108" width="6" height="6"/><rect x="154" y="98" width="6" height="6"/><rect x="190" y="112" width="6" height="6"/></g>
- <line x1="135" y1="26" x2="135" y2="138" stroke="#14284b" stroke-width="4"/><line x1="40" y1="82" x2="230" y2="82" stroke="#14284b" stroke-width="4"/>
- <rect x="262" y="34" width="48" height="64" rx="4" fill="#ff7a00" stroke="#14284b" stroke-width="4"/><text x="286" y="62" font-size="16" font-weight="900" text-anchor="middle" fill="#fff" font-family="sans-serif">LIVE</text><circle cx="286" cy="80" r="7" fill="#ff3b3b" stroke="#14284b" stroke-width="3"/>
- <rect x="322" y="40" width="54" height="40" rx="4" fill="#e8f6ff" stroke="#14284b" stroke-width="4"/><path d="M330 72 L342 56 L352 66 L360 52 L370 72Z" fill="#53b36b"/>
- <rect x="0" y="196" width="400" height="64" fill="#b87b4b"/><rect x="0" y="196" width="400" height="9" fill="#8f5a33"/>
- <rect x="236" y="150" width="130" height="50" rx="6" fill="#2a3c66" stroke="#14284b" stroke-width="4"/><rect x="242" y="156" width="118" height="38" rx="3" fill="#7fe0ff"/><path d="M250 186 L268 168 L284 180 L302 160 L330 186Z" fill="#fff" opacity=".7"/>
- <rect x="296" y="200" width="14" height="14" fill="#14284b"/><rect x="262" y="212" width="82" height="8" rx="4" fill="#14284b"/>
-</svg>`;
+
 function pwNextMajorWeeks(){ for(let t=S.t;t<Math.min(TURNS,S.t+60);t++){ const m=majorOf(t); if(m) return {n:t-S.t,name:MAJOR_NAME[m],ic:MAJOR_ICON[m]}; } return null; }
 function pwNextMajor(){ const x=pwNextMajorWeeks(); if(!x) return 'なし'; for(let t=S.t;t<S.t+60;t++){ const m=majorOf(t); if(m) return `${dateStr(t)}：${MAJOR_NAME[m]}`; } return 'なし'; }
 function pwStat(k,snap){ const v=S[k], r=rankOf(v); const dv=snap?Math.round((v-snap[k])*10)/10:0;
@@ -2579,6 +2712,7 @@ function pwWeek(){
      <span class="lvb">練習レベル${L}<em>${pwLvDots(L)}</em>${L<B?'<u>疲労ぎみ↓</u>':''}</span></button>`; }).join('');
   const abil=keys.map(k=>`<div class="ab"><span class="nm">${STATS[k]}</span><span class="rk rank r${rankOf(S[k])}">${rankOf(S[k])}</span><div class="bar"><i style="width:${Math.min(100,S[k]/1.2)}%"></i></div><b>${Math.floor(S[k])}</b><span class="lvl">練習Lv${pwAutoLv(k)}</span></div>`).join('');
   const mtxt=s=>`<div class="pw2-row"><span>${s[0]}</span><b>${s[1]}</b></div>`;
+  const rk=pwRoomKey(); const roomNew=!!(PW.roomSnap&&PW.roomSnap.slot===S.slot&&PW.roomSnap.key!==rk); PW.roomSnap={slot:S.slot,key:rk};
   $('#app').innerHTML=`
   <div class="pw2">
    <header class="pw2-hd">
@@ -2590,7 +2724,7 @@ function pwWeek(){
     <button class="menu" id="bMenu" type="button">MENU</button>
    </header>
    <div class="pw2-chips"><span>💴 ${fmt(S.money)}円</span><span>📺 ${S.gun<5?'今期':'直近'}同接 ${ccv==null?'---':fmt(ccv)}</span><span>👥 ${fmt(S.fol)}${S.folDelta?`<small style="color:${S.folDelta>0?'#0b8a43':'#e5304a'}">(${S.folDelta>0?'+':''}${fmt(S.folDelta)})</small>`:''}</span><span class="tm">${esc(teamLabel())}</span>${S.taxUnpaid?`<span class="wn">🕵未納 ${fmt(S.taxUnpaid)}円</span>`:''}${S.taxArrears?'<span class="wn">⚠滞納中</span>':''}</div>
-   <section class="pw2-scene">${PW_SCENE}
+   <section class="pw2-scene ${roomNew?'flash':''}">${pwRoomSvg()}${roomNew?'<div class="newroom">✨ 部屋が新しくなった！</div>':''}
     <div class="say"><span>${pwAdvice1()}</span></div>
     ${pwHero()}
     <div class="abp">${keys.map(k=>pwStat(k,snap)).join('')}${cond}</div>
