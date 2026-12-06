@@ -2704,9 +2704,9 @@ const _pwLeaderCheck=leaderCheck;
 leaderCheck=function(){ if(pwRivalOk()&&Math.random()<0.25) return pwRivalFire(); return _pwLeaderCheck(); };
 
 // メンバーイラスト（パワプロ版だけ。art/ は pawapro.html と同じ場所に置く。ホッシーと黒澤は入れない）
-const PW_ART={midori:'midori',toro:'toro',katsuki:'katsuki',zokkun:'zokkun',hashimoto:'hashimoto',mao:'mao',ottan:'ottan',jingis:'jingis',temaki:'temaki',kofunaba:'kofunaba',yamaoka:'yamaoka',shimi:'shimi',kurosawa:'kurosawa',y_yuki:'yuki',y_nemuko:'nemuko'};
+const PW_ART={midori:'midori',toro:'toro',katsuki:'katsuki',zokkun:'zokkun',hashimoto:'hashimoto',mao:'mao',ottan:'ottan',jingis:'jingis',temaki:'temaki',kofunaba:'kofunaba',yamaoka:'yamaoka',shimi:'shimi',kurosawa:'kurosawa',shinji:'shinji',y_shinji:'shinji',y_yuki:'yuki',y_nemuko:'nemuko'};
 const PW_ART_DIR='art/';
-function pwArtIcon(id){ return PW_ART[id]?PW_ART_DIR+PW_ART[id]+'_icon.webp':''; }
+function pwArtIcon(id){ return PW_ART[id]?PW_ART_DIR+PW_ART[id]+'_icon.webp':''; } // shinji / y_shinji は同じファイル（移籍前の台詞は shinji、移籍後は y_shinji）
 function pwArtBust(id){ return PW_ART[id]?PW_ART_DIR+PW_ART[id]+'_bust.webp':''; }
 function pwApplyArt(){ for(const id of Object.keys(PW_ART)){ if(MEM[id]) MEM[id].image=pwArtIcon(id); } }
 pwApplyArt();
