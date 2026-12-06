@@ -95,84 +95,83 @@ input{background:#fff!important;color:var(--t)!important;border:2px solid var(--
 .pw-face.sm{width:40px;height:40px;font-size:22px;border-width:3px}
 .pw-name{display:inline-block;white-space:nowrap;background:var(--navy);color:#fff;font-weight:900;border-radius:999px;padding:2px 12px;font-size:13px;margin-top:4px}
 .pw-name small{opacity:.8;font-weight:700;margin-left:4px}
-/* --- 上部：日付とカレンダー --- */
-.pw-top{display:flex;gap:8px;align-items:stretch}
-.pw-date{flex:0 0 auto;min-width:124px;background:linear-gradient(#ffa63d,#ff7a00);color:#fff;border:3px solid var(--navy);border-radius:16px;padding:6px 12px;text-align:center;box-shadow:0 4px 0 var(--navy);text-shadow:1px 1px 0 rgba(0,0,0,.25)}
-.pw-date .y{font-size:12px;font-weight:900;letter-spacing:.08em}
-.pw-date .md{font-size:30px;font-weight:900;line-height:1.1}
-.pw-date .md small{font-size:15px}
-.pw-cal{flex:1;min-width:0;background:#fff;border:3px solid var(--navy);border-radius:16px;padding:6px;box-shadow:0 4px 0 var(--navy);display:flex;gap:4px;overflow-x:auto;align-items:stretch}
-.pw-wk{flex:0 0 auto;width:44px;text-align:center;border-radius:9px;padding:2px 0;background:#eef5ff;border:2px solid transparent;font-size:11px;color:var(--m);font-weight:700;position:relative}
-.pw-wk .mo{display:block;font-size:12px;color:var(--navy);font-weight:900;min-height:15px}
-.pw-wk .ic{display:block;font-size:19px;line-height:24px;height:24px}
-.pw-wk.ev{background:#fff3c4;border-color:#ffc400}
-.pw-wk.cur{background:var(--yel);border-color:var(--org);transform:translateY(-1px)}
-.pw-wk.cur::after{content:"NOW";position:absolute;left:0;right:0;top:-8px;font-size:9px;color:#fff;background:var(--org);border-radius:6px;margin:0 6px;line-height:12px}
-.pw-wk.mstart{margin-left:6px}
-.pw-next{font-size:12px;color:var(--navy);font-weight:700;margin:6px 4px 0;background:#fff;border:2px solid var(--navy);border-radius:10px;padding:3px 10px;display:inline-block}
-/* --- 中央：左パネル＋ステージ --- */
-.pw-main{display:grid;grid-template-columns:292px 1fr;gap:10px;margin-top:10px}
-.pw-side{background:#fff;border:3px solid var(--navy);border-radius:16px;padding:10px;box-shadow:0 4px 0 var(--navy)}
-.pw-me{display:flex;gap:10px;align-items:center}
-.pw-me .nm{font-size:18px;font-weight:900;line-height:1.2}
-.pw-cond{margin-left:auto;text-align:center;font-size:11px;font-weight:900}
-.pw-cond .cf{display:flex;align-items:center;justify-content:center;width:50px;height:50px;border-radius:50%;font-size:30px;border:3px solid var(--navy);background:#fff6cf}
-.pw-cond .ar{display:block;font-size:15px;margin-top:1px}
-.pw-cond.up .ar{color:#e5304a}.pw-cond.dn .ar{color:#1a73e8}.pw-cond.mid .ar{color:#777}
-.pw-st{display:grid;grid-template-columns:5.2em 34px 1fr 2.4em;gap:6px;align-items:center;margin:7px 0;position:relative}
-.pw-st .nm{font-weight:900;font-size:14px}
-.pw-st .rk{font-weight:900;font-size:22px;text-align:center;border-radius:8px;border:2px solid var(--navy);line-height:30px;height:34px}
-.pw-st b{text-align:right;font-size:18px}
-.pw-st .dl{position:absolute;right:calc(2.4em + 10px);top:-3px;font-size:12px;font-weight:900;color:#fff;background:var(--org);border-radius:8px;padding:0 6px;animation:pwdl 4s ease-out forwards}
-@keyframes pwdl{0%{opacity:0}10%{opacity:1}80%{opacity:1}100%{opacity:0}}
-.pw-bars{border-top:2px dashed #b9c9e6;margin-top:8px;padding-top:6px}
-.pw-bar{display:grid;grid-template-columns:3.2em 1fr 2.6em;gap:6px;align-items:center;margin:4px 0;font-weight:900;font-size:13px}
-.pw-bar .bar{height:14px}
-.pw-bar b{text-align:right}
-.pw-kv{display:flex;justify-content:space-between;gap:6px;border-top:1px solid #dbe5f5;padding:5px 0;font-size:13px}
-.pw-kv span{color:var(--m);font-weight:700}.pw-kv b{font-size:15px}
-.pw-chip{display:inline-block;border:2px solid var(--navy);border-radius:7px;font-weight:900;padding:0 7px;margin:0 2px}
-.pw-stage{position:relative;border:3px solid var(--navy);border-radius:16px;box-shadow:0 4px 0 var(--navy);overflow:hidden;min-height:330px;background:linear-gradient(#8fd3ff 0,#c8ecff 52%,#6fcf6a 52%,#52b84e 100%);display:flex;flex-direction:column}
-.pw-stage::before{content:"";position:absolute;left:0;right:0;bottom:0;height:48%;background:repeating-linear-gradient(115deg,rgba(255,255,255,.12) 0 34px,rgba(0,0,0,0) 34px 68px);pointer-events:none}
-.pw-stage .sun{position:absolute;right:26px;top:18px;width:62px;height:62px;border-radius:50%;background:#fff3a0;box-shadow:0 0 0 8px rgba(255,243,160,.5)}
-.pw-hero{position:relative;display:flex;align-items:flex-end;gap:12px;padding:14px 14px 4px}
-.pw-hero .pw-face{width:104px;height:104px;font-size:60px}
-.pw-bubble{position:relative;flex:1;background:#fff;border:3px solid var(--navy);border-radius:16px;padding:10px 14px;font-size:14px;line-height:1.6;box-shadow:0 3px 0 var(--navy)}
-.pw-bubble::before{content:"";position:absolute;left:-13px;bottom:22px;border:8px solid transparent;border-right:13px solid var(--navy)}
-.pw-bubble::after{content:"";position:absolute;left:-8px;bottom:24px;border:6px solid transparent;border-right:10px solid #fff}
-.pw-bubble .ln{margin:2px 0}.pw-bubble .wr{color:#c2182f;font-weight:900}.pw-bubble .ok{color:#0b6a35;font-weight:900}
-.pw-info{position:relative;margin:8px 14px 12px;background:rgba(255,255,255,.92);border:2px solid var(--navy);border-radius:12px;padding:8px 12px;font-size:12px;line-height:1.55;color:var(--navy)}
-/* --- 下部：コマンド --- */
-.pw-crew{position:relative;display:flex;flex-wrap:wrap;gap:6px 8px;padding:0 14px;margin-top:auto;justify-content:center}
-.pw-crew .cm{position:relative;display:inline-flex;flex-direction:column;align-items:center;width:52px}
-.pw-crew .cm em{font-style:normal;font-size:9px;font-weight:900;color:#fff;background:rgba(20,40,75,.75);border-radius:6px;padding:0 4px;margin-top:2px;white-space:nowrap}
-.pw-crew .cm i{position:absolute;right:2px;top:-4px;font-style:normal;font-size:12px;color:#e5304a}
-.pw-cmdbar{position:sticky;bottom:0;z-index:5;margin-top:12px;background:var(--navy);border-radius:18px 18px 0 0;padding:10px 10px 8px;border-top:5px solid var(--yel);box-shadow:0 -6px 20px rgba(20,40,75,.25)}
-.pw-tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
-.pw-tile{appearance:none;font-family:inherit;cursor:pointer;border:3px solid #fff;border-radius:14px;padding:6px 4px;min-height:74px;background:linear-gradient(#fff,#dbe9ff);color:var(--navy);font-weight:900;font-size:15px;box-shadow:0 4px 0 #0a1830;text-align:center;line-height:1.25}
-.pw-tile .ic{display:block;font-size:26px;line-height:30px}
-.pw-tile .sb{display:block;font-size:10px;color:var(--m);font-weight:700}
-.pw-tile.sel{background:linear-gradient(#fff1a8,#ffd23d);border-color:var(--org)}
-.pw-tile.act{background:linear-gradient(#ffc27a,#ff8a1f);color:#fff;text-shadow:1px 1px 0 rgba(0,0,0,.3)}
-.pw-tile.act .sb{color:#fff1d9}
-.pw-tile:active{transform:translateY(3px);box-shadow:0 1px 0 #0a1830}
-.pw-tile.dis{opacity:.4;pointer-events:none}
-.pw-lvs{margin-top:8px;background:rgba(255,255,255,.12);border-radius:12px;padding:6px 8px}
-.pw-lvp{display:none}.pw-lvp.on{display:block}
-.pw-lvh{display:flex;align-items:center;gap:6px;color:#fff;font-weight:900;font-size:13px;margin-bottom:4px;min-height:34px;flex-wrap:wrap}
-.pw-lvh .pw-face{width:34px;height:34px;font-size:18px;border-width:2px;box-shadow:none}
-.pw-lvg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.pw-lv{appearance:none;font-family:inherit;cursor:pointer;border:3px solid #fff;border-radius:12px;background:linear-gradient(#e9ffe9,#a9f0b6);color:#0b4a22;font-weight:900;padding:5px 2px;font-size:16px;box-shadow:0 3px 0 #0a1830;line-height:1.2}
-.pw-lv small{display:block;font-size:10px;font-weight:700;color:#256b3c}
-.pw-lv .dots{display:block;font-size:10px;color:#e5304a;letter-spacing:1px}
-.pw-lv.dis{opacity:.35;pointer-events:none}
-.pw-sub{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-.pw-sub .btn{margin:0;padding:6px 10px;font-size:12px;box-shadow:0 2px 0 var(--navy)}
-.pw-sub .btn.me{border-color:var(--org)}
-.pw-sub a.btn{text-decoration:none}
+/* --- 週画面：スマホ縦の育成画面風（PCでは中央に縦長で表示） --- */
+#app:has(.pw2){padding:0;max-width:440px}
+html:has(.pw2),body:has(.pw2){background:#0c1f4a fixed}
+.pw2{position:relative;display:flex;flex-direction:column;width:100%;max-width:440px;margin:0 auto;height:100vh;height:100dvh;max-height:900px;min-height:600px;background:#12306b;overflow:hidden;box-shadow:0 0 0 3px #060f26,0 10px 40px rgba(0,0,0,.5)}
+@media(min-width:460px) and (min-height:800px){.pw2{margin-top:calc((100vh - min(100vh,900px))/2);border-radius:18px}}
+.pw2-hd{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:8px 10px 6px;background:linear-gradient(#1b4fb0,#12306b);color:#fff}
+.pw2-hd .badge{flex:0 0 auto;width:60px;height:60px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7c2,#ffd23d 55%,#ff9d00);border:4px solid #fff;box-shadow:0 0 0 3px #14284b,0 3px 0 3px #14284b;color:var(--navy);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.pw2-hd .badge small{font-size:10px;font-weight:900}.pw2-hd .badge b{font-size:25px;font-weight:900;margin:-1px 0}
+.pw2-hd .mid{flex:1;min-width:0}
+.pw2-hd .date{display:flex;align-items:baseline;gap:8px;font-weight:900;text-shadow:0 2px 0 #0a1a40}
+.pw2-hd .date .y{font-size:13px;background:#ff7a00;border-radius:999px;padding:0 9px;border:2px solid #fff}
+.pw2-hd .date .md{font-size:26px}.pw2-hd .date .md small{font-size:15px;margin-left:5px}
+.pw2-hd .hp{display:flex;align-items:center;gap:6px;margin-top:4px;font-weight:900;font-size:12px}
+.pw2-hd .hp .tr{flex:1;height:15px;background:#0a1a40;border:2px solid #fff;border-radius:9px;overflow:hidden}
+.pw2-hd .hp .tr i{display:block;height:100%;background-image:linear-gradient(90deg,#ff3b3b,#ffd23d 50%,#2fd45a);background-repeat:no-repeat;border-radius:7px}
+.pw2-hd .hp b{min-width:2.2em;text-align:right;font-size:14px}
+.pw2-hd .menu{flex:0 0 auto;appearance:none;font-family:inherit;font-weight:900;font-size:13px;color:#fff;background:linear-gradient(#5a8cff,#2a58d0);border:3px solid #fff;border-radius:12px;padding:8px 10px;box-shadow:0 3px 0 #0a1a40;cursor:pointer}
+.pw2-chips{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:4px 6px;padding:4px 10px 6px;background:#12306b;color:#fff;font-size:11px;font-weight:800}
+.pw2-chips span{background:rgba(255,255,255,.14);border-radius:999px;padding:1px 9px;white-space:nowrap}
+.pw2-chips .tm{background:#ffd23d;color:var(--navy)}.pw2-chips .wn{background:#e5304a}
+.pw2-scene{position:relative;flex:1 1 auto;min-height:170px;margin:0;overflow:hidden;border-radius:0 0 50% 50% / 0 0 26px 26px;border-bottom:5px solid #fff;box-shadow:0 5px 0 #0a1a40;background:#ffd39b}
+.pw2-scene .bg{position:absolute;inset:0;width:100%;height:100%}
+.pw2-scene .hero{position:absolute;left:4%;bottom:-6px;height:82%;max-height:230px;width:auto;aspect-ratio:120/172;filter:drop-shadow(0 4px 0 rgba(0,0,0,.18))}
+.pw2-scene div.hero{width:110px;height:158px;border-radius:50%;overflow:hidden}
+.pw2-scene .say{position:absolute;left:10px;right:44%;top:10px}
+.pw2-scene .say span{display:inline-block;background:#fff;border:3px solid var(--navy);border-radius:14px;padding:5px 10px;font-size:12px;font-weight:800;line-height:1.45;color:var(--navy);box-shadow:0 3px 0 var(--navy)}
+.pw2-scene .abp{position:absolute;right:8px;top:8px;width:41%;background:rgba(10,26,64,.86);border:3px solid #fff;border-radius:12px;padding:5px 7px;color:#fff;box-shadow:0 3px 0 #0a1a40}
+.pw2-scene .st{display:grid;grid-template-columns:1fr 28px 2em;gap:4px;align-items:center;margin:3px 0;position:relative;font-size:12px;font-weight:900}
+.pw2-scene .st .rk{font-size:17px;line-height:23px;height:25px;text-align:center;border-radius:6px;border:2px solid #fff}
+.pw2-scene .st .v{text-align:right;font-size:13px}
+.pw2-scene .st .dl{position:absolute;right:4px;top:-9px;font-size:10px;color:#fff;background:var(--org);border-radius:7px;padding:0 5px;animation:pwdl 4s ease-out forwards}
+.pw2-scene .cond{display:flex;align-items:center;gap:5px;border-top:1px dashed rgba(255,255,255,.5);margin-top:4px;padding-top:4px;font-size:12px;font-weight:900}
+.pw2-scene .cond .cf{font-size:22px;line-height:1}.pw2-scene .cond i{font-style:normal;margin-left:auto}.pw2-scene .cond.up i{color:#ff8a9a}.pw2-scene .cond.dn i{color:#7fb8ff}
+.pw2-scene .nx{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;white-space:nowrap;background:rgba(20,40,75,.82);color:#fff;border-radius:999px;font-size:11px;font-weight:800;padding:2px 12px}
+.pw2-cmd{flex:0 0 auto;padding:14px 10px 6px;background:repeating-linear-gradient(135deg,#143a82 0 14px,#12306b 14px 28px);display:flex;flex-direction:column;gap:12px}
+.pw2-cmd .r1{display:grid;grid-template-columns:1fr 1.7fr 1fr;gap:8px;align-items:center}
+.pw2-cmd .r2{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;justify-items:center}
+.pw2-cb{appearance:none;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#fff;font-weight:900;font-size:15px;line-height:1.1;border:4px solid #fff;box-shadow:0 5px 0 #0a1a40,inset 0 -6px 0 rgba(0,0,0,.18);text-shadow:0 2px 0 rgba(0,0,0,.35);justify-self:center}
+.pw2-cb .ic{font-size:30px;line-height:1.05;text-shadow:none}.pw2-cb small{font-size:9px;font-weight:700;opacity:.95}
+.pw2-cb:active{transform:translateY(4px);box-shadow:0 1px 0 #0a1a40,inset 0 -6px 0 rgba(0,0,0,.18)}
+.pw2-cmd .r1 .rest,.pw2-cmd .r1 .abil{width:84px;height:84px;border-radius:50%}
+.pw2-cmd .r2 .pw2-cb{width:84px;height:84px;border-radius:50%}
+.pw2-cb.rest{background:radial-gradient(circle at 35% 28%,#8dffb0,#19b955)}
+.pw2-cb.abil{background:radial-gradient(circle at 35% 28%,#8fd0ff,#2a74e6)}
+.pw2-cb.prac{width:100%;max-width:176px;height:104px;border-radius:52px/46px;background:radial-gradient(ellipse at 35% 25%,#ffc88a,#ff7a00);font-size:19px}
+.pw2-cb.prac .ic{font-size:38px}
+.pw2-cb.hosp{background:radial-gradient(circle at 35% 28%,#ffb0c0,#e5304a)}
+.pw2-cb.play{background:radial-gradient(circle at 35% 28%,#ffe98a,#e8a500)}
+.pw2-cb.shop{background:radial-gradient(circle at 35% 28%,#d6b0ff,#8a45e0)}
+.pw2-cb.dis{filter:grayscale(.85) brightness(.5);pointer-events:none;box-shadow:0 5px 0 #060f26}
+.pw2-ft{flex:0 0 auto;display:flex;gap:4px;padding:6px 6px 8px;background:#0a1a40}
+.pw2-ft button{flex:1;appearance:none;font-family:inherit;font-weight:800;font-size:11px;color:#fff;background:#1f3f86;border:2px solid #5a7fd0;border-radius:9px;padding:7px 2px;cursor:pointer;white-space:nowrap}
+.pw2-modal{position:absolute;inset:0;z-index:30;background:rgba(6,15,38,.72);display:none;align-items:flex-end}
+.pw2-modal.on{display:flex}
+.pw2-modal .sheet{width:100%;max-height:92%;overflow:auto;background:linear-gradient(#f3f9ff,#dcecff);border-top:5px solid var(--org);border-radius:20px 20px 0 0;padding:12px 12px 18px;color:var(--navy)}
+.pw2-modal .hd{display:flex;align-items:center;justify-content:space-between;font-weight:900;font-size:18px;margin-bottom:6px}
+.pw2-modal .x{appearance:none;font-family:inherit;border:2px solid var(--navy);background:#fff;border-radius:50%;width:34px;height:34px;font-weight:900;color:var(--navy);cursor:pointer}
+.pw2-modal .sm{font-size:12px;color:var(--m);margin:4px 2px 8px;font-weight:700}
+.pw2-tc{appearance:none;font-family:inherit;width:100%;display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer;margin:8px 0;padding:10px;background:#fff;border:3px solid var(--navy);border-radius:16px;box-shadow:0 4px 0 var(--navy);color:var(--navy)}
+.pw2-tc:active{transform:translateY(3px);box-shadow:0 1px 0 var(--navy)}
+.pw2-tc .ic{font-size:36px;flex:0 0 auto}
+.pw2-tc .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.pw2-tc .tx b{font-size:17px}.pw2-tc .tx small{font-size:11px;color:var(--m);font-weight:700;display:flex;align-items:center;gap:3px;flex-wrap:wrap}
+.pw2-tc .lvb{flex:0 0 auto;text-align:center;font-size:11px;font-weight:900;background:#fff3c4;border:2px solid #ffc400;border-radius:10px;padding:3px 6px;line-height:1.35}
+.pw2-tc .lvb em{display:block;font-style:normal;color:#e5304a;font-size:10px;letter-spacing:1px}.pw2-tc .lvb u{display:block;text-decoration:none;color:#1a73e8;font-size:10px}
+.pw2-tc.dis{opacity:.4;pointer-events:none}
+.pw2-modal .pw-face.sm{width:26px;height:26px;font-size:14px;border-width:2px;box-shadow:none}
+.abl .ab{display:grid;grid-template-columns:5em 34px 1fr 2.2em 4.4em;gap:6px;align-items:center;margin:7px 0;font-weight:900;font-size:14px}
+.abl .ab .rk{text-align:center;border:2px solid var(--navy);border-radius:8px;font-size:20px;height:32px;line-height:28px}.abl .ab .lvl{font-size:10px;color:var(--m)}
+.pw2-row{display:flex;justify-content:space-between;border-top:1px solid #c5d6ee;padding:6px 2px;font-size:13px}.pw2-row span{color:var(--m);font-weight:700}
+.pw2-mg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.pw2-mi{appearance:none;font-family:inherit;display:flex;align-items:center;gap:7px;padding:11px 10px;font-weight:800;font-size:13px;color:var(--navy);background:#fff;border:2px solid var(--navy);border-radius:12px;box-shadow:0 3px 0 var(--navy);cursor:pointer;text-decoration:none;text-align:left}
+.pw2-mi span{font-size:18px}
+@media(max-width:460px){.pw2{max-height:none;box-shadow:none;border-radius:0}.pw2-scene .say{right:46%}}
+@media(max-height:700px){.pw2-cmd{padding-top:10px;gap:8px}.pw2-cmd .r1 .rest,.pw2-cmd .r1 .abil,.pw2-cmd .r2 .pw2-cb{width:70px;height:70px}.pw2-cb .ic{font-size:25px}.pw2-cb.prac{height:88px}.pw2-hd .badge{width:52px;height:52px}.pw2-hd .badge b{font-size:21px}}
 /* --- イベント会話：画面下のメッセージウィンドウ --- */
 #story{background:linear-gradient(rgba(20,40,75,0) 30%,rgba(20,40,75,.45))}
-#sbox{max-width:980px;margin:0 8px 8px;width:calc(100% - 16px);background:transparent;border:0;box-shadow:none;padding:0;min-height:0;max-height:84vh;overflow:visible;border-radius:0}
+#sbox{max-width:440px;margin:0 8px 8px;width:calc(100% - 16px);background:transparent;border:0;box-shadow:none;padding:0;min-height:0;max-height:84vh;overflow:visible;border-radius:0}
 #stitle{display:inline-block;background:var(--org);color:#fff;border:3px solid var(--navy);border-bottom:0;border-radius:12px 12px 0 0;font-weight:900;font-size:13px;padding:3px 16px;margin:0 0 0 14px;letter-spacing:.05em}
 #stitle:empty{display:none}
 .pw-win{position:relative;display:flex;gap:14px;align-items:flex-start;background:rgba(255,255,255,.97);border:4px solid var(--navy);border-radius:18px;box-shadow:0 5px 0 var(--navy),0 10px 30px rgba(0,0,0,.25);padding:14px 16px 26px;min-height:150px;max-height:72vh;overflow:auto;cursor:pointer}
@@ -2490,110 +2489,151 @@ UIX.title=function(){
   const nt=first&&first.querySelector('.note'); if(nt) nt.insertAdjacentHTML('beforeend','<br>この画面は、野球育成ゲームの育成画面のようなレイアウトを自作のCSSで再現した「風」の画面で、コナミ・パワフルプロ野球とは一切関係ありません（ロゴ・画像・フォント・キャラ素材は使用していません）。');
 };
 
-// ---- 週画面：上＝日付とカレンダー／左＝能力パネル／中央＝ステージ／下＝コマンド ----
-function pwCalendar(){
-  const cells=[]; const last=Math.min(TURNS,S.t+14);
-  for(let t=S.t;t<last;t++){
-    const d=dateOf(t), mj=majorOf(t), tax=isTaxWeek(t);
-    const ic=mj?MAJOR_ICON[mj]:(tax?'💴':'');
-    const ttl=(mj?MAJOR_NAME[mj]:'')+(tax?(mj?'／':'')+'納税':'');
-    cells.push(`<div class="pw-wk ${t===S.t?'cur':''} ${mj||tax?'ev':''} ${d.w===1&&t!==S.t?'mstart':''}" title="${esc(dateStr(t)+(ttl?'：'+ttl:''))}"><span class="mo">${(d.w===1||t===S.t)?MO_NAME(d.m):''}</span><span class="ic">${ic||'・'}</span>第${d.w}週</div>`);
-  }
-  return cells.join('');
+// ---- 練習の強度は自動：機材レベルと能力値（所属）から決まり、疲労が高いと一段ずつ下がる ----
+const PW_EQ={kikaku:'cam',stamina:'pc',talk:'mic'};
+const PW_LV3=58, PW_LV4=85; // 総合力がこの値を超えると強度がLv3、Lv4になる（基本はLv2）
+function pwPower(k){ return S[k]+7*equipLv(PW_EQ[k])+(S.gun<=2?6:S.gun===3?3:0); }
+function pwBaseLv(k){ const p=pwPower(k); return 2+(p>=PW_LV3?1:0)+(p>=PW_LV4?1:0); }
+function pwFatDown(){ return S.ft>=70?2:S.ft>=50?1:0; }
+function pwAutoLv(k){ return clamp(pwBaseLv(k)-pwFatDown(),1,4); }
+function pwTrain(t){ // 練習：強度を自動で決めて実行。基本の強度が上がったら知らせる
+  const base=pwBaseLv(t), lv=pwAutoLv(t); S.pwBase=S.pwBase||{}; const prev=S.pwBase[t]; const up=prev!=null&&base>prev; S.pwBase[t]=base;
+  doCommand(t,lv);
+  if(up){ pwPop('練習レベルが上がった！','sk'); if(Array.isArray(Q)) Q.unshift({w:'sys',t:`📈 練習レベルが上がった！　${TRAIN[t].name}：Lv${prev}→Lv${base}`}); }
 }
-function pwNextMajor(){ for(let t=S.t;t<Math.min(TURNS,S.t+60);t++){ const m=majorOf(t); if(m) return `${dateStr(t)}：${MAJOR_NAME[m]}`; } return 'なし'; }
-function pwStatRow(k,snap){
-  const v=S[k], r=rankOf(v); const dv=snap?Math.round((v-snap[k])*10)/10:0;
-  return `<div class="pw-st"><span class="nm">${STATS[k]}</span><span class="rk rank r${r}">${r}</span><div class="bar"><i style="width:${Math.min(100,v/1.2)}%"></i></div><b>${Math.floor(v)}</b>${dv>=0.5?`<span class="dl">▲${dv}</span>`:''}</div>`;
+
+// ---- 週画面（スマホ縦の「育成画面」風：上＝残り週・日付・体力、中央＝背景シーンと主人公・能力パネル、下＝大きな丸コマンド） ----
+function pwHero(){
+  const c=S.cond, sick=!!S.sick, skin=sick?'#e9d3c4':'#ffd9b3';
+  const mouth=c>=4?'M47 85 Q60 99 73 85 Z':c===3?'M50 87 L70 87':'M48 92 Q60 80 72 92';
+  const img=PLAYER_IMAGE?`<img src="${esc(PLAYER_IMAGE)}" alt="" style="width:100%;height:100%;object-fit:cover">`:null;
+  if(img) return `<div class="hero">${img}</div>`;
+  return `<svg class="hero" viewBox="0 0 120 172" aria-hidden="true">
+   <ellipse cx="60" cy="168" rx="38" ry="5" fill="rgba(0,0,0,.22)"/>
+   <path d="M20 172 C20 124 38 110 60 110 C82 110 100 124 100 172 Z" fill="#ff7a00" stroke="#14284b" stroke-width="4"/>
+   <path d="M48 112 Q60 128 72 112" fill="none" stroke="#14284b" stroke-width="4"/>
+   <rect x="49" y="98" width="22" height="16" rx="7" fill="${skin}" stroke="#14284b" stroke-width="3"/>
+   <circle cx="60" cy="66" r="36" fill="${skin}" stroke="#14284b" stroke-width="4"/>
+   <path d="M23 66 C18 28 52 18 63 21 C86 21 103 40 97 66 C91 50 78 43 60 45 C44 45 30 52 23 66Z" fill="#2b2f4a" stroke="#14284b" stroke-width="3"/>
+   <circle cx="46" cy="72" r="4.6" fill="#14284b"/><circle cx="74" cy="72" r="4.6" fill="#14284b"/>
+   <circle cx="42" cy="78" r="5" fill="#ff9aa8" opacity=".55"/><circle cx="78" cy="78" r="5" fill="#ff9aa8" opacity=".55"/>
+   <path d="${mouth}" fill="${c>=4?'#fff':'none'}" stroke="#14284b" stroke-width="3" stroke-linecap="round"/>
+   <path d="M21 68 C16 22 104 22 99 68" fill="none" stroke="#14284b" stroke-width="6" stroke-linecap="round"/>
+   <rect x="13" y="60" width="13" height="24" rx="6" fill="#ffe14d" stroke="#14284b" stroke-width="3"/>
+   <path d="M22 84 C26 100 40 100 50 96" fill="none" stroke="#14284b" stroke-width="3.5" stroke-linecap="round"/><circle cx="53" cy="96" r="4.5" fill="#14284b"/>
+   ${sick?'<path d="M92 42 q4 8 0 12 q-4 -4 0 -12z" fill="#7fc8ff"/>':''}
+  </svg>`;
 }
-function pwAdvice(){
-  const L=[]; const sick=S.sick;
-  if(S.banLeft>0) L.push(`<div class="ln wr">🚨 KICK永久BAN中（残り${S.banLeft}週）。配信できません。休養しましょう。</div>`);
-  if(sick) L.push(`<div class="ln wr">${sick.g==='M'?'🌀':'🤒'} ${esc(sick.name)}(${sick.g})　残り${sick.w}週。無理せずリハビリか休養を。</div>`);
-  if(S.ft>=80) L.push(`<div class="ln wr">⚠ 疲労が限界です！休養しないとメンタルを病んだり、リスナーにキレてしまうかも…</div>`);
-  else if(S.ft>=60) L.push(`<div class="ln wr">⚠ 疲れがたまっています。そろそろ休養を。</div>`);
-  if(S.raidBan>0) L.push(`<div class="ln">レイド禁止 残り${S.raidBan}週</div>`);
-  if(S.diab) L.push(`<div class="ln wr">🩸 糖尿病：休養の回復-40%・疲労が1.25倍たまる</div>`);
-  const mt=moodTag(); if(mt) L.push(`<div class="ln ${mt[2]==='g'?'ok':''}">${mt[0]} ${mt[1]}</div>`);
-  if(!L.length) L.push(`<div class="ln ok">${S.cond>=4?'調子いいぞ！ 今週もガンガン配信しよう！':'今週はどうする？ 下のコマンドから選んでね。'}</div>`);
-  return L.join('');
+const PW_SCENE=`<svg class="bg" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+ <defs><linearGradient id="pwsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6cc6ff"/><stop offset="1" stop-color="#d6f1ff"/></linearGradient>
+ <linearGradient id="pwwall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9c7"/><stop offset="1" stop-color="#ffd39b"/></linearGradient></defs>
+ <rect width="400" height="260" fill="url(#pwwall)"/>
+ <rect x="40" y="26" width="190" height="112" rx="10" fill="url(#pwsky)" stroke="#14284b" stroke-width="5"/>
+ <circle cx="196" cy="56" r="14" fill="#fff3a0"/>
+ <ellipse cx="90" cy="60" rx="26" ry="9" fill="#fff"/><ellipse cx="112" cy="54" rx="18" ry="8" fill="#fff"/>
+ <g fill="#5a78b8" stroke="#14284b" stroke-width="2"><rect x="46" y="96" width="30" height="38"/><rect x="80" y="82" width="26" height="52"/><rect x="110" y="102" width="34" height="32"/><rect x="148" y="88" width="28" height="46"/><rect x="180" y="104" width="46" height="30"/></g>
+ <g fill="#ffe14d"><rect x="52" y="104" width="6" height="6"/><rect x="62" y="116" width="6" height="6"/><rect x="86" y="92" width="6" height="6"/><rect x="94" y="108" width="6" height="6"/><rect x="154" y="98" width="6" height="6"/><rect x="190" y="112" width="6" height="6"/></g>
+ <line x1="135" y1="26" x2="135" y2="138" stroke="#14284b" stroke-width="4"/><line x1="40" y1="82" x2="230" y2="82" stroke="#14284b" stroke-width="4"/>
+ <rect x="262" y="34" width="48" height="64" rx="4" fill="#ff7a00" stroke="#14284b" stroke-width="4"/><text x="286" y="62" font-size="16" font-weight="900" text-anchor="middle" fill="#fff" font-family="sans-serif">LIVE</text><circle cx="286" cy="80" r="7" fill="#ff3b3b" stroke="#14284b" stroke-width="3"/>
+ <rect x="322" y="40" width="54" height="40" rx="4" fill="#e8f6ff" stroke="#14284b" stroke-width="4"/><path d="M330 72 L342 56 L352 66 L360 52 L370 72Z" fill="#53b36b"/>
+ <rect x="0" y="196" width="400" height="64" fill="#b87b4b"/><rect x="0" y="196" width="400" height="9" fill="#8f5a33"/>
+ <rect x="236" y="150" width="130" height="50" rx="6" fill="#2a3c66" stroke="#14284b" stroke-width="4"/><rect x="242" y="156" width="118" height="38" rx="3" fill="#7fe0ff"/><path d="M250 186 L268 168 L284 180 L302 160 L330 186Z" fill="#fff" opacity=".7"/>
+ <rect x="296" y="200" width="14" height="14" fill="#14284b"/><rect x="262" y="212" width="82" height="8" rx="4" fill="#14284b"/>
+</svg>`;
+function pwNextMajorWeeks(){ for(let t=S.t;t<Math.min(TURNS,S.t+60);t++){ const m=majorOf(t); if(m) return {n:t-S.t,name:MAJOR_NAME[m],ic:MAJOR_ICON[m]}; } return null; }
+function pwNextMajor(){ const x=pwNextMajorWeeks(); if(!x) return 'なし'; for(let t=S.t;t<S.t+60;t++){ const m=majorOf(t); if(m) return `${dateStr(t)}：${MAJOR_NAME[m]}`; } return 'なし'; }
+function pwStat(k,snap){ const v=S[k], r=rankOf(v); const dv=snap?Math.round((v-snap[k])*10)/10:0;
+  return `<div class="st"><span class="nm">${STATS[k]}</span><span class="rk rank r${r}">${r}</span><span class="v">${Math.floor(v)}</span>${dv>=0.5?`<span class="dl">▲${dv}</span>`:''}</div>`; }
+function pwAdvice1(){
+  if(S.banLeft>0) return `🚨 KICK永久BAN中（残り${S.banLeft}週）。休むしかできない…`;
+  if(S.sick) return `${S.sick.g==='M'?'🌀':'🤒'} ${esc(S.sick.name)}で残り${S.sick.w}週。休むかリハビリを。`;
+  if(S.ft>=80) return '⚠ 疲労が限界！ 休まないと危ないよ。';
+  if(S.ft>=60) return '⚠ 疲れがたまってきた。そろそろ休もう。';
+  if(S.taxUnpaid&&S.t%48>=40) return '🕵 未納の税金…、もうすぐ3月末だ。';
+  return S.cond>=4?'調子いいぞ！ 今週も配信がんばろう！':'今週はどうする？ 下のコマンドを選んでね。';
+}
+function pwLvDots(L){ return '●'.repeat(L)+'○'.repeat(4-L); }
+function pwMenuBtns(){
+  const ban=S.banLeft>0;
+  return [
+   ['bMem','👥','メンバー'],['bSch','📅','スケジュール'],['bLog','📈','個人記録'],['bRank2','🏅','閲覧ランキング'],
+   ban?null:['bShop','🛒','ショップ・引っ越し'],
+   (S.drinks>0&&!ban)?['bDrink','⚡',`エナドリ（${S.drinks}）`]:null,
+   (inKickers()&&!ban&&!isLeader())?['bLeave','🚪','キッカーズを抜ける']:null,
+   (isLeader()&&!ban)?['bDisband','👑','キッカーズを解散させる']:null,
+   ['bSave','💾','セーブ'],['bTitle','🏠','タイトルへ']
+  ].filter(Boolean).map(([id,ic,t])=>`<button class="pw2-mi" id="${id}" type="button"><span>${ic}</span>${t}</button>`).join('')+`<a class="pw2-mi" href="index.html"><span>🏟</span>通常画面で遊ぶ</a>`;
 }
 function pwWeek(){
-  const d=dateOf(S.t); const sick=S.sick; ensureMoney();
+  ensureMoney(); const d=dateOf(S.t); const sick=!!S.sick, ban=S.banLeft>0;
   const snap=(PW.snap&&PW.snap.slot===S.slot&&PW.snap.t<=S.t&&S.t-PW.snap.t<=3)?PW.snap:null;
-  const avgP=S.period.length?Math.round(S.period.reduce((a,b)=>a+b,0)/S.period.length):null;
+  const nm=pwNextMajorWeeks(); const avgP=S.period.length?Math.round(S.period.reduce((a,b)=>a+b,0)/S.period.length):null;
   const ccv=S.gun<5?avgP:(recentCcv()?Math.round(recentCcv()):null);
-  const li=S.lastInc; const ftW=100-S.ft;
-  const ftCol=S.ft>=80?'linear-gradient(#ff8a9a,#e5304a)':S.ft>=60?'linear-gradient(#ffe27a,#f0a800)':'linear-gradient(#5be38a,#1fb85a)';
-  const cu=S.cond>=4?'up':S.cond<=2?'dn':'mid', arrow=['⬇','⬇','↘','➡','↗','⬆'][S.cond];
-  const keys=['kikaku','stamina','talk'];
-  if(!PW.pick||PW.slotPick!==S.slot){ PW.pick=keys.slice().sort((a,b)=>S[a]-S[b])[0]; PW.slotPick=S.slot; }
-  const memBadge=id=>pwFace(MEM[id],'sm');
-  const ban=S.banLeft>0;
-  const tiles=ban?`<button class="pw-tile act" data-t="rest"><span class="ic">😴</span>休養<span class="sb">じっと待つ</span></button>`:
-   keys.map(k=>`<button class="pw-tile ${PW.pick===k?'sel':''} ${sick?'':''}" data-pick="${k}"><span class="ic">${TRAIN[k].emo}</span>${TRAIN[k].name}<span class="sb">${STATS[k]}</span></button>`).join('')+
-   `<button class="pw-tile act" data-t="rest"><span class="ic">😴</span>休養<span class="sb">調子を戻す</span></button>`+
-   `<button class="pw-tile act" data-t="free"><span class="ic">🚶</span>自由行動<span class="sb">メンバーと交流</span></button>`+
-   (sick?`<button class="pw-tile act" data-t="rehab"><span class="ic">🩹</span>リハビリ<span class="sb">軽い雑談</span></button>`:'');
-  const lvPanels=ban?'':keys.map(k=>`<div class="pw-lvp ${PW.pick===k?'on':''}" data-pp="${k}"><div class="pw-lvh">${TRAIN[k].emo} ${TRAIN[k].name}　今日のメンバー：${S.today[k].map(memBadge).join('')||'<span class="small" style="color:#cfe0ff">なし</span>'}</div>
-    <div class="pw-lvg">${[1,2,3,4].map(L=>`<button class="pw-lv ${sick?'dis':''}" data-t="${k}" data-l="${L}">Lv${L}<small>${esc(TRAIN[k].sub[L-1])}</small><span class="dots">${'●'.repeat(L)}${'○'.repeat(4-L)}</span></button>`).join('')}</div></div>`).join('');
-  const subs=[
-    `<button class="btn" id="bMem">👥 メンバー</button>`,`<button class="btn" id="bSch">📅 スケジュール</button>`,`<button class="btn" id="bLog">📈 個人記録</button>`,`<button class="btn" id="bRank2">🏅 閲覧ランキング</button>`,
-    ban?'':`<button class="btn me" id="bShop">🛒 ショップ・引っ越し</button>`,
-    (S.drinks>0&&!ban)?`<button class="btn" id="bDrink">⚡ エナドリ（${S.drinks}）</button>`:'',
-    (inKickers()&&!ban&&!isLeader())?`<button class="btn" id="bLeave">キッカーズを抜ける</button>`:'',
-    (isLeader()&&!ban)?`<button class="btn me" id="bDisband">👑 キッカーズを解散させる</button>`:'',
-    `<button class="btn" id="bSave">💾 セーブ</button>`,`<button class="btn" id="bTitle">🏠 タイトル</button>`,
-    `<a class="btn" href="index.html">通常画面で遊ぶ</a>`].join('');
+  const hp=clamp(100-S.ft,0,100); const keys=['kikaku','stamina','talk'];
+  const arrow=['⬇','⬇','↘','➡','↗','⬆'][S.cond];
+  const cond=`<div class="cond ${S.cond>=4?'up':S.cond<=2?'dn':''}"><span class="cf">${COND_EMO[S.cond]}</span><b>${COND_NAME[S.cond]}</b><i>${arrow}</i></div>`;
+  const trainCards=keys.map(k=>{ const L=pwAutoLv(k), B=pwBaseLv(k), mems=S.today[k];
+    return `<button class="pw2-tc ${sick||ban?'dis':''}" data-t="${k}" type="button"><span class="ic">${TRAIN[k].emo}</span>
+     <span class="tx"><b>${TRAIN[k].name}</b><small>${STATS[k]}が上がる　現在 ${rankOf(S[k])}（${Math.floor(S[k])}）</small>
+     <small>今日のメンバー：${mems.length?mems.map(id=>pwFace(MEM[id],'sm')).join(''):'なし'}</small></span>
+     <span class="lvb">練習レベル${L}<em>${pwLvDots(L)}</em>${L<B?'<u>疲労ぎみ↓</u>':''}</span></button>`; }).join('');
+  const abil=keys.map(k=>`<div class="ab"><span class="nm">${STATS[k]}</span><span class="rk rank r${rankOf(S[k])}">${rankOf(S[k])}</span><div class="bar"><i style="width:${Math.min(100,S[k]/1.2)}%"></i></div><b>${Math.floor(S[k])}</b><span class="lvl">練習Lv${pwAutoLv(k)}</span></div>`).join('');
+  const mtxt=s=>`<div class="pw2-row"><span>${s[0]}</span><b>${s[1]}</b></div>`;
   $('#app').innerHTML=`
-  <div class="pw-top">
-   <div class="pw-date"><div class="y">${d.y+1}年目</div><div class="md">${d.m}<small>月</small> 第${d.w}<small>週</small></div></div>
-   <div class="pw-cal">${pwCalendar()}</div>
-  </div>
-  <div class="pw-next">🗓 次の大イベント：${esc(pwNextMajor())}</div>
-  <div class="pw-main">
-   <aside class="pw-side">
-    <div class="pw-me">${pwFace(pwMe())}<div><div class="nm">${esc(S.name)}</div><span class="tag ${S.gun<=2||inYuki()?'g':''}">${esc(teamLabel())}</span></div>
-     <div class="pw-cond ${cu}"><div class="cf" title="調子 ${COND_NAME[S.cond]}">${COND_EMO[S.cond]}</div><span class="ar">${arrow}</span>${COND_NAME[S.cond]}</div></div>
-    <div style="margin-top:8px">${keys.map(k=>pwStatRow(k,snap)).join('')}</div>
-    <div class="pw-bars">
-     <div class="pw-bar"><span>体力</span><div class="bar"><i style="width:${ftW}%;background:${ftCol}"></i></div><b>${ftW}</b></div>
-     <div class="pw-bar"><span>疲労</span><div class="bar"><i style="width:${S.ft}%;background:${ftCol}"></i></div><b>${S.ft}</b></div>
+  <div class="pw2">
+   <header class="pw2-hd">
+    <div class="badge" title="${nm?esc(nm.name):''}"><small>あと</small><b>${nm?nm.n:'-'}</b><small>週</small></div>
+    <div class="mid">
+      <div class="date"><span class="y">${d.y+1}年目</span><span class="md">${d.m}月<small>第${d.w}週</small></span></div>
+      <div class="hp"><span class="lb">体力</span><div class="tr"><i style="width:${hp}%;background-size:${Math.round(10000/Math.max(hp,1))}% 100%"></i></div><b>${hp}</b></div>
     </div>
-    <div class="pw-kv"><span>IRL / ゲーム適性</span><b><span class="pw-chip rank r${rankApt(S.irl)}" style="color:#111">${rankApt(S.irl)}</span><span class="pw-chip rank r${rankApt(S.game)}" style="color:#111">${rankApt(S.game)}</span></b></div>
-    <div class="pw-kv"><span>${S.gun<5?'今期の平均同接':'直近の平均同接'}</span><b>${ccv==null?'---':fmt(ccv)+'人'}</b></div>
-    <div class="pw-kv"><span>フォロワー</span><b>${fmt(S.fol)}${S.folDelta?`<small style="color:${S.folDelta>0?'#0b8a43':'#e5304a'}"> (${S.folDelta>0?'+':''}${fmt(S.folDelta)})</small>`:''}</b></div>
-    <div class="pw-kv"><span>所持金</span><b>${fmt(S.money)}円</b></div>
-    <div class="small" style="margin-top:6px">特殊能力：${S.skills.length?S.skills.map(k=>`<span class="tag ${SKILLS[k].good?'g':'r'}">${SKILLS[k].name}</span>`).join(' '):'なし'}</div>
-   </aside>
-   <section class="pw-stage"><div class="sun"></div>
-    <div class="pw-hero">${pwFace(pwMe())}<div class="pw-bubble">${pwAdvice()}</div></div>
-    ${inCrew()?`<div class="pw-crew">${LIVE().map(m=>`<span class="cm" title="${esc(m.name)}（友好度${S.friend[m.id]||0}）">${pwFace(m,'sm')}${isTag(m.id)?'<i>♥</i>':''}<em>${esc(m.name.slice(0,5))}</em></span>`).join('')}</div>`:''}
-    <div class="pw-info">
-     <div>💴 先週の収益：${li&&li.tot?`${li.days?`${li.fr||'配信'}｜同接${fmt(li.ccv)}×10円×${li.h}時間×${li.days}日｜`:''}配信 ${fmt(li.stream)}円／サブスク ${fmt(li.sub)}円／KICKS ${fmt(li.kicks)}円（計 ${fmt(li.tot)}円）`:'なし'}</div>
-     <div>🏠 ${houseOf().emo}${esc(houseOf().name)}${S.car?'　'+CARS[S.car-1].emo+esc(CARS[S.car-1].name):''}${houseOf().rent?'（家賃週'+fmt(Math.round(houseOf().rent/4))+'円）':''}　今年度の収益 ${fmt(S.yearRev)}円／3月末の納税予定 約${fmt(taxEstimate())}円${S.taxArrears?' <b style="color:#e5304a">⚠滞納中</b>':''}${S.taxUnpaid?` <b style="color:#e5304a">🕵未納 ${fmt(S.taxUnpaid)}円（調査リスク）</b>`:''}</div>
-     ${S.gun<5?`<div>🎯 同接チャレンジ：今期の平均 ${avgP===null?'---':fmt(avgP)}人　アウト${S.outs}/${OUTS_DROP}</div>`:(S.left?`<div>${inYuki()?'ユキッカーズ所属':'キッカーズ脱退後'}${leftBoostActive()?'（脱退直後で話題中📈）':leftPenaltyActive()?'（後ろ盾を失い、フォロワーが離れやすい状態）':''}</div>`:'<div>🎯 目標：3ヶ月ごとの同接チャレンジで100人超え→3軍入り</div>')}
-     <div>${inCrew()?'♥付きのメンバーは友好度60以上（タッグ）。同じ練習に♥が2人以上いると「コラボ練習」で効果1.5倍！':(S.left?'キッカーズを抜けたため、今はメンバーとの交流はありません。':'3軍に入るまで、練習や自由行動にメンバーは現れません。枠を回しているとたまに売名のチャンスがあります。')}</div>
+    <button class="menu" id="bMenu" type="button">MENU</button>
+   </header>
+   <div class="pw2-chips"><span>💴 ${fmt(S.money)}円</span><span>📺 ${S.gun<5?'今期':'直近'}同接 ${ccv==null?'---':fmt(ccv)}</span><span>👥 ${fmt(S.fol)}${S.folDelta?`<small style="color:${S.folDelta>0?'#0b8a43':'#e5304a'}">(${S.folDelta>0?'+':''}${fmt(S.folDelta)})</small>`:''}</span><span class="tm">${esc(teamLabel())}</span>${S.taxUnpaid?`<span class="wn">🕵未納 ${fmt(S.taxUnpaid)}円</span>`:''}${S.taxArrears?'<span class="wn">⚠滞納中</span>':''}</div>
+   <section class="pw2-scene">${PW_SCENE}
+    <div class="say"><span>${pwAdvice1()}</span></div>
+    ${pwHero()}
+    <div class="abp">${keys.map(k=>pwStat(k,snap)).join('')}${cond}</div>
+    <div class="nx">${nm?`${nm.ic} ${esc(nm.name)}まで あと${nm.n}週`:''}</div>
+   </section>
+   <section class="pw2-cmd">
+    <div class="r1">
+     <button class="pw2-cb rest ${ban?'':''}" data-t="rest" type="button"><span class="ic">😴</span>休む</button>
+     <button class="pw2-cb prac ${sick||ban?'dis':''}" id="bPrac" type="button"><span class="ic">🎙️</span>配信練習<small>タップで練習を選ぶ</small></button>
+     <button class="pw2-cb abil" id="bAbil" type="button"><span class="ic">⬆</span>能力</button>
+    </div>
+    <div class="r2">
+     <button class="pw2-cb hosp ${sick&&!ban?'':'dis'}" ${sick&&!ban?'data-t="rehab"':''} type="button"><span class="ic">🏥</span>${sick?'リハビリ':'通院'}</button>
+     <button class="pw2-cb play ${ban?'dis':''}" ${ban?'':'data-t="free"'} type="button"><span class="ic">🚶</span>遊ぶ</button>
+     <button class="pw2-cb shop ${ban?'dis':''}" ${ban?'':'id="cShop"'} type="button"><span class="ic">🛒</span>ショップ</button>
     </div>
    </section>
-  </div>
-  <div class="pw-sub">${subs}</div>
-  <div class="pw-cmdbar">
-   <div class="pw-tiles">${tiles}</div>
-   ${ban?'':`<div class="pw-lvs">${lvPanels}</div>`}
+   <footer class="pw2-ft"><button id="fMem" type="button">👥 メンバー</button><button id="fSch" type="button">📅 予定</button><button id="fLog" type="button">📈 記録</button><button id="fRank" type="button">🏅 ランキング</button><button id="fSave" type="button">💾 セーブ</button></footer>
+   <div class="pw2-modal" id="pwTrain"><div class="sheet"><div class="hd">どの練習をする？<button class="x" data-close type="button">✕</button></div>
+     <div class="sm">練習の強さは、機材と実力に合わせて自動で決まります（疲れていると自動で弱めます）。</div>${trainCards}</div></div>
+   <div class="pw2-modal" id="pwAbil"><div class="sheet"><div class="hd">能力<button class="x" data-close type="button">✕</button></div>
+     <div class="abl">${abil}</div>
+     ${mtxt(['IRL / ゲーム適性',`${rankApt(S.irl)} / ${rankApt(S.game)}`])}${mtxt(['性格',PERSONA.find(p=>p.id===S.persona).name])}${mtxt(['疲労',`${S.ft}／調子 ${COND_NAME[S.cond]}`])}
+     ${mtxt(['特殊能力',S.skills.length?S.skills.map(k=>SKILLS[k].name).join('・'):'なし'])}
+     <div class="sm">機材（マイク・カメラ・PC）を買うと能力が伸びやすくなり、練習レベルも上がります。</div></div></div>
+   <div class="pw2-modal" id="pwMenu"><div class="sheet"><div class="hd">MENU<button class="x" data-close type="button">✕</button></div><div class="pw2-mg">${pwMenuBtns()}</div>
+     <div class="sm">${esc(pwNextMajor())}　${S.taxUnpaid?'／🕵未納 '+fmt(S.taxUnpaid)+'円':''}</div></div></div>
   </div>`;
   PW.snap={slot:S.slot,t:S.t,kikaku:S.kikaku,stamina:S.stamina,talk:S.talk};
-  const app=$('#app');
-  app.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{ PW.pick=b.dataset.pick;
-    app.querySelectorAll('[data-pick]').forEach(x=>x.classList.toggle('sel',x===b));
-    app.querySelectorAll('[data-pp]').forEach(x=>x.classList.toggle('on',x.dataset.pp===PW.pick)); });
-  app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const t=b.dataset.t; if(t==='free') return freeMenu();
-    if(SET.autoRest&&S.ft>=80&&['kikaku','stamina','talk'].includes(t)){ askConfirm('疲労が限界です。それでも練習しますか？（休養がおすすめ）',()=>doCommand(t,+b.dataset.l||0),'練習する'); return; }
-    doCommand(t,+b.dataset.l||0);});
-  $('#bMem').onclick=memberScreen; $('#bSch').onclick=scheduleScreen; $('#bLog').onclick=logScreen; $('#bRank2').onclick=()=>rankScreen(true);
-  if($('#bShop')) $('#bShop').onclick=shopScreen; if($('#bLeave')) $('#bLeave').onclick=leaveKickersAsk; if($('#bDisband')) $('#bDisband').onclick=disbandAsk;
-  if($('#bDrink')) $('#bDrink').onclick=()=>{const it=drinkEnergy(); if(it) story('エナジードリンク',it,()=>render());};
-  $('#bSave').onclick=()=>{save();toast('セーブしました');}; $('#bTitle').onclick=()=>{save();titleScreen();};
+  const app=$('#app'); const modal=id=>{ const m=document.getElementById(id); m.classList.add('on'); };
+  app.querySelectorAll('.pw2-modal').forEach(m=>{ m.onclick=e=>{ if(e.target===m||e.target.hasAttribute('data-close')) m.classList.remove('on'); }; });
+  $('#bPrac').onclick=()=>{ if(!(sick||ban)) modal('pwTrain'); };
+  $('#bAbil').onclick=()=>modal('pwAbil'); $('#bMenu').onclick=()=>modal('pwMenu');
+  app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{ const t=b.dataset.t; app.querySelectorAll('.pw2-modal').forEach(m=>m.classList.remove('on')); if(t==='free') return freeMenu();
+    if(['kikaku','stamina','talk'].includes(t)){
+      if(SET.autoRest&&S.ft>=80){ askConfirm('疲労が限界です。それでも練習しますか？（休むのがおすすめ）',()=>pwTrain(t),'練習する'); return; }
+      return pwTrain(t); }
+    doCommand(t,0); });
+  const go=(id,fn)=>{ const e=document.getElementById(id); if(e) e.onclick=()=>{ app.querySelectorAll('.pw2-modal').forEach(m=>m.classList.remove('on')); fn(); }; };
+  go('bMem',memberScreen); go('fMem',memberScreen); go('bSch',scheduleScreen); go('fSch',scheduleScreen); go('bLog',logScreen); go('fLog',logScreen);
+  go('bRank2',()=>rankScreen(true)); go('fRank',()=>rankScreen(true)); go('bShop',shopScreen); go('cShop',shopScreen); go('bLeave',leaveKickersAsk); go('bDisband',disbandAsk);
+  go('bDrink',()=>{const it=drinkEnergy(); if(it) story('エナジードリンク',it,()=>render());});
+  go('bSave',()=>{save();toast('セーブしました');}); go('fSave',()=>{save();toast('セーブしました');}); go('bTitle',()=>{save();titleScreen();});
 }
 UIX.week=pwWeek;
 // ===================== エンディング =====================
