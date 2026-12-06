@@ -239,6 +239,12 @@ html:has(.pw2),body:has(.pw2){background:#0c1f4a fixed}
 .pw2-chips .rb small{font-size:10px;font-weight:700;margin-left:2px;opacity:.95}
 .pw2-modal .sm.rbn{color:#c0152f;font-weight:900;background:#ffe3e6;border:2px solid #e5304a;border-radius:10px;padding:4px 8px;margin:4px 0 6px}
 .pw2-chips .hs{background:#2f6fd6}
+.pw2-chips .mny{cursor:pointer;text-decoration:underline dashed rgba(255,255,255,.6);text-underline-offset:3px;background:rgba(255,255,255,.22)}
+.pw2-chips .mny small{margin-left:3px;font-size:9px;opacity:.9}.pw2-chips .mny:focus-visible{outline:2px solid #ffd23d}
+#pwRev .rvh{font-weight:900;color:var(--navy);border-left:5px solid var(--org);padding-left:7px;margin:10px 0 4px}
+#pwRev .rv{display:flex;justify-content:space-between;gap:8px;padding:2px 4px;font-size:14px;border-bottom:1px dotted #9db8e0}
+#pwRev .rv.tot{font-weight:900;border-bottom:2px solid #9db8e0}
+#pwRev .sm{font-size:12px;margin:2px 0}
 </style>
 </head>
 <body>
@@ -2486,6 +2492,15 @@ function raidersFor(inChallenge){ // キッカーズルールに沿ったレイ�
 // 週画面の「住まい」チップ用（狭い画面で折り返しやすいよう長い名前は略す）
 const PW_HOUSE_SHORT={'ワンルームマンション':'ワンルーム','タワーマンション':'タワマン'};
 function pwHouse(){ const h=houseOf(); return {emo:h.emo,name:h.name,short:PW_HOUSE_SHORT[h.name]||h.name}; }
+
+// 今年度の収益の内訳（配信/サブスク/KICKS）。標準版のコードは触らず、毎年4月第1週の表示時点の S.rev を S.revYb に控えて差を取る（パワプロ版だけの保存項目。無いセーブでは合計だけ表示）。
+function pwRevYear(){
+  ensureMoney(); const y=Math.floor(S.t/48);
+  if(S.t%48===0&&(!S.revYb||S.revYb.y!==y)) S.revYb={y,stream:S.rev.stream,sub:S.rev.sub,kicks:S.rev.kicks};
+  const b=S.revYb; if(!b||b.y!==y) return null;
+  const st=Math.max(0,S.rev.stream-b.stream), sb=Math.max(0,S.rev.sub-b.sub), kk=Math.max(0,S.rev.kicks-b.kicks);
+  return {stream:st,sub:sb,kicks:kk,other:Math.max(0,S.yearRev-st-sb-kk)};
+}
 // ===================== 標準画面のUI部品（DOM描画。ロジックは engine.js 側） =====================
 // パワプロ風版は ui_pawa.js でここの UIR・render・titleScreen などを差し替える。
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',1600);}
@@ -2816,6 +2831,7 @@ function pwHowto(view){
    <div class="hw-lead">伸ばした能力で、得意な配信が変わります。</div>
    ${PW_HOWTO.map(([k,ic,nm,fr,end])=>`<div class="hw-row ${k}"><span class="ic">${ic}</span><span class="tx">「<b>${nm}</b>」を伸ばせば「<b>${fr}</b>」${end}</span></div>`).join('')}
    <div class="hw-note">※「長時間配信」はゲーム内では<b>耐久配信</b>のこと。企画＝短時間で同接が伸びやすい／家雑＝標準／耐久＝長時間で収益の「時間」に効く。</div>
+   <div class="hw-note">💴 画面上の<b>所持金をタップ</b>すると、先週の収益（配信／サブスク／KICKS）や今年度の収益が見られます。</div>
    <div class="hw-note">練習は「企画・スタミナ・トーク」の種類を選ぶだけ。練習の強さは、機材と実力に応じて自動で上がります。</div>
    <div class="hw-btns"><button class="btn pri" id="hwOk" type="button">${view?'わかった！':'わかった！はじめる'}</button>${view?'<button class="btn" id="hwMore" type="button">くわしい遊び方</button>':''}</div>
   </div>`;
@@ -2886,6 +2902,18 @@ function pwMenuBtns(){
    ['bSave','💾','セーブ'],['bTitle','🏠','タイトルへ']
   ].filter(Boolean).map(([id,ic,t])=>`<button class="pw2-mi" id="${id}" type="button"><span>${ic}</span>${t}</button>`).join('')+`<a class="pw2-mi" href="index.html"><span>🏟</span>通常画面で遊ぶ</a>`;
 }
+// 所持金チップをタップで出す「収益の内訳」
+function pwRevHtml(){
+  ensureMoney(); const li=S.lastInc, ry=pwRevYear(), rv=S.rev||{stream:0,sub:0,kicks:0};
+  const row=(k,v,cls)=>`<div class="rv ${cls||''}"><span>${k}</span><b>${fmt(v)}円</b></div>`;
+  const last=li&&li.tot?`${li.days?`<div class="sm">${esc(li.fr||'配信')}｜同接${fmt(li.ccv)}×10円×${li.h}時間×${li.days}日</div>`:''}${row('配信',li.stream)}${row('サブスク',li.sub)}${row('KICKS（投げ銭）',li.kicks)}${row('計',li.tot,'tot')}`:'<div class="sm">なし（先週は収益がありませんでした）</div>';
+  const year=row('今年度の合計',S.yearRev,'tot')+(ry?row('　配信',ry.stream)+row('　サブスク',ry.sub)+row('　KICKS',ry.kicks)+(ry.other>0?row('　その他（臨時収入など）',ry.other):''):'');
+  return `<div class="hd">💴 収益の内訳<button class="x" data-close type="button" aria-label="とじる">✕</button></div>
+   <div class="rvh">先週の収益</div>${last}
+   <div class="rvh">今年度の収益（4月〜3月末）</div>${year}
+   <div class="rvh">これまでの累計</div>${row('配信',rv.stream)}${row('サブスク',rv.sub)}${row('KICKS',rv.kicks)}${row('計',rv.stream+rv.sub+rv.kicks,'tot')}
+   <div class="sm">3月末の納税予定 約${fmt(taxEstimate())}円${S.taxArrears?'　<b style="color:#c0152f">⚠滞納中</b>':''}</div>`;
+}
 function pwWeek(){
   ensureMoney(); const d=dateOf(S.t); const sick=!!S.sick, ban=S.banLeft>0;
   const snap=(PW.snap&&PW.snap.slot===S.slot&&PW.snap.t<=S.t&&S.t-PW.snap.t<=3)?PW.snap:null;
@@ -2913,7 +2941,7 @@ function pwWeek(){
     </div>
     <button class="menu" id="bMenu" type="button">MENU</button>
    </header>
-   <div class="pw2-chips"><span>💴 ${fmt(S.money)}円</span><span>📺 直近同接 ${ccv==null?'---':fmt(ccv)}</span><span>👥 ${fmt(S.fol)}${S.folDelta?`<small style="color:${S.folDelta>0?'#0b8a43':'#e5304a'}">(${S.folDelta>0?'+':''}${fmt(S.folDelta)})</small>`:''}</span><span class="tm">${esc(teamLabel())}</span><span class="hs" title="${esc(pwHouse().name)}">${pwHouse().emo}${esc(pwHouse().short)}</span>${S.taxUnpaid?`<span class="wn">🕵未納 ${fmt(S.taxUnpaid)}円</span>`:''}${S.taxArrears?'<span class="wn">⚠滞納中</span>':''}${rblk?`<span class="wn rb">🚫レイド禁止中<small>（${esc(rblk.why)}）</small></span>`:''}</div>
+   <div class="pw2-chips"><span class="mny" id="bMny" role="button" tabindex="0" aria-haspopup="dialog" aria-label="所持金 ${fmt(S.money)}円。タップで収益の内訳">💴 ${fmt(S.money)}円<small>▾</small></span><span>📺 直近同接 ${ccv==null?'---':fmt(ccv)}</span><span>👥 ${fmt(S.fol)}${S.folDelta?`<small style="color:${S.folDelta>0?'#0b8a43':'#e5304a'}">(${S.folDelta>0?'+':''}${fmt(S.folDelta)})</small>`:''}</span><span class="tm">${esc(teamLabel())}</span><span class="hs" title="${esc(pwHouse().name)}">${pwHouse().emo}${esc(pwHouse().short)}</span>${S.taxUnpaid?`<span class="wn">🕵未納 ${fmt(S.taxUnpaid)}円</span>`:''}${S.taxArrears?'<span class="wn">⚠滞納中</span>':''}${rblk?`<span class="wn rb">🚫レイド禁止中<small>（${esc(rblk.why)}）</small></span>`:''}</div>
    <section class="pw2-scene ${roomNew?'flash':''}">${pwRoomSvg()}${roomNew?'<div class="newroom">✨ 部屋が新しくなった！</div>':''}
     <div class="say"><span>${pwAdvice1()}</span></div>
     ${pwHero()}
@@ -2940,6 +2968,7 @@ function pwWeek(){
      ${mtxt(['IRL / ゲーム適性',`${rankApt(S.irl)} / ${rankApt(S.game)}`])}${mtxt(['性格',PERSONA.find(p=>p.id===S.persona).name])}${mtxt(['疲労',`${S.ft}／調子 ${COND_NAME[S.cond]}`])}
      ${mtxt(['特殊能力',S.skills.length?S.skills.map(k=>SKILLS[k].name).join('・'):'なし'])}
      <div class="sm">機材（マイク・カメラ・PC）を買うと能力が伸びやすくなり、練習レベルも上がります。</div></div></div>
+   <div class="pw2-modal" id="pwRev"><div class="sheet" role="dialog" aria-label="収益の内訳">${pwRevHtml()}</div></div>
    <div class="pw2-modal" id="pwMenu"><div class="sheet"><div class="hd">MENU<button class="x" data-close type="button">✕</button></div><div class="pw2-mg">${pwMenuBtns()}</div>
      <div class="sm">${esc(pwNextMajor())}　${S.taxUnpaid?'／🕵未納 '+fmt(S.taxUnpaid)+'円':''}</div></div></div>
   </div>`;
@@ -2947,6 +2976,7 @@ function pwWeek(){
   const app=$('#app'); const modal=id=>{ const m=document.getElementById(id); m.classList.add('on'); };
   app.querySelectorAll('.pw2-modal').forEach(m=>{ m.onclick=e=>{ if(e.target===m||e.target.hasAttribute('data-close')) m.classList.remove('on'); }; });
   $('#bPrac').onclick=()=>{ if(!(sick||ban)) modal('pwTrain'); };
+  { const mb=$('#bMny'); mb.onclick=()=>modal('pwRev'); mb.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); modal('pwRev'); } }; }
   $('#bAbil').onclick=()=>modal('pwAbil'); $('#bMenu').onclick=()=>modal('pwMenu');
   app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{ const t=b.dataset.t; app.querySelectorAll('.pw2-modal').forEach(m=>m.classList.remove('on')); if(t==='free') return freeMenu();
     if(['kikaku','stamina','talk'].includes(t)){
