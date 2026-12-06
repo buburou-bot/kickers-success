@@ -235,6 +235,10 @@ html:has(.pw2),body:has(.pw2){background:#0c1f4a fixed}
 .pw-howto .hw-note{font-size:11px;font-weight:700;line-height:1.55;color:#4a5b82;margin-top:6px}
 .pw-howto .hw-btns{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
 @keyframes pwhin{from{opacity:0}to{opacity:1}}
+
+.pw2-chips .rb small{font-size:10px;font-weight:700;margin-left:2px;opacity:.95}
+.pw2-modal .sm.rbn{color:#c0152f;font-weight:900;background:#ffe3e6;border:2px solid #e5304a;border-radius:10px;padding:4px 8px;margin:4px 0 6px}
+.pw2-chips .hs{background:#2f6fd6}
 </style>
 </head>
 <body>
@@ -2349,6 +2353,7 @@ const PW_FRAME_W={kikaku:[0.45,0.275,0.275],iezatsu:[0.275,0.275,0.45],taikyu:[0
 function pwAbilW(frame){ const w=PW_FRAME_W[frame]||[1/3,1/3,1/3]; return S.kikaku*w[0]+S.stamina*w[1]+S.talk*w[2]; }
 function pwExpFol(a){ return a<=45?600*Math.exp(0.12*(a-30)):a<=62?3630*Math.exp(0.1032*(a-45)):21000*Math.exp(0.06*(a-62)); } // その能力の人が普通に持っているフォロワー数の目安（能力30で600、45で約3600、62で約2.1万、80で約6万）
 function pwFolMul(a){ return clamp(Math.pow(Math.max(S.fol,1)/pwExpFol(a),0.2),0.72,1.3); }
+const PW_RAID_P=0.4; // レイド対象のメンバー1人が実際にレイドしてくれる確率（配信の同接・週のフォロワーとも。標準版は75%/15%）
 const PW_CCV_K=1; // 能力の土台→同接の換算
 const PW_WEEK_YEN_K=2.8;
 function pwYenK(ccv){ return PW_WEEK_YEN_K*clamp(4*Math.pow(ccv/250,-0.33),1.5,4)*Math.min(1,ccv/150); } // 同接が低いほど手厚く（能力基準の同接が従来より低くなった分の収入を補う） // 週の配信収益の補正（週の同接が能力基準になり、フォロワー任せで青天井だった分を補う）
@@ -2375,7 +2380,7 @@ function simStream(h,instr,o={}){
   let d=Math.max(0.015,0.14-S.talk/800)*ins.d*(has('comment')?0.8:1);
   d*=1+lis*0.05+Math.min(0.3,(S.anti||0)*0.02); // アンチが多いと離脱されやすい
   let raid=0,raiders=[];
-  if(o.raid!==false){ for(const m of raidersFor(!!o.monthly)){ if(Math.random()<0.75){const v=m.pw*0.22*rnd(0.7,1.3)*(has('raid')?1.3:1);raid+=v;raiders.push(m);} } }
+  if(o.raid!==false){ for(const m of raidersFor(!!o.monthly)){ if(Math.random()<PW_RAID_P){const v=m.pw*0.22*rnd(0.7,1.3)*(has('raid')?1.3:1);raid+=v;raiders.push(m);} } }
   if(o.frame==='collab'){ // コラボ相手(友好度が一番高いメンバー)
     const best=collabPartner();
     if(best){ peak+=best.pw*0.12*S.friend[best.id]/100; o.partner=best; }
@@ -2421,6 +2426,52 @@ function weekIncome(kind){
   stream=Math.round(stream); sub=Math.round(sub); kicks=Math.round(kicks);
   return {stream,sub,kicks,tot:stream+sub+kicks,ccv,h,fr:wf.name,days:(kind==='stream'||kind==='rehab')?days:0,hourly,irlH};
 }
+function weeklyFollowers(typeMul){
+  if(S.banLeft>0){ const l=Math.round(S.fol*0.04*rnd(0.7,1.3)); return {g:-Math.min(S.fol,l),loss:l,kind:'rest',raid:0}; } // 永久BAN中は配信できず、リスナーが離れていく
+  // 配信しない週（休養・自由行動）はフォロワーが少し自然減少。軽い配信（リハビリ）は小さめ。
+  const kind=typeMul>=1?'stream':typeMul===0.5?'rehab':typeMul===0.8?'free':'rest';
+  if(kind==='stream'&&has('neochi')&&Math.random()<0.12) return {g:0,neochi:true,kind};
+  const mood=S.mood||0;
+  let gain=0, raid=0;
+  if(kind==='stream'||kind==='rehab'){
+    const P=S.kikaku+S.talk*0.8+S.stamina*0.5;
+    const gunMul=1; // 所属軍による倍率は撤廃（軍は昇格基準があるだけ）
+    const tm=kind==='stream'?1:0.5;
+    // 基礎の新規フォロワー + 既存フォロワーからの紹介（フォロワーが増えるほど伸びやすい）
+    gain=((4.0 + P/3.9)*COND_MUL[S.cond]*S.hid.charisma*gunMul*rnd(0.8,1.2) + S.fol*REF_RATE/(1+S.fol/REF_SAT)*COND_MUL[S.cond]*gunMul)*tm*1.25;
+    gain*=clamp(1+mood*0.4,0.6,1.5);
+    if(leftBoostActive()) gain*=1.8; // 脱退直後の約1ヶ月は話題になって増える
+    if(has('mura'))gain*=1.1; if(has('kaigai'))gain*=1.1;
+    if(S.ft>=80) gain*=0.7; // 疲れて配信の質が落ちる
+    if(S.sick&&S.sick.g==='M') gain*=0.4; // メンタル不調中
+    if(kind==='stream'&&inCrew()&&S.raidBan<=0) for(const m of raidersFor(false)) if(Math.random()<PW_RAID_P) raid+=3+m.pw*0.008;
+  }
+  // 自然減少（飽き・離脱）。配信しない週はやや大きめ。
+  const rate=Math.min(0.01,(S.anti||0)*0.001)+{stream:0.006,rehab:0.010,free:0.020,rest:0.016}[kind] + (S.sick&&S.sick.g==='M'?0.008:0) + (mood<-0.3?0.01:0);
+  let loss=S.fol*rate*rnd(0.5,1.5) + (kind==='free'||kind==='rest'?rnd(0,1.5)*(S.fol>=8?1:0):0);
+  loss+=leftPenaltyLoss(kind); // キッカーズ脱退後：後ろ盾を失ってフォロワーが離れやすい（能力が高いほど軽い／ユキッカーズ加入で解消）
+  loss=Math.min(S.fol,Math.round(loss));
+  return {g:Math.round(gain+raid)-loss,raid:Math.round(raid),loss,kind};
+}
+// レイドを受けられない（禁止）条件。raidersFor と週画面のバッジが同じ判定を使う。友好度が足りず0人なだけの場合は禁止ではない。
+function pwRaidBlock(inChallenge){
+  if(!S) return null;
+  if(S.raidBan>0) return {k:'ban',why:`ルール違反・残り${S.raidBan}週`};
+  if(S.gun===5&&!inYuki()) return {k:'free',why:'第8条：未所属'};
+  if(S.gun===1&&inChallenge) return {k:'chal',why:'第26条：500人チャレンジ中'};
+  return null;
+}
+function raidersFor(inChallenge){ // キッカーズルールに沿ったレイド
+  if(pwRaidBlock(inChallenge)) return []; // 禁止条件は pwRaidBlock に集約（週画面の「🚫レイド禁止中」バッジと同じ判定）
+  let c=LIVE().filter(m=>S.friend[m.id]>=50);
+  if(S.gun===2) c=c.filter(m=>m.gun!==1); // 1軍→2軍のレイドパス禁止(第22条)
+  c.sort(()=>Math.random()-0.5);
+  return c.slice(0,has('raid')?3:2);
+}
+
+// 週画面の「住まい」チップ用（狭い画面で折り返しやすいよう長い名前は略す）
+const PW_HOUSE_SHORT={'ワンルームマンション':'ワンルーム','タワーマンション':'タワマン'};
+function pwHouse(){ const h=houseOf(); return {emo:h.emo,name:h.name,short:PW_HOUSE_SHORT[h.name]||h.name}; }
 // ===================== 標準画面のUI部品（DOM描画。ロジックは engine.js 側） =====================
 // パワプロ風版は ui_pawa.js でここの UIR・render・titleScreen などを差し替える。
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',1600);}
@@ -2836,6 +2887,7 @@ function pwWeek(){
      <span class="lvb">練習レベル${L}<em>${pwLvDots(L)}</em>${L<B?'<u>疲労ぎみ↓</u>':''}</span></button>`; }).join('');
   const abil=keys.map(k=>`<div class="ab"><span class="nm">${STATS[k]}</span><span class="rk rank r${rankOf(S[k])}">${rankOf(S[k])}</span><div class="bar"><i style="width:${Math.min(100,S[k]/1.2)}%"></i></div><b>${Math.floor(S[k])}</b><span class="lvl">練習Lv${pwAutoLv(k)}</span></div>`).join('');
   const mtxt=s=>`<div class="pw2-row"><span>${s[0]}</span><b>${s[1]}</b></div>`;
+  const rblk=pwRaidBlock(majorOf(S.t)==='challenge'); // 1軍の500人チャレンジは同接チャレンジの週
   const rk=pwRoomKey(); const roomNew=!!(PW.roomSnap&&PW.roomSnap.slot===S.slot&&PW.roomSnap.key!==rk); PW.roomSnap={slot:S.slot,key:rk};
   $('#app').innerHTML=`
   <div class="pw2">
@@ -2847,7 +2899,7 @@ function pwWeek(){
     </div>
     <button class="menu" id="bMenu" type="button">MENU</button>
    </header>
-   <div class="pw2-chips"><span>💴 ${fmt(S.money)}円</span><span>📺 直近同接 ${ccv==null?'---':fmt(ccv)}</span><span>👥 ${fmt(S.fol)}${S.folDelta?`<small style="color:${S.folDelta>0?'#0b8a43':'#e5304a'}">(${S.folDelta>0?'+':''}${fmt(S.folDelta)})</small>`:''}</span><span class="tm">${esc(teamLabel())}</span>${S.taxUnpaid?`<span class="wn">🕵未納 ${fmt(S.taxUnpaid)}円</span>`:''}${S.taxArrears?'<span class="wn">⚠滞納中</span>':''}</div>
+   <div class="pw2-chips"><span>💴 ${fmt(S.money)}円</span><span>📺 直近同接 ${ccv==null?'---':fmt(ccv)}</span><span>👥 ${fmt(S.fol)}${S.folDelta?`<small style="color:${S.folDelta>0?'#0b8a43':'#e5304a'}">(${S.folDelta>0?'+':''}${fmt(S.folDelta)})</small>`:''}</span><span class="tm">${esc(teamLabel())}</span><span class="hs" title="${esc(pwHouse().name)}">${pwHouse().emo}${esc(pwHouse().short)}</span>${S.taxUnpaid?`<span class="wn">🕵未納 ${fmt(S.taxUnpaid)}円</span>`:''}${S.taxArrears?'<span class="wn">⚠滞納中</span>':''}${rblk?`<span class="wn rb">🚫レイド禁止中<small>（${esc(rblk.why)}）</small></span>`:''}</div>
    <section class="pw2-scene ${roomNew?'flash':''}">${pwRoomSvg()}${roomNew?'<div class="newroom">✨ 部屋が新しくなった！</div>':''}
     <div class="say"><span>${pwAdvice1()}</span></div>
     ${pwHero()}
@@ -2868,7 +2920,7 @@ function pwWeek(){
    </section>
    <footer class="pw2-ft"><button id="fMem" type="button">👥 メンバー</button><button id="fSch" type="button">📅 予定</button><button id="fLog" type="button">📈 記録</button><button id="fRank" type="button">🏅 ランキング</button><button id="fSave" type="button">💾 セーブ</button></footer>
    <div class="pw2-modal" id="pwTrain"><div class="sheet"><div class="hd">どの練習をする？<button class="x" data-close type="button">✕</button></div>
-     <div class="sm">練習の強さは、機材と実力に合わせて自動で決まります（疲れていると自動で弱めます）。</div>${trainCards}</div></div>
+     <div class="sm">練習の強さは、機材と実力に合わせて自動で決まります（疲れていると自動で弱めます）。</div>${rblk?`<div class="sm rbn">🚫レイド禁止中（${esc(rblk.why)}）：今週はレイドで閲覧が増えません。</div>`:''}${trainCards}</div></div>
    <div class="pw2-modal" id="pwAbil"><div class="sheet"><div class="hd">能力<button class="x" data-close type="button">✕</button></div>
      <div class="abl">${abil}</div>
      ${mtxt(['IRL / ゲーム適性',`${rankApt(S.irl)} / ${rankApt(S.game)}`])}${mtxt(['性格',PERSONA.find(p=>p.id===S.persona).name])}${mtxt(['疲労',`${S.ft}／調子 ${COND_NAME[S.cond]}`])}
