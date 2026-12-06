@@ -1422,7 +1422,7 @@ function taxEstimate(){ ensureMoney(); return Math.round(S.yearRev*TAX_RATE+(S.t
 // 毎週: 収益の加算 → 家賃（週按分）。戻り値は週末ストーリー用のアイテム
 function moneyWeek(kind){
   ensureMoney(); const it=[];
-  const inc=weekIncome(kind); if(S.subDebuff>0) S.subDebuff--; S.money+=inc.tot; S.yearRev+=inc.tot; S.rev.stream+=inc.stream; S.rev.sub+=inc.sub; S.rev.kicks+=inc.kicks; S.lastInc=inc; if(kind==='stream'&&inc.ccv){ S.ccvW=(S.ccvW||[]).concat([inc.ccv]).slice(-8); }
+  const inc=weekIncome(kind); if(S.subDebuff>0) S.subDebuff--; S.money+=inc.tot; S.yearRev+=inc.tot; S.rev.stream+=inc.stream; S.rev.sub+=inc.sub; S.rev.kicks+=inc.kicks; S.lastInc=inc; if(kind==='stream'&&inc.ccv){ S.ccvW=(S.ccvW||[]).concat([inc.ccv]).slice(-8); S.ccvD=(S.ccvD||[]).concat([inc.ccv]).slice(-8); }
   const h=houseOf();
   if(h.rent>0){
     const wr=Math.round(h.rent/4);
@@ -1898,6 +1898,8 @@ function leaveKickers(){
       return [{w:'sys',t:'📢 キッカーズからの脱退が話題になり、閲覧が一時的に増えた📈（約1ヶ月）'},{w:'sys',t:'……ただし、その後は後ろ盾を失い、リスナーが離れやすくなる。ユキッカーズなど新しい居場所を見つけよう。（ゲーム内の架空の展開です）'}]; }];
   story('キッカーズを抜ける',it,()=>render()); }
 // ---- シンジからのスカウト（ユキッカーズ）----
+// 表示用：所属やキッカーズ脱退のリセットに関係なく、直近4回の配信の平均（未配信はnull）。旧セーブはccvWで代用
+function recentCcvDisp(){ const a=((S.ccvD&&S.ccvD.length)?S.ccvD:(S.ccvW||[])).slice(-4); return a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null; }
 function recentCcv(){ const a=(S.ccvW||[]).slice(-4); return a.length?a.reduce((x,y)=>x+y,0)/a.length:0; }
 function yukiScout(){
   if(!S.left||S.team||!S.shinjiMoved||S.t<(S.yukiNext==null?S.leftT+5:S.yukiNext)||S.banLeft>0) return null;
