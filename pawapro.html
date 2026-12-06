@@ -2612,12 +2612,81 @@ const _pwLeaderCheck=leaderCheck;
 leaderCheck=function(){ if(pwRivalOk()&&Math.random()<0.25) return pwRivalFire(); return _pwLeaderCheck(); };
 
 // メンバーイラスト（パワプロ版だけ。art/ は pawapro.html と同じ場所に置く。ホッシーと黒澤は入れない）
-const PW_ART={midori:'midori',toro:'toro',katsuki:'katsuki',zokkun:'zokkun',hashimoto:'hashimoto',mao:'mao',ottan:'ottan',jingis:'jingis',temaki:'temaki',kofunaba:'kofunaba',yamaoka:'yamaoka',y_yuki:'yuki',y_nemuko:'nemuko'};
+const PW_ART={midori:'midori',toro:'toro',katsuki:'katsuki',zokkun:'zokkun',hashimoto:'hashimoto',mao:'mao',ottan:'ottan',jingis:'jingis',temaki:'temaki',kofunaba:'kofunaba',yamaoka:'yamaoka',shimi:'shimi',y_yuki:'yuki',y_nemuko:'nemuko'};
 const PW_ART_DIR='art/';
 function pwArtIcon(id){ return PW_ART[id]?PW_ART_DIR+PW_ART[id]+'_icon.webp':''; }
 function pwArtBust(id){ return PW_ART[id]?PW_ART_DIR+PW_ART[id]+'_bust.webp':''; }
 function pwApplyArt(){ for(const id of Object.keys(PW_ART)){ if(MEM[id]) MEM[id].image=pwArtIcon(id); } }
 pwApplyArt();
+
+// しみっちゃんの一人称は「ワシ」（だ／ぞ口調はそのまま。紹介を「ワシは〜じゃ」にはしない）
+if(MEM.shimi){
+  MEM.shimi.say=['北陸のシミケンこと、しみっちゃんだ！','ワシの北陸パワー、見せてやる！','登頂は気持ちいいぞ！','いけるいける！'];
+}
+if(CHAINS.shimi){
+  CHAINS.shimi[0].lines=[['shimi','北陸のシミケンこと、しみっちゃんだ！'],['me','（キャッチーな自己紹介だ…）'],['shimi','自己紹介は一発で覚えてもらえるのが一番だぞ！']];
+  if(CHAINS.shimi[1]&&CHAINS.shimi[1].choices&&CHAINS.shimi[1].choices[1])
+    CHAINS.shimi[1].choices[1].lines=[['shimi','ワシの地元、北陸はいいとこだぞ〜！']];
+}
+if(MEMSAY.shimi){
+  MEMSAY.shimi[0][1]='最近いいぞ！ワシの北陸パワー、分けてやる！';
+}
+
+// ---- ニンポー（イベント専用。名簿・ランキング・所属には出さない）----
+MEM.ninpo={id:'ninpo',name:'ニンポー',emo:'🥷',col:'#5c6bc0',gun:5,role:'無所属',fav:'talk',pw:0,irl:3,game:3,image:'',bio:'',say:[]};
+function pwNinpoSetup(){
+  if(!S) return;
+  let q=null; try{ q=new URLSearchParams((typeof location!=='undefined'&&location.search)||'').get('ninpo'); }catch(e){}
+  if(q==='heir'&&!S.ninpoHeir){ pwNinpoBoost('heir'); S.ninpoOn=false; S.ninpoDone=true; return; }
+  if(q==='heirmid'){
+    if(!S.ninpoHeir&&S.t>=50){ pwNinpoBoost('heir'); S.ninpoOn=false; S.ninpoDone=true; }
+    else if(S.ninpoOn==null) S.ninpoOn=false;
+    return;
+  }
+  if(S.ninpoOn!=null) return;
+  if(S.t>0){ S.ninpoOn=false; return; } // 旧セーブ・途中からは発生させない
+  S.ninpoOn=Math.random()<0.1;
+  S.ninpoT=S.ninpoOn?40+Math.floor(Math.random()*49):0; // 40〜88週（中盤）のどれか1週
+}
+function pwNinpoBoost(kind){
+  if(!S||!S.hid) return;
+  S.groS=S.groS||{kikaku:1,stamina:1,talk:1};
+  if(kind==='heir'){
+    S.ninpoHeir=true;
+    for(const k of ['kikaku','stamina','talk']) S.groS[k]=Math.max(S.groS[k]*1.55,1.36);
+    S.hid.gk=Math.max(S.hid.gk||1,1.25); S.hid.gs=Math.max(S.hid.gs||1,1.25); S.hid.gt=Math.max(S.hid.gt||1,1.25);
+  }else if(kind==='boost'){
+    S.ninpoBoost=true;
+    for(const k of ['kikaku','stamina','talk']) S.groS[k]=Math.min(1.5,S.groS[k]*1.10+0.06);
+    S.hid.gk=Math.min(1.35,(S.hid.gk||1)+0.06); S.hid.gs=Math.min(1.35,(S.hid.gs||1)+0.06); S.hid.gt=Math.min(1.35,(S.hid.gt||1)+0.06);
+  }
+}
+function pwNinpoFire(force){
+  if(S) S.ninpoDone=true;
+  const go=()=>{
+    const heir=force==='heir'||(force!=='boost'&&Math.random()<0.3);
+    if(heir){ pwNinpoBoost('heir');
+      return [{w:'ninpo',t:'面会に来てくれたんだね。ありがとう。なんだかキミはボクと似たものを感じるよ'},
+              {w:'me',t:'ニンポーさんに後継者に任命された。何かすごいものを背負った気がする'}]; }
+    pwNinpoBoost('boost');
+    return [{w:'ninpo',t:'ありがとう。ボクがここを出たらコラボしよう'}];
+  };
+  story('ニンポー', [
+    {w:'sys', t:'KICKでも配信している有名配信者、ニンポーさんが逮捕されたらしい',
+     choices:[{label:'面会に行く', run:go}, {label:'行かない', run:()=>[{w:'sys',t:'面会には行かなかった。'}]}]}
+  ], ()=>render());
+  return true;
+}
+function pwNinpoCheck(){
+  pwNinpoSetup();
+  if(!S||!S.ninpoOn||S.ninpoDone) return false;
+  if(S.t<(S.ninpoT||999)||majorOf(S.t)) return false;
+  return pwNinpoFire();
+}
+const _pwGroMul=groMul;
+groMul=function(k){ return _pwGroMul(k)*(S&&S.ninpoHeir?1.22:S&&S.ninpoBoost?1.06:1); };
+const _pwLCNin=leaderCheck;
+leaderCheck=function(){ if(pwNinpoCheck()) return true; return _pwLCNin(); };
 // ===================== 標準画面のUI部品（DOM描画。ロジックは engine.js 側） =====================
 // パワプロ風版は ui_pawa.js でここの UIR・render・titleScreen などを差し替える。
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',1600);}
