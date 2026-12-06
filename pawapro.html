@@ -2434,14 +2434,41 @@ function simStream(h,instr,o={}){
   const avg=avgOf(arr);
   return {v:Math.round(avg), max:Math.round(Math.max(...arr)), arr, raiders, partner:o.partner, watch:arr.reduce((a,b)=>a+b,0), fail, failP};
 }
+
+// ---- 配信日数（パワプロ版の練習週）。現行の「毎週7日」と同じ平均になるよう日数比で補正する。
+// 低スタミナ：3〜5日が中心、1〜2日がときどき、6〜7日はまれ。スタミナが高いほど日数が寄る。
+const PW_DAY_W0=[4,10,26,34,20,5,1]; // スタミナ低：期待≈3.76、3-5日80%、1-2日14%、6-7日6%
+const PW_DAY_W1=[1,4,16,30,32,12,5]; // スタミナ高：期待≈4.42、3-5日78%、1-2日5%、6-7日17%
+const PW_DAY_REF=4.1; // 中くらいのスタミナでの期待日数。収益・成長・フォロワー・疲労は days/REF で現行7日週と平均一致
+function pwDayWeights(stam){ const t=clamp((stam||0)/100,0,1); return PW_DAY_W0.map((a,i)=>a+(PW_DAY_W1[i]-a)*t); }
+function pwRollStreamDays(stam){
+  const w=pwDayWeights(stam!=null?stam:(S&&S.stamina)||0);
+  let r=Math.random()*w.reduce((a,b)=>a+b,0);
+  for(let i=0;i<7;i++){ r-=w[i]; if(r<0) return i+1; }
+  return 4;
+}
+function pwDayMul(kind){
+  if(!S||!(S.wkDays>0)) return 1;
+  const ref=(kind==='rehab')?PW_DAY_REF/2:PW_DAY_REF;
+  const d=(kind==='rehab')?Math.max(1,Math.round(S.wkDays)):S.wkDays;
+  return d/ref;
+}
+function pwWeekDays(kind){
+  if(kind!=='stream'&&kind!=='rehab') return 0;
+  if(S&&S.wkDays>0) return kind==='rehab'?Math.max(1,Math.round(S.wkDays)):S.wkDays;
+  return kind==='rehab'?PW_DAY_REF/2:PW_DAY_REF; // 未ロール（テスト・途中計算）は平均日数
+}
+
 function weekIncome(kind){
   ensureMoney();
   if(S.banLeft>0) return {stream:0,sub:0,kicks:0,tot:0};
   const wf=WK_FRAME[kind==='rehab'?'talk':(S.wkType||'talk')]||WK_FRAME.talk;
-  const h=Math.max(1,Math.round((DAY_HOURS[S.wkLv]||3)*wf.hm*(0.7+S.stamina/170))), days=kind==='stream'?STREAM_DAYS:kind==='rehab'?STREAM_DAYS/2:STREAM_DAYS;
+  const h=Math.max(1,Math.round((DAY_HOURS[S.wkLv]||3)*wf.hm*(0.7+S.stamina/170)));
+  const dispDays=pwWeekDays(kind==='rehab'?'rehab':kind==='stream'?'stream':'');
+  const days=dispDays>0?dispDays*(STREAM_DAYS/PW_DAY_REF):STREAM_DAYS; // 平均日数なら旧7日と同等。表示は実日数
   const ccv=Math.max(1,simStream(h,'普通に',{frame:wf.id,raid:false,noCap:true}).v);
   if(!pwMonetized()){ // 収益化前（同接が初めて50を超えるまで）は配信・サブスク・KICKS・IRL配信の収益はすべて0
-    return {stream:0,sub:0,kicks:0,tot:0,ccv,h,fr:wf.name,days:(kind==='stream'||kind==='rehab')?days:0,hourly:0,irlH:0,pre:true};
+    return {stream:0,sub:0,kicks:0,tot:0,ccv,h,fr:wf.name,days:(kind==='stream'||kind==='rehab')?Math.round(dispDays):0,hourly:0,irlH:0,pre:true};
   }
   const hourly=ccv*YEN_PER_VIEWER*pwYenK(ccv), base=hourly*h*days; const m=likeMoneyMul(); // base=その週に配信した場合の配信収益
   let stream=0,sub,kicks=0;
@@ -2454,7 +2481,7 @@ function weekIncome(kind){
     irlH=carH(); const aff=(0.7+0.15*S.irl)/1.15; const c2=Math.max(1,simStream(irlH,'普通に',{mul:aff,raid:false,noCap:true}).v);
     irl=c2*YEN_PER_VIEWER*pwYenK(c2)*irlH*2; sub+=irl*0.20*SK*m; kicks+=irl*0.15*SK*m*rnd(0.5,1.6); stream+=irl; }
   stream=Math.round(stream); sub=Math.round(sub); kicks=Math.round(kicks);
-  return {stream,sub,kicks,tot:stream+sub+kicks,ccv,h,fr:wf.name,days:(kind==='stream'||kind==='rehab')?days:0,hourly,irlH};
+  return {stream,sub,kicks,tot:stream+sub+kicks,ccv,h,fr:wf.name,days:(kind==='stream'||kind==='rehab')?Math.round(dispDays):0,hourly,irlH};
 }
 function weeklyFollowers(typeMul){
   if(S.banLeft>0){ const l=Math.round(S.fol*0.04*rnd(0.7,1.3)); return {g:-Math.min(S.fol,l),loss:l,kind:'rest',raid:0}; } // 永久BAN中は配信できず、リスナーが離れていく
@@ -2475,6 +2502,7 @@ function weeklyFollowers(typeMul){
     if(has('mura'))gain*=1.1; if(has('kaigai'))gain*=1.1;
     if(S.ft>=80) gain*=0.7; // 疲れて配信の質が落ちる
     if(S.sick&&S.sick.g==='M') gain*=0.4; // メンタル不調中
+    gain*=pwDayMul(kind); // 配信日数（平均週は×1）
     if(kind==='stream'&&inCrew()&&S.raidBan<=0) for(const m of raidersFor(false)) if(Math.random()<PW_RAID_FOL_P) raid+=3+m.pw*0.008;
   }
   // 自然減少（飽き・離脱）。配信しない週はやや大きめ。
@@ -2529,6 +2557,7 @@ function pwMonetized(){
 }
 function moneyWeek(kind){
   ensureMoney(); const it=[];
+  if((kind==='stream'||kind==='rehab')&&S&&S.wkDays>0) it.push({w:'sys',t:'今週は'+Math.round(pwWeekDays(kind))+'日配信した'});
   const inc=weekIncome(kind); if(S.subDebuff>0) S.subDebuff--; S.money+=inc.tot; S.yearRev+=inc.tot; S.rev.stream+=inc.stream; S.rev.sub+=inc.sub; S.rev.kicks+=inc.kicks; S.lastInc=inc; if(kind==='stream'&&inc.ccv){ S.ccvW=(S.ccvW||[]).concat([inc.ccv]).slice(-8); S.ccvD=(S.ccvD||[]).concat([inc.ccv]).slice(-8); }
   const h=houseOf();
   if(h.rent>0){
@@ -2545,15 +2574,41 @@ function moneyWeek(kind){
 // パワプロ版：ホッシーは1軍メンバーとして残し、イベント／交流チェーンだけ外す（名簿・ランキング・レイド・大会はそのまま）
 delete CHAINS.hossy;
 delete BAIMEI.hossy;
-// パワプロ版だけの追加メンバー（2軍）。標準版の data.js は触らない。build.sh がパワプロ版にだけ連結する。
-// こふなばけんと・やまおかは2軍として名簿に入り、特例で交流イベント（各3段階）もある。ランキング表への新規行は足さない（公式データに既にある行へ id を結ぶだけ）。
+
+// 練習週のはじめに配信日数を振り、成長・疲労を日数比でスケール（平均は現行どおり）
+const _pwDoCommand=doCommand;
+doCommand=function(type,lv,memId){
+  if(type==='kikaku'||type==='stamina'||type==='talk'){
+    S.wkDays=pwRollStreamDays(); S._pwDayMul=S.wkDays/PW_DAY_REF;
+  }else if(type==='rehab'){
+    S.wkDays=Math.max(1,Math.round(pwRollStreamDays()/2)); S._pwDayMul=S.wkDays/(PW_DAY_REF/2);
+  }else{ S.wkDays=0; S._pwDayMul=1; }
+  const r=_pwDoCommand(type,lv,memId);
+  S._pwDayMul=1; // イベント効果などには日数補正をかけない。S.wkDays は週末処理まで残す
+  return r;
+};
+const _pwPracFt=practiceFatigue;
+practiceFatigue=function(type,lv){
+  const x=_pwPracFt(type,lv), m=(S&&S._pwDayMul)||1;
+  return Math.max(1,Math.round(x*m));
+};
+const _pwDailyFt=dailyFatigue;
+dailyFatigue=function(){
+  const x=_pwDailyFt(), m=(S&&S.wkDays>0)?(S.wkDays/PW_DAY_REF):1;
+  return Math.max(1,Math.round(x*m));
+};
+// パワプロ版だけの追加メンバー。標準版の data.js は触らない。build.sh がパワプロ版にだけ連結する。
+// こふなばけんと・やまおかは2軍、黒澤は1軍（この世界では1軍に残っている、という架空設定）。閲覧ランキング表への新規行は足さない。
 const PW_EXTRA_MEM=[
  {id:'kofunaba', name:'こふなばけんと', emo:'🌅', col:'#ffab40', gun:2, role:'2軍', fav:'stamina', pw:200, irl:3, game:3, image:'',
   bio:'毎朝6時から配信する2軍メンバー。東京出身（2000年12月20日生まれ）。3軍副キャプテンを経て2軍に昇格。',
   say:['おはようございます！毎朝6時からだよ。','朝から一緒にがんばろ！','3軍副キャプテンをやってたんだ。','早起きは配信の基本だね。']},
  {id:'yamaoka', name:'やまおか', emo:'☕', col:'#8d6e63', gun:2, role:'2軍', fav:'talk', pw:180, irl:3, game:3, image:'',
   bio:'雑談配信が中心の2軍メンバー。',
-  say:['雑談、していくね。','今日はゆるっと話そうか。','コメント、聞こえてるよ。','また雑談しにきてくれよ。']}
+  say:['雑談、していくね。','今日はゆるっと話そうか。','コメント、聞こえてるよ。','また雑談しにきてくれよ。']},
+ {id:'kurosawa', name:'黒澤', emo:'🏕️', col:'#455a64', gun:1, role:'1軍', fav:'stamina', pw:400, irl:4, game:2, image:'', _v:650,
+  bio:'キッカーズ結成メンバーのひとり。雑談と外配信が持ち味で、旅や車載もする。',
+  say:['ふたりでドライブに行こう！','今日は外に出ようか。車載でも歩きでも、何かあるかもしれないし。','ごめん、ちょっとやる気が出なくて。……まあ、配信はするよ。','ひとりでも出るけど、ふたりなら気楽だよ。']}
 ];
 for(const m of PW_EXTRA_MEM){ if(!MEMBERS.some(x=>x.id===m.id)) MEMBERS.push(m); MEM[m.id]=m; }
 // 公式ランキングに既にある行へゲーム内IDを結ぶ（杯で二重に出ないようにする。新しい行は足さない）
@@ -2573,6 +2628,43 @@ CHAINS.yamaoka=[
            {label:'しばらく聞く', lines:[['yamaoka','聞いてくれるの、ありがたいよ。']], eff:{talk:2,cond:1,f:{yamaoka:6}}}]},
  {title:'雑談の続き', lines:[['yamaoka','また雑談しにきてくれよ。話せる相手がいると、配信が温かくなるから。'],['sys','雑談のペースを覚えた！']], eff:{talk:3,f:{yamaoka:10}}}
 ];
+
+// 黒澤の交流は2段階（chainReady は CHAINS の長さを見る）
+CHAINS.kurosawa=[
+ {title:'ふたりでドライブに行こう！',
+  lines:[['kurosawa','ふたりでドライブに行こう！']],
+  choices:[
+    {label:'行く', run:function(){ return pwKuroDrive(); }},
+    {label:'断る', lines:[['kurosawa','そっか。無理しなくていいよ。今日はひとりでぶらっとする。']]}
+  ]},
+ {title:'今日ウチは無理で',
+  lines:[['me','黒澤さんの家、行ってみたいな。'],
+         ['kurosawa','ウチ？ああ　うん　ごめん。ちょっと今日ウチは無理で'],
+         ['sys','歯切れの悪い断り方だった。理由はよく分からないし、それ以上は聞けそうにない。']]}
+];
+function pwKuroDrive(force){
+  const acc=force==='accident'||(force!=='fun'&&Math.random()<0.3);
+  if(acc){
+    S.money=Math.max(0,(S.money||0)-50000);
+    const it=[{w:'kurosawa',t:'あれ。……今の、当たった？'},
+              {w:'kurosawa',t:'ごめん、またやっちゃった。人は大丈夫。バンパーのほうが……ちょっと凹んじゃった。'},
+              {w:'kurosawa',t:'悪い、修理費が足りなくてさ。……5万円、お願いできる？'},
+              {w:'sys',t:'黒澤から修理費の請求が届いた。修理費 50,000円を支払った。'}];
+    const s=applyEff({f:{kurosawa:4}}); if(s) it.push({w:'sys',t:'【'+s+'】'});
+    return it;
+  }
+  const it=[{w:'kurosawa',t:'よし、出発。今日は静かめでいこう。'},
+            {w:'sys',t:'雑談しながらドライブして、無事に着いた。'},
+            {w:'kurosawa',t:'着いた。今日は何もなくてよかった。……たまにこういう日もあるんだ。'}];
+  const s=applyEff({talk:3,f:{kurosawa:8}}); if(s) it.push({w:'sys',t:'【'+s+'】'});
+  return it;
+}
+const _pwChainReady=chainReady;
+chainReady=function(id){
+  if(retiredIds().includes(id)||!CHAINS[id]) return false;
+  const st=S.chain[id]||0;
+  return st<CHAINS[id].length&&S.friend[id]>=CHAIN_TH[Math.min(st,CHAIN_TH.length-1)];
+};
 
 function pwEnsureFriends(){
   if(!S||!S.friend) return;
@@ -2612,7 +2704,7 @@ const _pwLeaderCheck=leaderCheck;
 leaderCheck=function(){ if(pwRivalOk()&&Math.random()<0.25) return pwRivalFire(); return _pwLeaderCheck(); };
 
 // メンバーイラスト（パワプロ版だけ。art/ は pawapro.html と同じ場所に置く。ホッシーと黒澤は入れない）
-const PW_ART={midori:'midori',toro:'toro',katsuki:'katsuki',zokkun:'zokkun',hashimoto:'hashimoto',mao:'mao',ottan:'ottan',jingis:'jingis',temaki:'temaki',kofunaba:'kofunaba',yamaoka:'yamaoka',shimi:'shimi',y_yuki:'yuki',y_nemuko:'nemuko'};
+const PW_ART={midori:'midori',toro:'toro',katsuki:'katsuki',zokkun:'zokkun',hashimoto:'hashimoto',mao:'mao',ottan:'ottan',jingis:'jingis',temaki:'temaki',kofunaba:'kofunaba',yamaoka:'yamaoka',shimi:'shimi',kurosawa:'kurosawa',y_yuki:'yuki',y_nemuko:'nemuko'};
 const PW_ART_DIR='art/';
 function pwArtIcon(id){ return PW_ART[id]?PW_ART_DIR+PW_ART[id]+'_icon.webp':''; }
 function pwArtBust(id){ return PW_ART[id]?PW_ART_DIR+PW_ART[id]+'_bust.webp':''; }
@@ -2684,7 +2776,7 @@ function pwNinpoCheck(){
   return pwNinpoFire();
 }
 const _pwGroMul=groMul;
-groMul=function(k){ return _pwGroMul(k)*(S&&S.ninpoHeir?1.22:S&&S.ninpoBoost?1.06:1); };
+groMul=function(k){ return _pwGroMul(k)*(S&&S.ninpoHeir?1.22:S&&S.ninpoBoost?1.06:1)*((S&&S._pwDayMul)||1); };
 const _pwLCNin=leaderCheck;
 leaderCheck=function(){ if(pwNinpoCheck()) return true; return _pwLCNin(); };
 // ===================== 標準画面のUI部品（DOM描画。ロジックは engine.js 側） =====================
