@@ -2534,6 +2534,10 @@ function moneyWeek(kind){
   if(!S.monetized&&inc.pre&&kind==='stream'&&inc.ccv>50){ S.monetized=true; S.monT=S.t; it.push({w:'sys',t:PW_MONETIZE_TEXT}); } // 収益化：同接が初めて50を超えた週に決まり、収益は翌週から入る
   return it;
 }
+
+// パワプロ版：ホッシーは1軍メンバーとして残し、イベント／交流チェーンだけ外す（名簿・ランキング・レイド・大会はそのまま）
+delete CHAINS.hossy;
+delete BAIMEI.hossy;
 // ===================== 標準画面のUI部品（DOM描画。ロジックは engine.js 側） =====================
 // パワプロ風版は ui_pawa.js でここの UIR・render・titleScreen などを差し替える。
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',1600);}
