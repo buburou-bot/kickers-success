@@ -2538,6 +2538,41 @@ function moneyWeek(kind){
 // パワプロ版：ホッシーは1軍メンバーとして残し、イベント／交流チェーンだけ外す（名簿・ランキング・レイド・大会はそのまま）
 delete CHAINS.hossy;
 delete BAIMEI.hossy;
+// パワプロ版だけの追加メンバー（2軍）。標準版の data.js は触らない。build.sh がパワプロ版にだけ連結する。
+// こふなばけんと・やまおかは2軍として名簿に入り、特例で交流イベント（各3段階）もある。ランキング表への新規行は足さない（公式データに既にある行へ id を結ぶだけ）。
+const PW_EXTRA_MEM=[
+ {id:'kofunaba', name:'こふなばけんと', emo:'🌅', col:'#ffab40', gun:2, role:'2軍', fav:'stamina', pw:200, irl:3, game:3, image:'',
+  bio:'毎朝6時から配信する2軍メンバー。東京出身（2000年12月20日生まれ）。3軍副キャプテンを経て2軍に昇格。',
+  say:['おはようございます！毎朝6時からだよ。','朝から一緒にがんばろ！','3軍副キャプテンをやってたんだ。','早起きは配信の基本だね。']},
+ {id:'yamaoka', name:'やまおか', emo:'☕', col:'#8d6e63', gun:2, role:'2軍', fav:'talk', pw:180, irl:3, game:3, image:'',
+  bio:'雑談配信が中心の2軍メンバー。',
+  say:['雑談、していくね。','今日はゆるっと話そうか。','コメント、聞こえてるよ。','また雑談しにきてくれよ。']}
+];
+for(const m of PW_EXTRA_MEM){ if(!MEMBERS.some(x=>x.id===m.id)) MEMBERS.push(m); MEM[m.id]=m; }
+// 公式ランキングに既にある行へゲーム内IDを結ぶ（杯で二重に出ないようにする。新しい行は足さない）
+;[['kofunaba_kent','kofunaba'],['yamaoka0405','yamaoka']].forEach(([s,g])=>{ const r=RANK_DATA.find(x=>x.s===s); if(r) r.g=g; });
+
+CHAINS.kofunaba=[
+ {title:'毎朝6時の配信', lines:[['kofunaba','おはよう！ぼく、毎朝6時から配信してるんだ。'],['me','朝からすごいですね…！']], eff:{stamina:2,f:{kofunaba:5}}},
+ {title:'早起きのコツ', lines:[['kofunaba','早起きって、習慣にすると案外いけるよ。']],
+  choices:[{label:'朝の配信を見学する', lines:[['sys','朝6時の配信を見せてもらった！'],['kofunaba','また来てね！']], eff:{stamina:3,ft:4,f:{kofunaba:8}}},
+           {label:'3軍副キャプテンの頃の話を聞く', lines:[['kofunaba','3軍の副キャプテンをやってて、それから2軍に上がったんだ。']], eff:{talk:2,f:{kofunaba:6}}}]},
+ {title:'2軍へ', lines:[['kofunaba','こうして2軍で配信できてるのは、毎朝続けてきたからだと思う。'],['sys','早起きの大切さを学んだ！']], eff:{stamina:3,f:{kofunaba:10}}}
+];
+CHAINS.yamaoka=[
+ {title:'雑談配信', lines:[['yamaoka','雑談、していくね。今日はゆるっと話そうか。'],['me','よろしくお願いします！']], eff:{talk:2,f:{yamaoka:5}}},
+ {title:'雑談のあいだ', lines:[['yamaoka','コメント、聞こえてるよ。何か話したいことある？']],
+  choices:[{label:'最近あったことを話す', lines:[['yamaoka','なるほど、それ面白いね。']], eff:{talk:3,f:{yamaoka:8}}},
+           {label:'しばらく聞く', lines:[['yamaoka','聞いてくれるの、ありがたいよ。']], eff:{talk:2,cond:1,f:{yamaoka:6}}}]},
+ {title:'雑談の続き', lines:[['yamaoka','また雑談しにきてくれよ。話せる相手がいると、配信が温かくなるから。'],['sys','雑談のペースを覚えた！']], eff:{talk:3,f:{yamaoka:10}}}
+];
+
+function pwEnsureFriends(){
+  if(!S||!S.friend) return;
+  for(const m of PW_EXTRA_MEM){ if(S.friend[m.id]==null) S.friend[m.id]=0; if(S.chain[m.id]==null) S.chain[m.id]=0; }
+}
+const _pwLIVE=LIVE;
+LIVE=function(){ pwEnsureFriends(); return _pwLIVE(); };
 // ===================== 標準画面のUI部品（DOM描画。ロジックは engine.js 側） =====================
 // パワプロ風版は ui_pawa.js でここの UIR・render・titleScreen などを差し替える。
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',1600);}
