@@ -2369,7 +2369,11 @@ function pwAbilW(frame){ const w=PW_FRAME_W[frame]||[1/3,1/3,1/3]; return S.kika
 function pwExpFol(a){ return pwExpScale(a)*pwExpFol0(a); }
 function pwExpScale(a){ return 1-(1-PW_FOL_GAIN_END)*clamp((a-40)/20,0,1); } // フォロワーが減った分、「普通に持つ数」も同じだけ下げて同接の補正を保つ（能力40未満は変えない）
 function pwExpFol0(a){ return a<=45?600*Math.exp(0.12*(a-30)):a<=62?3630*Math.exp(0.1032*(a-45)):21000*Math.exp(0.06*(a-62)); } // その能力の人が普通に持っているフォロワー数の目安（能力30で600、45で約3600、62で約2.1万、80で約6万）
-function pwFolMul(a){ return clamp(Math.pow(Math.max(S.fol,1)/pwExpFol(a),0.2),0.72,1.3); }
+function pwFolMul(a){ return clamp(Math.pow(Math.max(S.fol,1)/pwExpFol(a),0.2),0.72,1.3)*pwFolLog(); }
+// t153：フォロワーの絶対数による同接の上乗せ。対数で逓減（100人≈+2%・1000人≈+7%・1万人≈+13%・10万人≈+18%、上限+20%）。
+// 能力ベースの土台(capT)にかかる倍率なので、素質で決まる能力の天井を超えては伸びない。
+const PW_FOLLOG_K=0.055, PW_FOLLOG_MAX=0.20;
+function pwFolLog(){ return 1+Math.min(PW_FOLLOG_MAX,PW_FOLLOG_K*Math.log10(1+Math.max(0,S.fol||0)/50)); }
 // フォロワーの伸びの抑制（t115）：フォロワー600人までは従来どおり、増えるほど週の新規を絞り、3000人以上では PW_FOL_GAIN_END 倍。
 const PW_FOL_GAIN_END=0.65;
 function pwFolGainMul(){ const t=clamp((S.fol-600)/2400,0,1); return 1+(PW_FOL_GAIN_END-1)*t; }
@@ -2447,30 +2451,45 @@ function pwRollStreamDays(stam){
   for(let i=0;i<7;i++){ r-=w[i]; if(r<0) return i+1; }
   return 4;
 }
-function pwDayMul(kind){
-  if(!S||!(S.wkDays>0)) return 1;
-  const ref=(kind==='rehab')?PW_DAY_REF/2:PW_DAY_REF;
-  const d=(kind==='rehab')?Math.max(1,Math.round(S.wkDays)):S.wkDays;
-  return d/ref;
+// ---- 配信時間（t153）：収益は「その週の合計配信時間 × 同接ベースの時給」。日数・1日の時間とも毎週ふる。
+// 1日の時間 = 練習レベルと配信形式で決まる基準 × PW_HR_C × (0.8+0.4×スタミナ/100) × 週ごとのぶれ(0.8〜1.2)。スタミナが高いほど1日が長くなりやすい。
+// 旧(7日×1日の時間)の約8割になる水準（t153：日数導入後に収益が多すぎたため。同接が少し上がる分もあるので、平均は旧より少し下）。
+const PW_HR_C=1.36;
+function pwNominalHours(type,lv){ const wf=WK_FRAME[type]||WK_FRAME.talk; return (DAY_HOURS[lv]||3)*wf.hm; }
+function pwHrFactor(stam){ return 0.8+0.4*clamp((stam||0)/100,0,1); }
+function pwExpDays(stam){ const w=pwDayWeights(stam); const t=w.reduce((a,b)=>a+b,0); return w.reduce((a,x,i)=>a+x*(i+1),0)/t; }
+function pwExpHours(kind,type,lv,stam){ // その週の「普通の合計配信時間」（補正の基準）
+  const d=pwExpDays(stam)/(kind==='rehab'?2:1);
+  return Math.max(1,d*pwNominalHours(kind==='rehab'?'talk':type,lv)*PW_HR_C*pwHrFactor(stam));
+}
+function pwRollStreamHours(days,kind,type,lv,stam){
+  const hpd=Math.min(12,pwNominalHours(kind==='rehab'?'talk':type,lv)*PW_HR_C*pwHrFactor(stam)*rnd(0.8,1.2));
+  return Math.max(1,Math.min(84,Math.round(days*hpd)));
+}
+function pwWeekHours(kind){ // 今週の合計配信時間（未ロール＝テスト・旧セーブは平均）
+  if(kind!=='stream'&&kind!=='rehab') return 0;
+  if(S&&S.wkHours>0) return S.wkHours;
+  return pwExpHours(kind,S.wkType||'talk',S.wkLv||3,S.stamina);
 }
 function pwWeekDays(kind){
   if(kind!=='stream'&&kind!=='rehab') return 0;
   if(S&&S.wkDays>0) return kind==='rehab'?Math.max(1,Math.round(S.wkDays)):S.wkDays;
-  return kind==='rehab'?PW_DAY_REF/2:PW_DAY_REF; // 未ロール（テスト・途中計算）は平均日数
+  return kind==='rehab'?pwExpDays(S.stamina)/2:pwExpDays(S.stamina);
 }
+function pwHrMul(){ return (S&&S.wkMul>0)?S.wkMul:1; } // 今週の合計時間 ÷ 基準。成長・フォロワー・疲労にかける（平均は1）
 
 function weekIncome(kind){
   ensureMoney();
   if(S.banLeft>0) return {stream:0,sub:0,kicks:0,tot:0};
   const wf=WK_FRAME[kind==='rehab'?'talk':(S.wkType||'talk')]||WK_FRAME.talk;
-  const h=Math.max(1,Math.round((DAY_HOURS[S.wkLv]||3)*wf.hm*(0.7+S.stamina/170)));
-  const dispDays=pwWeekDays(kind==='rehab'?'rehab':kind==='stream'?'stream':'');
-  const days=dispDays>0?dispDays*(STREAM_DAYS/PW_DAY_REF):STREAM_DAYS; // 平均日数なら旧7日と同等。表示は実日数
+  const h=Math.max(1,Math.round((DAY_HOURS[S.wkLv]||3)*wf.hm*(0.7+S.stamina/170))); // 同接の計算用（1回の配信の長さ。従来どおり）
+  const isW=kind==='stream'||kind==='rehab';
+  const H=isW?Math.round(pwWeekHours(kind)*10)/10:0, dd=isW?Math.round(pwWeekDays(kind)):0; // 合計配信時間・日数（収益は合計時間で決まる）
   const ccv=Math.max(1,simStream(h,'普通に',{frame:wf.id,raid:false,noCap:true}).v);
   if(!pwMonetized()){ // 収益化前（同接が初めて50を超えるまで）は配信・サブスク・KICKS・IRL配信の収益はすべて0
-    return {stream:0,sub:0,kicks:0,tot:0,ccv,h,fr:wf.name,days:(kind==='stream'||kind==='rehab')?Math.round(dispDays):0,hourly:0,irlH:0,pre:true};
+    return {stream:0,sub:0,kicks:0,tot:0,ccv,h,H,fr:wf.name,days:dd,hourly:0,irlH:0,pre:true};
   }
-  const hourly=ccv*YEN_PER_VIEWER*pwYenK(ccv), base=hourly*h*days; const m=likeMoneyMul(); // base=その週に配信した場合の配信収益
+  const hourly=ccv*YEN_PER_VIEWER*pwYenK(ccv), base=hourly*(isW?H:pwExpHours('stream',S.wkType||'talk',S.wkLv||3,S.stamina)); const m=likeMoneyMul(); // base=その週に配信した場合の配信収益（時給×合計時間）
   let stream=0,sub,kicks=0;
   const SK=SUBK_MUL*PW_SUBK_MUL; // サブスク・KICKSは標準版の約1/3（配信の時給収益は変更なし）。パワプロ版はさらにその1/3（t119）
   if(kind==='stream'){ stream=base; sub=base*0.20*SK*m; kicks=base*0.15*SK*m*rnd(0.5,1.6); }
@@ -2481,7 +2500,7 @@ function weekIncome(kind){
     irlH=carH(); const aff=(0.7+0.15*S.irl)/1.15; const c2=Math.max(1,simStream(irlH,'普通に',{mul:aff,raid:false,noCap:true}).v);
     irl=c2*YEN_PER_VIEWER*pwYenK(c2)*irlH*2; sub+=irl*0.20*SK*m; kicks+=irl*0.15*SK*m*rnd(0.5,1.6); stream+=irl; }
   stream=Math.round(stream); sub=Math.round(sub); kicks=Math.round(kicks);
-  return {stream,sub,kicks,tot:stream+sub+kicks,ccv,h,fr:wf.name,days:(kind==='stream'||kind==='rehab')?Math.round(dispDays):0,hourly,irlH};
+  return {stream,sub,kicks,tot:stream+sub+kicks,ccv,h,H,fr:wf.name,days:dd,hourly,irlH};
 }
 function weeklyFollowers(typeMul){
   if(S.banLeft>0){ const l=Math.round(S.fol*0.04*rnd(0.7,1.3)); return {g:-Math.min(S.fol,l),loss:l,kind:'rest',raid:0}; } // 永久BAN中は配信できず、リスナーが離れていく
@@ -2502,7 +2521,7 @@ function weeklyFollowers(typeMul){
     if(has('mura'))gain*=1.1; if(has('kaigai'))gain*=1.1;
     if(S.ft>=80) gain*=0.7; // 疲れて配信の質が落ちる
     if(S.sick&&S.sick.g==='M') gain*=0.4; // メンタル不調中
-    gain*=pwDayMul(kind); // 配信日数（平均週は×1）
+    gain*=pwHrMul(); // 今週の合計配信時間（平均週は×1）
     if(kind==='stream'&&inCrew()&&S.raidBan<=0) for(const m of raidersFor(false)) if(Math.random()<PW_RAID_FOL_P) raid+=3+m.pw*0.008;
   }
   // 自然減少（飽き・離脱）。配信しない週はやや大きめ。
@@ -2557,7 +2576,7 @@ function pwMonetized(){
 }
 function moneyWeek(kind){
   ensureMoney(); const it=[];
-  if((kind==='stream'||kind==='rehab')&&S&&S.wkDays>0) it.push({w:'sys',t:'今週は'+Math.round(pwWeekDays(kind))+'日配信した'});
+  if((kind==='stream'||kind==='rehab')&&S&&S.wkDays>0&&S.wkHours>0) it.push({w:'sys',t:'今週は'+Math.round(pwWeekDays(kind))+'日・合計'+Math.round(S.wkHours)+'時間配信した'});
   const inc=weekIncome(kind); if(S.subDebuff>0) S.subDebuff--; S.money+=inc.tot; S.yearRev+=inc.tot; S.rev.stream+=inc.stream; S.rev.sub+=inc.sub; S.rev.kicks+=inc.kicks; S.lastInc=inc; if(kind==='stream'&&inc.ccv){ S.ccvW=(S.ccvW||[]).concat([inc.ccv]).slice(-8); S.ccvD=(S.ccvD||[]).concat([inc.ccv]).slice(-8); }
   const h=houseOf();
   if(h.rent>0){
@@ -2575,16 +2594,19 @@ function moneyWeek(kind){
 delete CHAINS.hossy;
 delete BAIMEI.hossy;
 
-// 練習週のはじめに配信日数を振り、成長・疲労を日数比でスケール（平均は現行どおり）
+// 練習週のはじめに配信日数と合計時間を振り、成長・フォロワー・疲労を「合計時間÷基準」でスケール（スタミナ別の基準なので平均は中立）
 const _pwDoCommand=doCommand;
 doCommand=function(type,lv,memId){
-  if(type==='kikaku'||type==='stamina'||type==='talk'){
-    S.wkDays=pwRollStreamDays(); S._pwDayMul=S.wkDays/PW_DAY_REF;
-  }else if(type==='rehab'){
-    S.wkDays=Math.max(1,Math.round(pwRollStreamDays()/2)); S._pwDayMul=S.wkDays/(PW_DAY_REF/2);
-  }else{ S.wkDays=0; S._pwDayMul=1; }
+  const train=(type==='kikaku'||type==='stamina'||type==='talk'), reh=type==='rehab';
+  if(train||reh){
+    const kind=reh?'rehab':'stream', ty=reh?'talk':type, L=lv||S.wkLv||3;
+    S.wkDays=reh?Math.max(1,Math.round(pwRollStreamDays()/2)):pwRollStreamDays();
+    S.wkHours=pwRollStreamHours(S.wkDays,kind,ty,L,S.stamina);
+    S.wkMul=S.wkHours/pwExpHours(kind,ty,L,S.stamina);
+    S._pwDayMul=S.wkMul;
+  }else{ S.wkDays=0; S.wkHours=0; S.wkMul=1; S._pwDayMul=1; }
   const r=_pwDoCommand(type,lv,memId);
-  S._pwDayMul=1; // イベント効果などには日数補正をかけない。S.wkDays は週末処理まで残す
+  S._pwDayMul=1; // イベント効果などには補正をかけない。wkDays/wkHours/wkMul は週末処理まで残す
   return r;
 };
 const _pwPracFt=practiceFatigue;
@@ -2594,9 +2616,12 @@ practiceFatigue=function(type,lv){
 };
 const _pwDailyFt=dailyFatigue;
 dailyFatigue=function(){
-  const x=_pwDailyFt(), m=(S&&S.wkDays>0)?(S.wkDays/PW_DAY_REF):1;
+  const x=_pwDailyFt(), m=(S&&S.wkHours>0)?pwHrMul():1;
   return Math.max(1,Math.round(x*m));
 };
+// 成長の補正は「伸びる量」にだけかけ、素質の天井（talentCeil→groMul）には混ぜない（t153：天井近くで伸びが約2倍になるバグの修正）
+const _pwTalentCeil=talentCeil;
+talentCeil=function(type,extra){ const m=S&&S._pwDayMul; if(S) S._pwDayMul=1; try{ return _pwTalentCeil(type,extra); } finally{ if(S) S._pwDayMul=m; } };
 // パワプロ版だけの追加メンバー。標準版の data.js は触らない。build.sh がパワプロ版にだけ連結する。
 // こふなばけんと・やまおかは2軍、黒澤は1軍（この世界では1軍に残っている、という架空設定）。閲覧ランキング表への新規行は足さない。
 const PW_EXTRA_MEM=[
@@ -3183,7 +3208,7 @@ function pwRevHtml(){
   ensureMoney(); const li=S.lastInc, ry=pwRevYear(), rv=S.rev||{stream:0,sub:0,kicks:0};
   const row=(k,v,cls)=>`<div class="rv ${cls||''}"><span>${k}</span><b>${fmt(v)}円</b></div>`;
   const pre=!pwMonetized();
-  const last=(!pre&&li&&li.pre)?'<div class="sm">先週は収益化が決まった週なので、収益はありません（今週の配信から収益が入ります）。</div>':pre?`<div class="sm pre">📝 収益化前（同接が50を超えると収益化の申請が通ります）${li&&li.ccv?`<br>先週の同接 ${fmt(li.ccv)}`:''}</div>`:li&&li.tot?`${li.days?`<div class="sm">${esc(li.fr||'配信')}｜同接${fmt(li.ccv)}×10円×${li.h}時間×${li.days}日</div>`:''}${row('配信',li.stream)}${row('サブスク',li.sub)}${row('KICKS（投げ銭）',li.kicks)}${row('計',li.tot,'tot')}`:'<div class="sm">なし（先週は収益がありませんでした）</div>';
+  const last=(!pre&&li&&li.pre)?'<div class="sm">先週は収益化が決まった週なので、収益はありません（今週の配信から収益が入ります）。</div>':pre?`<div class="sm pre">📝 収益化前（同接が50を超えると収益化の申請が通ります）${li&&li.ccv?`<br>先週の同接 ${fmt(li.ccv)}`:''}</div>`:li&&li.tot?`${li.days?`<div class="sm">${esc(li.fr||'配信')}｜同接${fmt(li.ccv)}×10円×${li.H?`合計${Math.round(li.H)}時間（${li.days}日）`:`${li.h}時間×${li.days}日`}</div>`:''}${row('配信',li.stream)}${row('サブスク',li.sub)}${row('KICKS（投げ銭）',li.kicks)}${row('計',li.tot,'tot')}`:'<div class="sm">なし（先週は収益がありませんでした）</div>';
   const year=row('今年度の合計',S.yearRev,'tot')+(ry?row('　配信',ry.stream)+row('　サブスク',ry.sub)+row('　KICKS',ry.kicks)+(ry.other>0?row('　その他（臨時収入など）',ry.other):''):'');
   return `<div class="hd">💴 収益の内訳<button class="x" data-close type="button" aria-label="とじる">✕</button></div>
    ${pre?'<div class="rvpre">まだ収益は入りません。直近の配信で同接が初めて50を超えると「収益化」が決まり、その翌週から収益が入ります。</div>':''}
