@@ -2729,7 +2729,7 @@ const _pwLeaderCheck=leaderCheck;
 leaderCheck=function(){ if(pwRivalOk()&&Math.random()<0.25) return pwRivalFire(); return _pwLeaderCheck(); };
 
 // メンバーイラスト（パワプロ版だけ。art/ は pawapro.html と同じ場所に置く。ホッシーと黒澤は入れない）
-const PW_ART={midori:'midori',toro:'toro',katsuki:'katsuki',zokkun:'zokkun',hashimoto:'hashimoto',mao:'mao',ottan:'ottan',jingis:'jingis',temaki:'temaki',kofunaba:'kofunaba',yamaoka:'yamaoka',shimi:'shimi',kurosawa:'kurosawa',shinji:'shinji',y_shinji:'shinji',y_yuki:'yuki',y_nemuko:'nemuko'};
+const PW_ART={midori:'midori',toro:'toro',katsuki:'katsuki',zokkun:'zokkun',hashimoto:'hashimoto',mao:'mao',ottan:'ottan',jingis:'jingis',temaki:'temaki',kofunaba:'kofunaba',yamaoka:'yamaoka',shimi:'shimi',kurosawa:'kurosawa',shinji:'shinji',y_shinji:'shinji',ninpo:'ninpo',y_yuki:'yuki',y_nemuko:'nemuko'};
 const PW_ART_DIR='art/';
 function pwArtIcon(id){ return PW_ART[id]?PW_ART_DIR+PW_ART[id]+'_icon.webp':''; } // shinji / y_shinji は同じファイル（移籍前の台詞は shinji、移籍後は y_shinji）
 function pwArtBust(id){ return PW_ART[id]?PW_ART_DIR+PW_ART[id]+'_bust.webp':''; }
@@ -2750,7 +2750,7 @@ if(MEMSAY.shimi){
 }
 
 // ---- ニンポー（イベント専用。名簿・ランキング・所属には出さない）----
-MEM.ninpo={id:'ninpo',name:'ニンポー',emo:'🥷',col:'#5c6bc0',gun:5,role:'無所属',fav:'talk',pw:0,irl:3,game:3,image:'',bio:'',say:[]};
+MEM.ninpo={id:'ninpo',name:'ニンポー',emo:'🥷',col:'#5c6bc0',gun:5,role:'無所属',fav:'talk',pw:0,irl:3,game:3,image:PW_ART_DIR+'ninpo_icon.webp',bio:'',say:[]};
 function pwNinpoSetup(){
   if(!S) return;
   let q=null; try{ q=new URLSearchParams((typeof location!=='undefined'&&location.search)||'').get('ninpo'); }catch(e){}
@@ -2789,7 +2789,7 @@ function pwNinpoFire(force){
     return [{w:'ninpo',t:'ありがとう。ボクがここを出たらコラボしよう'}];
   };
   story('ニンポー', [
-    {w:'sys', t:'KICKでも配信している有名配信者、ニンポーさんが逮捕されたらしい',
+    {w:'ninpo', t:'KICKでも配信している有名配信者、ニンポーさんが逮捕されたらしい',
      choices:[{label:'面会に行く', run:go}, {label:'行かない', run:()=>[{w:'sys',t:'面会には行かなかった。'}]}]}
   ], ()=>render());
   return true;
