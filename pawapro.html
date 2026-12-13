@@ -2950,6 +2950,27 @@ step=function(){
 };
 const _pwLCToro=leaderCheck;
 leaderCheck=function(){ if(pwToroCheck()) return true; return _pwLCToro(); };
+
+// ---- t175u：売名チャンスでかつきに流されたとき、かつきの台詞ではなくナレーションにする（パワプロ版だけ）----
+const PW_KATSUKI_NG_NARR='コメントの流れている速度的に、明らかに目には入っているが無視された。';
+const _pwBaimeiK=baimeiEvent;
+baimeiEvent=function(){
+  const r=_pwBaimeiK();
+  if(!Array.isArray(Q)) return r;
+  for(const it of Q){
+    if(!it||!it.choices) continue;
+    for(const c of it.choices){
+      if(typeof c.run!=='function') continue;
+      const run0=c.run;
+      c.run=function(){
+        const out=run0.apply(this,arguments);
+        if(Array.isArray(out)) for(const x of out){ if(x&&x.w==='katsuki'&&BAIMEI.katsuki&&BAIMEI.katsuki.ng.includes(x.t)){ x.w='sys'; x.t=PW_KATSUKI_NG_NARR; } }
+        return out;
+      };
+    }
+  }
+  return r;
+};
 // ===================== 標準画面のUI部品（DOM描画。ロジックは engine.js 側） =====================
 // パワプロ風版は ui_pawa.js でここの UIR・render・titleScreen などを差し替える。
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',1600);}
