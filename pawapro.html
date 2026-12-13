@@ -233,6 +233,8 @@ html:has(.pw2),body:has(.pw2){background:#0c1f4a fixed}
 .pw-howto .hw-row.talk{background:#e3f1ff}.pw-howto .hw-row.talk b{color:#1670d8}
 .pw-howto .hw-row.stamina{background:#e3f9e8}.pw-howto .hw-row.stamina b{color:#0b8a43}
 .pw-howto .hw-note{font-size:11px;font-weight:700;line-height:1.55;color:#4a5b82;margin-top:6px}
+.pw-howto .hw-pg{font-size:11px;font-weight:900;color:#4a5b82;margin:0 0 6px}
+.pw-howto .hw-body{min-height:150px}
 .pw-howto .hw-btns{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
 @keyframes pwhin{from{opacity:0}to{opacity:1}}
 
@@ -3206,23 +3208,36 @@ const PW_HOWTO=[['kikaku','🎬','企画力','企画配信','が'],['talk','💬
 function pwHowto(view){
   const old=document.getElementById('pwHowto'); if(old) old.remove();
   const o=document.createElement('div'); o.id='pwHowto'; o.className='pw-howto';
-  o.innerHTML=`<div class="card" role="dialog" aria-label="遊び方">
-   <button class="skip" id="hwSkip" type="button">${view?'とじる ✕':'スキップ ≫'}</button>
-   <h3>🎮 遊び方</h3>
-   <div class="hw-lead">伸ばした能力で、得意な配信が変わります。</div>
+  const pages=[
+   `<div class="hw-lead">伸ばした能力で、得意な配信が変わります。</div>
    ${PW_HOWTO.map(([k,ic,nm,fr,end])=>`<div class="hw-row ${k}"><span class="ic">${ic}</span><span class="tx">「<b>${nm}</b>」を伸ばせば「<b>${fr}</b>」${end}</span></div>`).join('')}
-   <div class="hw-note">※「長時間配信」はゲーム内では<b>耐久配信</b>のこと。企画＝短時間で同接が伸びやすい／家雑＝標準／耐久＝長時間で収益の「時間」に効く。</div>
-   <div class="hw-note">📝 配信の収益は、<b>同接がはじめて50を超えて「収益化」が決まる</b>まで入りません（その翌週から収益が入ります）。それまでは同接を伸ばしましょう。</div>
+   <div class="hw-note">※「長時間配信」はゲーム内では<b>耐久配信</b>のこと。企画＝短時間で同接が伸びやすい／家雑＝標準／耐久＝長時間で収益の「時間」に効く。</div>`,
+   `<div class="hw-note">📝 配信の収益は、<b>同接がはじめて50を超えて「収益化」が決まる</b>まで入りません（その翌週から収益が入ります）。それまでは同接を伸ばしましょう。</div>
    <div class="hw-note">💴 画面上の<b>所持金をタップ</b>すると、先週の収益（配信／サブスク／KICKS）や今年度の収益が見られます。</div>
    <div class="hw-note">練習は「企画・スタミナ・トーク」の種類を選ぶだけ。練習の強さは、機材と実力に応じて自動で上がります。</div>
-   <div class="hw-btns"><button class="btn pri" id="hwOk" type="button">${view?'わかった！':'わかった！はじめる'}</button>${view?'<button class="btn" id="hwMore" type="button">くわしい遊び方</button>':''}</div>
+   <div class="hw-note">🛒 <b>ショップ</b>では<b>引っ越し</b>ができ、いいお部屋ほど休んだときの回復が増えます（家賃がかかります）。<b>機材</b>もそろえられて、マイク・カメラ・PCでトーク力・企画力・スタミナが伸びやすくなり、回線を良くすると配信事故が減ります。</div>`
+  ];
+  let pg=0;
+  const draw=()=>{
+    const last=pg===pages.length-1;
+    o.innerHTML=`<div class="card" role="dialog" aria-label="遊び方">
+   <button class="skip" id="hwSkip" type="button">${view?'とじる ✕':'スキップ ≫'}</button>
+   <h3>🎮 遊び方</h3>
+   <div class="hw-pg">${pg+1} / ${pages.length}</div>
+   <div class="hw-body">${pages[pg]}</div>
+   <div class="hw-btns">${pg>0?'<button class="btn" id="hwPrev" type="button">◀ もどる</button>':''}${last?`<button class="btn pri" id="hwOk" type="button">${view?'わかった！':'わかった！はじめる'}</button>${view?'<button class="btn" id="hwMore" type="button">くわしい遊び方</button>':''}`:'<button class="btn pri" id="hwNext" type="button">次へ ▶</button>'}</div>
   </div>`;
-  document.body.appendChild(o);
+    o.querySelector('#hwSkip').onclick=close;
+    const nx=o.querySelector('#hwNext'); if(nx) nx.onclick=()=>{ pg++; draw(); };
+    const pv=o.querySelector('#hwPrev'); if(pv) pv.onclick=()=>{ pg--; draw(); };
+    const ok=o.querySelector('#hwOk'); if(ok) ok.onclick=close;
+    const mr=o.querySelector('#hwMore'); if(mr) mr.onclick=()=>{ close(); helpScreen(); };
+  };
   const close=()=>{ o.remove(); document.removeEventListener('keydown',esc2); };
   const esc2=e=>{ if(e.key==='Escape') close(); };
   document.addEventListener('keydown',esc2);
-  o.querySelector('#hwSkip').onclick=close; o.querySelector('#hwOk').onclick=close;
-  const mr=o.querySelector('#hwMore'); if(mr) mr.onclick=()=>{ close(); helpScreen(); };
+  document.body.appendChild(o);
+  draw();
 }
 // ---- 練習の強度は自動：機材レベルと能力値（所属）から決まり、疲労が高いと一段ずつ下がる ----
 const PW_EQ={kikaku:'cam',stamina:'pc',talk:'mic'};
