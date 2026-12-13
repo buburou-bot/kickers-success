@@ -2874,6 +2874,65 @@ endTurn=function(typeMul,noFatigueTick){
   if(S&&S.kbBan>0){ S.kbBan--; if(S.kbBan<=0){ S.kbBan=0; S.kbBanEnd=true; } save(); }
   return r;
 };
+
+// ---- トロの家でのコラボ「ORIPA」（パワプロ版だけ。1プレイに1回まで。キッカーズ所属中（トロと同じチーム）に、ほどほどの確率で起きる）
+const PW_TORO_P=0.05;          // 対象の週ごとの発生確率
+const PW_ORIPA_WIN=2000000;   // 当たったときの賞金
+const PW_ORIPA=[{bet:10000,label:'「1万」',p:0.01},{bet:100000,label:'「10万」',p:0.05},{bet:1000000,label:'「100万」',p:0.25}];
+function pwToroOk(){ return !!(S&&inKickers()&&!inYuki()&&!S.left&&!S.toroOripaDone&&!S.sick&&!(S.banLeft>0)&&!pwTempBan()&&S.t>=8&&!retiredIds().includes('toro')); }
+function pwToroSetup(){
+  if(!S||S.toroOripaOn!=null) return;
+  if(S.t>0){ S.toroOripaOn=false; return; } // 旧セーブ・途中からは発生させない
+  S.toroOripaOn=true;
+}
+function pwToroCheck(){
+  pwToroSetup();
+  if(!S||!S.toroOripaOn||!pwToroOk()||majorOf(S.t)) return false;
+  if(Math.random()>=PW_TORO_P) return false;
+  return pwToroFire();
+}
+function pwOripaPlay(tier,force){
+  const o=PW_ORIPA[tier]; if(!o) return [];
+  if(S.money<o.bet) return [{w:'toro',t:'あれ、お金が足りないみたいだぞ？',choices:pwOripaChoices()}];
+  const before=S.money; S.money-=o.bet; save(); pwSyncMoney();
+  const win=force==='hit'||(force!=='miss'&&Math.random()<o.p);
+  return [
+    {w:'sys',t:`${o.label}のORIPAを買うことにした。`,bg:'home'},
+    {w:'sys',t:`💴 所持金 ${fmt(before)}円 → ${fmt(S.money)}円（-${fmt(o.bet)}円）`,bg:'home'},
+    ()=>{ pwSetEvBg('art/oripa_open.webp'); return [{w:'sys',t:'ORIPAを開封しよう！ タップで開封！',bg:'open'}]; },
+    ()=>{ const b2=S.money; if(win) S.money+=PW_ORIPA_WIN; save(); pwSyncMoney();
+      pwSetEvBg(win?'art/oripa_hit.webp':'art/oripa_miss.webp');
+      return win
+        ? [{w:'sys',t:'大当たり！！',bg:'hit'},
+           {w:'sys',t:`💴 ${fmt(PW_ORIPA_WIN)}円が当たった！ 所持金 ${fmt(b2)}円 → ${fmt(S.money)}円（+${fmt(PW_ORIPA_WIN)}円）`,bg:'hit'},
+           {w:'toro',t:'すげぇ！大当たりだ！さすがだな！',bg:'home'}]
+        : [{w:'sys',t:'ざんねん…ハズレだった。',bg:'miss'},
+           {w:'sys',t:`💴 所持金 ${fmt(S.money)}円（-${fmt(o.bet)}円のまま）`,bg:'miss'},
+           {w:'toro',t:'ドンマイ！また今度回そうぜ！',bg:'home'}]; }
+  ];
+}
+function pwOripaChoices(force){
+  return [{label:'「いえ…僕は…」',run:()=>[{w:'toro',t:'そっか、無理にとは言わねぇよ。じゃあ今日はここまでにしとくか！',bg:'home'},{w:'sys',t:'コラボは終わった。',bg:'home'}]}]
+    .concat(PW_ORIPA.map((o,i)=>{ const ok=S.money>=o.bet; return {label:o.label, dis:!ok, sub:ok?`${fmt(o.bet)}円`:`${fmt(o.bet)}円（所持金が足りない）`, run:()=>pwOripaPlay(i,force)}; }));
+}
+function pwToroFire(force){
+  if(S) S.toroOripaDone=true;
+  pwSetEvBg('art/bg_toro_home.webp');
+  story('トロの家でORIPA', [
+    {w:'sys', t:'トロさんとのコラボで、トロさんの家にきた。', bg:'home'},
+    {w:'toro', t:'よし！じゃあオリパ回すか！', bg:'home', choices:pwOripaChoices(force)}
+  ], ()=>{ pwSetEvBg(null); render(); });
+  return true;
+}
+function pwSyncMoney(){ const el=typeof document!=='undefined'&&document.getElementById('bMny'); if(el&&S){ el.innerHTML=`💴 ${fmt(S.money)}円<small>▾</small>`; el.setAttribute('aria-label',`所持金 ${fmt(S.money)}円。タップで収益の内訳`); } }
+// 背景の切り替え：home＝トロの家、open/hit/miss＝ORIPA画面
+const _pwStepToro=step;
+step=function(){
+  if(Q&&Q.length&&Q[0]&&Q[0].bg){ const b=Q[0].bg; pwSetEvBg(b==='home'?'art/bg_toro_home.webp':'art/oripa_'+b+'.webp'); }
+  return _pwStepToro();
+};
+const _pwLCToro=leaderCheck;
+leaderCheck=function(){ if(pwToroCheck()) return true; return _pwLCToro(); };
 // ===================== 標準画面のUI部品（DOM描画。ロジックは engine.js 側） =====================
 // パワプロ風版は ui_pawa.js でここの UIR・render・titleScreen などを差し替える。
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',1600);}
