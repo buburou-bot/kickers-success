@@ -257,6 +257,23 @@ html:has(.pw2),body:has(.pw2){background:#0c1f4a fixed}
 @media(max-width:460px){.pw2-scene .pw-bust{width:46%;max-width:180px;height:76%}}
 /* イベント専用の背景（ナンバなど）。部屋の背景の上、胸像・吹き出しの下 */
 .pw2-scene .pw-evbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;pointer-events:none}
+
+/* --- OP画面（タイトル）だけ通常版と同じ見た目にする（t173u） --- */
+body.pw-op{--g:#53fc18;--g2:#2bd400;--bg:#0b0e0f;--p:#15191b;--p2:#1d2326;--t:#e8f0ea;--m:#8a9690;--r:#ff4d6d;--y:#ffd54f;--b:#4fc3f7}
+html:has(body.pw-op),body.pw-op{background:var(--bg);color:var(--t)}
+body.pw-op .logo{color:var(--g);text-shadow:0 0 12px rgba(83,252,24,.6)}
+body.pw-op .btn{background:var(--p2);color:var(--t);border:1px solid #2e383c;box-shadow:none;border-radius:10px}
+body.pw-op .btn:hover{border-color:var(--g);background:var(--p2)}
+body.pw-op .btn:active{transform:none;box-shadow:none}
+body.pw-op .btn.pri{background:var(--g);color:#061002;border-color:var(--g)}
+body.pw-op .btn.pri:hover{background:#7dff4d}
+body.pw-op .btn.pri .small{color:#0b3a00}
+body.pw-op .small,body.pw-op .note{color:var(--m)}
+body.pw-op .neon{color:var(--g)}
+body.pw-op .chat{background:#0d1112;border-color:#1f282a}
+body.pw-op .chat b{color:var(--g)}
+body.pw-op #app{max-width:760px;padding:10px 10px 90px}
+@media(max-width:520px){body.pw-op #app{padding:6px 6px 90px}}
 </style>
 </head>
 <body>
@@ -3251,16 +3268,20 @@ Object.assign(UIR,{
 });
 document.addEventListener('keydown',e=>{ if(!(e.key==='Enter'||e.key===' ')) return; const b=document.getElementById('nextBtn'); if(b&&$('#story.on')){ e.preventDefault(); b.click(); } });
 
-// ---- タイトル ----
+// ---- タイトル（OP画面）：通常版と同じ見た目・ボタンにする（t173u）。パワプロ版から通常版への切り替えボタンは出さない ----
 UIX.title=function(){
   titleStd();
-  const a=$('#app'); const first=a.firstElementChild; if(first) first.classList.add('pw-title');
-  const sm=first&&first.querySelector('.small'); if(sm) sm.insertAdjacentHTML('beforebegin','<div><span class="pw-badge">パワプロ風画面バージョン</span></div>');
+  document.body.classList.add('pw-op');
+  document.title='キッカーズ・サクセス 〜数字が全て〜（非公式ファンゲーム）';
+  const sw=$('#app a[href="index.html"]'); if(sw) sw.parentElement.remove();
   const bn=$('#bNew'); if(bn) bn.onclick=()=>{ newScreen(); pwHowto(false); };
   const bh=$('#bHelp'); if(bh) bh.onclick=()=>pwHowto(true);
-  const nt=first&&first.querySelector('.note'); if(nt) nt.insertAdjacentHTML('beforeend','<br>この画面は、野球育成ゲームの育成画面のようなレイアウトを自作のCSSで再現した「風」の画面で、コナミ・パワフルプロ野球とは一切関係ありません（ロゴ・画像・フォント・キャラ素材は使用していません）。');
 };
-
+// OP画面以外に移ったら、パワプロ版の見た目に戻す（各画面の描画関数を包む）
+['newScreen','slotScreen','render','rankScreen','recordScreen','settingScreen','helpScreen'].forEach(n=>{
+  const f=window[n]; if(typeof f!=='function') return;
+  window[n]=function(){ document.body.classList.remove('pw-op'); document.title='キッカーズ・サクセス パワプロ風画面（非公式ファンゲーム）'; return f.apply(this,arguments); };
+});
 // ---- 遊び方（プレイ前の短い説明。スキップ可）：「はじめから」で新規ゲーム画面の上に出る。タイトルの「遊び方」からも同じものを開ける ----
 const PW_HOWTO=[['kikaku','🎬','企画力','企画配信','が'],['talk','💬','トーク力','家雑配信','が'],['stamina','🔋','スタミナ','長時間配信','が得意になります！']];
 function pwHowto(view){
@@ -3344,7 +3365,7 @@ function pwMenuBtns(){
    (inKickers()&&!ban&&!isLeader())?['bLeave','🚪','キッカーズを抜ける']:null,
    (isLeader()&&!ban)?['bDisband','👑','キッカーズを解散させる']:null,
    ['bSave','💾','セーブ'],['bTitle','🏠','タイトルへ']
-  ].filter(Boolean).map(([id,ic,t])=>`<button class="pw2-mi" id="${id}" type="button"><span>${ic}</span>${t}</button>`).join('')+`<a class="pw2-mi" href="index.html"><span>🏟</span>通常画面で遊ぶ</a>`;
+  ].filter(Boolean).map(([id,ic,t])=>`<button class="pw2-mi" id="${id}" type="button"><span>${ic}</span>${t}</button>`).join('');
 }
 // 所持金チップをタップで出す「収益の内訳」
 function pwRevHtml(){
