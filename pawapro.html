@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>キッカーズ・サクセス パワプロ風画面（非公式ファンゲーム）</title>
 <style>
 :root{--g:#53fc18;--g2:#2bd400;--bg:#0b0e0f;--p:#15191b;--p2:#1d2326;--t:#e8f0ea;--m:#8a9690;--r:#ff4d6d;--y:#ffd54f;--b:#4fc3f7}
@@ -274,6 +274,9 @@ body.pw-op .chat{background:#0d1112;border-color:#1f282a}
 body.pw-op .chat b{color:var(--g)}
 body.pw-op #app{max-width:760px;padding:10px 10px 90px}
 @media(max-width:520px){body.pw-op #app{padding:6px 6px 90px}}
+
+/* --- スマホで素早くタップしてもダブルタップ扱いで拡大しないようにする（t177u。パワプロ版だけ） --- */
+html,body,button,a,input,select,textarea,label,[role=button],[onclick],.btn,.choice,.pw-win,.pw2-cb,.pw2-tc,.pw2-mi,.pw2-hd .menu,.pw2-chips .mny{touch-action:manipulation}
 </style>
 </head>
 <body>
