@@ -2454,17 +2454,23 @@ function pwRollStreamDays(stam){
 // ---- 配信時間（t153）：収益は「その週の合計配信時間 × 同接ベースの時給」。日数・1日の時間とも毎週ふる。
 // 1日の時間 = 練習レベルと配信形式で決まる基準 × PW_HR_C × (0.8+0.4×スタミナ/100) × 週ごとのぶれ(0.8〜1.2)。スタミナが高いほど1日が長くなりやすい。
 // 旧(7日×1日の時間)の約8割になる水準（t153：日数導入後に収益が多すぎたため。同接が少し上がる分もあるので、平均は旧より少し下）。
-const PW_HR_C=1.36;
+// t156：週の合計配信時間は、スタミナに強く効くなめらかな曲線で決める（Lv3・家雑の基準）。
+// スタミナ10≈15時間・50≈35時間・90≈65時間（高い週は70時間以上）。日数は従来のまま、1日あたりの時間が伸びる。
+const PW_HR_A=11.5625, PW_HR_B=0.3125, PW_HR_C2=0.003125;
+const PW_HR_REF=4; // 旧(t153)の Lv3・家雑の1日の基準時間。練習レベル・配信形式の違いはこの比で反映
+const PW_REV_HC=0.66;   // 時給の補正。配信時間が増えた分、平均の週収益を t153(325858d) 程度に戻す
+function pwStamHours(stam){ const s=Math.max(0,stam||0); return PW_HR_A+PW_HR_B*s+PW_HR_C2*s*s; }
 function pwNominalHours(type,lv){ const wf=WK_FRAME[type]||WK_FRAME.talk; return (DAY_HOURS[lv]||3)*wf.hm; }
-function pwHrFactor(stam){ return 0.8+0.4*clamp((stam||0)/100,0,1); }
+function pwLvFrameMul(kind,type,lv){ return Math.pow(pwNominalHours(kind==='rehab'?'talk':type,lv)/PW_HR_REF,0.6); } // レベル・形式の影響はゆるやかに
 function pwExpDays(stam){ const w=pwDayWeights(stam); const t=w.reduce((a,b)=>a+b,0); return w.reduce((a,x,i)=>a+x*(i+1),0)/t; }
 function pwExpHours(kind,type,lv,stam){ // その週の「普通の合計配信時間」（補正の基準）
-  const d=pwExpDays(stam)/(kind==='rehab'?2:1);
-  return Math.max(1,d*pwNominalHours(kind==='rehab'?'talk':type,lv)*PW_HR_C*pwHrFactor(stam));
+  const h=pwStamHours(stam)*pwLvFrameMul(kind,type,lv);
+  return Math.max(1,kind==='rehab'?h/2:h);
 }
 function pwRollStreamHours(days,kind,type,lv,stam){
-  const hpd=Math.min(12,pwNominalHours(kind==='rehab'?'talk':type,lv)*PW_HR_C*pwHrFactor(stam)*rnd(0.8,1.2));
-  return Math.max(1,Math.min(84,Math.round(days*hpd)));
+  const exp=pwExpDays(stam)/(kind==='rehab'?2:1); // 日数が多い週は合計時間も長め、少ない週は短め
+  const h=pwExpHours(kind,type,lv,stam)*Math.pow(Math.max(1,days)/exp,0.6)*rnd(0.88,1.12);
+  return Math.max(1,Math.min(kind==='rehab'?60:110,Math.round(h)));
 }
 function pwWeekHours(kind){ // 今週の合計配信時間（未ロール＝テスト・旧セーブは平均）
   if(kind!=='stream'&&kind!=='rehab') return 0;
@@ -2489,7 +2495,7 @@ function weekIncome(kind){
   if(!pwMonetized()){ // 収益化前（同接が初めて50を超えるまで）は配信・サブスク・KICKS・IRL配信の収益はすべて0
     return {stream:0,sub:0,kicks:0,tot:0,ccv,h,H,fr:wf.name,days:dd,hourly:0,irlH:0,pre:true};
   }
-  const hourly=ccv*YEN_PER_VIEWER*pwYenK(ccv), base=hourly*(isW?H:pwExpHours('stream',S.wkType||'talk',S.wkLv||3,S.stamina)); const m=likeMoneyMul(); // base=その週に配信した場合の配信収益（時給×合計時間）
+  const hourly=ccv*YEN_PER_VIEWER*pwYenK(ccv)*PW_REV_HC, base=hourly*(isW?H:pwExpHours('stream',S.wkType||'talk',S.wkLv||3,S.stamina)); const m=likeMoneyMul(); // base=その週に配信した場合の配信収益（時給×合計時間）
   let stream=0,sub,kicks=0;
   const SK=SUBK_MUL*PW_SUBK_MUL; // サブスク・KICKSは標準版の約1/3（配信の時給収益は変更なし）。パワプロ版はさらにその1/3（t119）
   if(kind==='stream'){ stream=base; sub=base*0.20*SK*m; kicks=base*0.15*SK*m*rnd(0.5,1.6); }
