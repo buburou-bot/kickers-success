@@ -254,6 +254,8 @@ html:has(.pw2),body:has(.pw2){background:#0c1f4a fixed}
   background:linear-gradient(#eef6ff,#d4e3f7);border:4px solid var(--navy);border-radius:20px;overflow:hidden;box-shadow:0 4px 0 rgba(10,26,64,.35)}
 .pw2-scene .pw-bust img{width:100%;height:100%;object-fit:cover;object-position:center 18%;display:block}
 @media(max-width:460px){.pw2-scene .pw-bust{width:46%;max-width:180px;height:76%}}
+/* イベント専用の背景（ナンバなど）。部屋の背景の上、胸像・吹き出しの下 */
+.pw2-scene .pw-evbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;pointer-events:none}
 </style>
 </head>
 <body>
@@ -2486,7 +2488,7 @@ function pwHrMul(){ return (S&&S.wkMul>0)?S.wkMul:1; } // 今週の合計時間 
 
 function weekIncome(kind){
   ensureMoney();
-  if(S.banLeft>0) return {stream:0,sub:0,kicks:0,tot:0};
+  if(S.banLeft>0||(S.kbBan>0)) return {stream:0,sub:0,kicks:0,tot:0};
   const wf=WK_FRAME[kind==='rehab'?'talk':(S.wkType||'talk')]||WK_FRAME.talk;
   const h=Math.max(1,Math.round((DAY_HOURS[S.wkLv]||3)*wf.hm*(0.7+S.stamina/170))); // 同接の計算用（1回の配信の長さ。従来どおり）
   const isW=kind==='stream'||kind==='rehab';
@@ -2509,6 +2511,7 @@ function weekIncome(kind){
   return {stream,sub,kicks,tot:stream+sub+kicks,ccv,h,H,fr:wf.name,days:dd,hourly,irlH};
 }
 function weeklyFollowers(typeMul){
+  if(S.kbBan>0&&!(S.banLeft>0)){ const l=Math.round(S.fol*0.04*rnd(0.7,1.3)); return {g:-Math.min(S.fol,l),loss:l,kind:'rest',raid:0}; } // 一時BAN中も配信できず、リスナーが離れていく
   if(S.banLeft>0){ const l=Math.round(S.fol*0.04*rnd(0.7,1.3)); return {g:-Math.min(S.fol,l),loss:l,kind:'rest',raid:0}; } // 永久BAN中は配信できず、リスナーが離れていく
   // 配信しない週（休養・自由行動）はフォロワーが少し自然減少。軽い配信（リハビリ）は小さめ。
   const kind=typeMul>=1?'stream':typeMul===0.5?'rehab':typeMul===0.8?'free':'rest';
@@ -2810,6 +2813,66 @@ const _pwGroMul=groMul;
 groMul=function(k){ return _pwGroMul(k)*(S&&S.ninpoHeir?1.22:S&&S.ninpoBoost?1.06:1)*((S&&S._pwDayMul)||1); };
 const _pwLCNin=leaderCheck;
 leaderCheck=function(){ if(pwNinpoCheck()) return true; return _pwLCNin(); };
+
+// ---- かつきとのコラボ「ナンバ徘徊配信」（パワプロ版だけ。1プレイに1回まで。キッカーズ所属中に、ほどほどの確率で起きる）
+const PW_KATSUKI_P=0.05;   // 対象の週ごとの発生確率
+const PW_KBAN_W=4;         // 警察沙汰のとき KICK を BAN される期間（約1ヶ月＝4週）
+function pwTempBan(){ return !!(S&&S.kbBan>0); }
+function pwKatsukiOk(){ return !!(S&&inKickers()&&!inYuki()&&!S.katsukiEvDone&&!S.sick&&!(S.banLeft>0)&&!pwTempBan()&&S.t>=8&&!retiredIds().includes('katsuki')); }
+function pwKatsukiSetup(){
+  if(!S||S.katsukiOn!=null) return;
+  if(S.t>0){ S.katsukiOn=false; return; } // 旧セーブ・途中からは発生させない
+  S.katsukiOn=true;
+}
+function pwKatsukiCheck(){
+  pwKatsukiSetup();
+  if(!S||!S.katsukiOn||!pwKatsukiOk()||majorOf(S.t)) return false;
+  if(Math.random()>=PW_KATSUKI_P) return false;
+  return pwKatsukiFire();
+}
+function pwKatsukiJump(force){
+  const good=force==='good'||(force!=='ban'&&Math.random()<0.4);
+  if(good){
+    const it=[{w:'sys',t:'道頓堀に飛び込んだ！ 配信は大盛り上がり。神回になった！'},{w:'katsuki',t:'弟子にしたるw'}];
+    const s=applyEff({kikaku:3,stamina:3,talk:3,fol:150,f:{katsuki:10}}); if(s) it.push({w:'sys',t:'【'+s+'】'});
+    return it;
+  }
+  S.kbBan=PW_KBAN_W;
+  return [{w:'sys',t:'飛び込んだところを警察に見つかった。事情を聞かれることに…。'},
+          {w:'sys',t:'警察沙汰になり、KICKのアカウントが1ヶ月（4週）BANされた。'},
+          {w:'katsuki',t:'何をやっているんですかキミは。'}];
+}
+function pwKatsukiFire(force){
+  if(S) S.katsukiEvDone=true;
+  pwSetEvBg('art/bg_namba.webp');
+  story('ナンバ徘徊配信', [
+    {w:'sys', t:'かつきさんとのコラボでナンバ徘徊配信にきた。'},
+    {w:'katsuki', t:`${S.name}くん！なんかやったほうがいいんじゃない？？？`,
+     choices:[
+       {label:'「わかりました！」と言って道頓堀に飛び込む', run:()=>pwKatsukiJump(force)},
+       {label:'遠慮する', lines:[['katsuki','あ。そういう感じね。ふーん。'],['sys','コラボは終わった。']]}
+     ]}
+  ], ()=>{ pwSetEvBg(null); render(); });
+  return true;
+}
+const _pwLCKat=leaderCheck;
+leaderCheck=function(){ if(pwKatsukiCheck()) return true; return _pwLCKat(); };
+
+// 一時BAN（かつきイベントの警察沙汰）：休養だけできる。既存の永久BAN（banLeft）とは別の項目。
+const _pwStartTurnK=startTurn;
+startTurn=function(){
+  if(S&&S.kbBanEnd){ S.kbBanEnd=false; save(); return story('BAN解除',[{w:'sys',t:'✅ KICKのBANが解除された！ また配信できる。'}],()=>startTurn()); }
+  if(pwTempBan()&&!(S.banLeft>0)) return render();
+  return _pwStartTurnK();
+};
+const _pwDoCommandK=doCommand;
+doCommand=function(type,lv,memId){ if(pwTempBan()&&type!=='rest') return toast('BAN中は休むしかできません'); return _pwDoCommandK(type,lv,memId); };
+const _pwEndTurnK=endTurn;
+endTurn=function(typeMul,noFatigueTick){
+  const r=_pwEndTurnK(typeMul,noFatigueTick);
+  if(S&&S.kbBan>0){ S.kbBan--; if(S.kbBan<=0){ S.kbBan=0; S.kbBanEnd=true; } save(); }
+  return r;
+};
 // ===================== 標準画面のUI部品（DOM描画。ロジックは engine.js 側） =====================
 // パワプロ風版は ui_pawa.js でここの UIR・render・titleScreen などを差し替える。
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',1600);}
@@ -3103,7 +3166,7 @@ function pwPopFrom(text){
 function pwAdvance(next,tok){ if(PW.tok!==tok) return; PW.tok++; next(); }
 Object.assign(UIR,{
   open(title){ $('#story').classList.add('on'); $('#stitle').textContent=title||''; },
-  close(){ $('#story').classList.remove('on'); PW.tok++; if(typeof pwShowBust==='function') pwShowBust(null); },
+  close(){ $('#story').classList.remove('on'); PW.tok++; if(typeof pwShowBust==='function') pwShowBust(null); if(typeof pwSetEvBg==='function') pwSetEvBg(null); },
   title(t){ $('#stitle').textContent=t||''; },
   choices(it,pick){
     PW.tok++; const win=document.querySelector('.pw-win'); win.onclick=null; win.style.cursor='default'; win.classList.toggle('nowho',!(it.w||'me'));
@@ -3191,6 +3254,7 @@ function pwStat(k,snap){ const v=S[k], r=rankOf(v); const dv=snap?Math.round((v-
   return `<div class="st"><span class="nm">${STATS[k]}</span><span class="rk rank r${r}">${r}</span><span class="v">${Math.floor(v)}</span>${dv>=0.5?`<span class="dl">▲${dv}</span>`:''}</div>`; }
 function pwAdvice1(){
   if(S.banLeft>0) return `🚨 KICK永久BAN中（残り${S.banLeft}週）。休むしかできない…`;
+  if(S.kbBan>0) return `🚫 KICKアカウントBAN中（残り${S.kbBan}週）。休むしかできない…`;
   if(S.sick) return `${S.sick.g==='M'?'🌀':'🤒'} ${esc(S.sick.name)}で残り${S.sick.w}週。休むかリハビリを。`;
   if(S.ft>=80) return '⚠ 疲労が限界！ 休まないと危ないよ。';
   if(S.ft>=60) return '⚠ 疲れがたまってきた。そろそろ休もう。';
@@ -3199,7 +3263,7 @@ function pwAdvice1(){
 }
 function pwLvDots(L){ return '●'.repeat(L)+'○'.repeat(4-L); }
 function pwMenuBtns(){
-  const ban=S.banLeft>0;
+  const ban=S.banLeft>0||S.kbBan>0;
   return [
    ['bMem','👥','メンバー'],['bSch','📅','スケジュール'],['bLog','📈','個人記録'],['bRank2','🏅','閲覧ランキング'],
    ban?null:['bShop','🛒','ショップ・引っ越し'],
@@ -3224,7 +3288,7 @@ function pwRevHtml(){
    <div class="sm">3月末の納税予定 約${fmt(taxEstimate())}円${S.taxArrears?'　<b style="color:#c0152f">⚠滞納中</b>':''}</div>`;
 }
 function pwWeek(){
-  ensureMoney(); const d=dateOf(S.t); const sick=!!S.sick, ban=S.banLeft>0;
+  ensureMoney(); const d=dateOf(S.t); const sick=!!S.sick, ban=S.banLeft>0||S.kbBan>0;
   const snap=(PW.snap&&PW.snap.slot===S.slot&&PW.snap.t<=S.t&&S.t-PW.snap.t<=3)?PW.snap:null;
   const nm=pwNextMajorWeeks(); const avgP=S.period.length?Math.round(S.period.reduce((a,b)=>a+b,0)/S.period.length):null;
   const ccv=recentCcvDisp();
@@ -3299,6 +3363,15 @@ function pwWeek(){
   go('bSave',()=>{save();toast('セーブしました');}); go('fSave',()=>{save();toast('セーブしました');}); go('bTitle',()=>{save();titleScreen();});
 }
 UIX.week=pwWeek;
+// イベント専用の背景（400×260 のシーン空間に描いた絵）。イベント中だけ部屋の背景の上に重ね、閉じたら外す
+function pwSetEvBg(src){
+  PW.evBg=src||null;
+  const sc=document.querySelector('.pw2-scene'); if(!sc) return;
+  let el=document.getElementById('pwEvBg');
+  if(!src){ if(el) el.remove(); return; }
+  if(!el){ el=document.createElement('img'); el.id='pwEvBg'; el.className='pw-evbg'; el.alt=''; const bg=sc.querySelector('.bg'); if(bg&&bg.nextSibling) sc.insertBefore(el,bg.nextSibling); else sc.appendChild(el); }
+  el.src=src;
+}
 // ===================== エンディング =====================
 function ending(opt){
   ensureMoney(); const DIS=!!(opt&&opt.disband);
